@@ -1,6 +1,7 @@
 /**
  * Read-only verification of the web UI against QIE MAINNET: the UI must show exactly what the chain says about
- * the deployed contract's programme #1 (the rehearsal), link to the real transactions, and contact only the RPC.
+ * the deployed contract's programme #1 (the rehearsal), link to the real transactions, and contact only the RPC, the
+ * explorer index and QIE's name lookup. Read-only: needs no key and spends nothing.
  * Needs the app running with mainnet configuration (see docs/design/TEST_REPORT.md) on BASE (default :3001).
  * Usage: OUT=dir node scripts/verify-mainnet-ui.js
  */
@@ -30,8 +31,15 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
   ]);
   const chain = { activated: Number(program.activatedCount), roster: Number(program.rosterSize), claimed: formatUnits(esc[3], 6), refunded: formatUnits(esc[4], 6), t1: Number(t1), t2: Number(t2), hash: program.policyHash };
   console.log("chain says:", JSON.stringify(chain));
-  const logs = await client.getLogs({ address: addr, fromBlock: BigInt(dep.deployBlock), toBlock: await client.getBlockNumber({ cacheTime: 0 }) });
-  const eventCount = logs.length;
+  // The programme's own events, selected by the indexed programme id (the contract now also holds later programmes), without
+  // InvoiceCreated, which the activity list deliberately leaves out. All of programme #1 happened within 10,000 blocks of deployment.
+  const head = await client.getBlockNumber({ cacheTime: 0 });
+  const windowEnd = BigInt(dep.deployBlock) + 9_999n < head ? BigInt(dep.deployBlock) + 9_999n : head; // QIE's RPC returns nothing if toBlock is past the head
+  let eventCount = 0;
+  for (const name of ["ProgramCreated", "InvoicePaid", "MerchantActivated", "TierEarned", "Claimed", "Refunded"]) {
+    const event = abi.find((x) => x.type === "event" && x.name === name);
+    eventCount += (await client.getLogs({ address: addr, event, args: { programId: id }, fromBlock: BigInt(dep.deployBlock), toBlock: windowEnd })).length;
+  }
 
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined;
   const browser = await chromium.launch({ proxy });
@@ -72,7 +80,7 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
     check("mainnet programme: policy hash equals the chain's", t.includes(chain.hash));
     const showAll = await p.getByRole("button", { name: /Show all \d+ events/ }).innerText().catch(() => "");
     const n = Number(showAll.match(/\d+/)?.[0] ?? (await p.locator("ol li").count()));
-    check("mainnet programme: activity lists every event the contract emitted", n === eventCount, `ui=${n} chain=${eventCount}`);
+    check("mainnet programme: activity lists every payment, activation, tier, claim and refund the contract emitted for it", n === eventCount, `ui=${n} chain=${eventCount}`);
     if (showAll) await p.getByRole("button", { name: /Show all/ }).click();
     for (const h of await p.locator("a[href*='/tx/']").evaluateAll((as) => as.map((a) => a.href))) hrefs.add(h);
     const need = { createProgram: pilot.createTx, "pay1-m1": pilot.txs["pay1-m1"], "pay1-m2": pilot.txs["pay1-m2"], "pay2-m1": pilot.txs["pay2-m1"], "pay2-m2": pilot.txs["pay2-m2"], claim: pilot.txs["claim-tier1"], refund: pilot.txs["refund-tier2"] };
@@ -98,8 +106,8 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
     await ctx.close();
   }
   await browser.close();
-  const nonLocal = [...hosts].filter((h) => !/^(localhost:3001|rpc1mainnet\.qie\.digital)$/.test(h));
-  check("mainnet: the browser contacted only the app and the QIE RPC", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
+  const nonLocal = [...hosts].filter((h) => !/^(localhost:3001|rpc1mainnet\.qie\.digital|mainnet\.qie\.digital|mcp\.qie\.digital)$/.test(h));
+  check("mainnet: the browser contacted only the app, the QIE RPC, the explorer index and (if enabled) QIE's name lookup", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
   check("mainnet: no console errors or page exceptions", errors.length === 0, errors.slice(0, 3).join(" | "));
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(path.join(OUT, "mainnet-ui-report.json"), JSON.stringify({ chain, eventCount, results }, null, 2));

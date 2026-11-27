@@ -7,7 +7,8 @@ import { Addr } from "@/components/ui/addr";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorPanel, Note } from "@/components/ui/states";
-import { DEPLOY_BLOCK, TOKEN_SYMBOL, chain, txUrl } from "@/lib/config";
+import { TOKEN_SYMBOL, chain, txUrl } from "@/lib/config";
+import { findPaidTx } from "@/lib/history";
 import { fmtStamp, fmtToken, fmtAmount } from "@/lib/format";
 import { useTokenAccount } from "@/lib/token";
 import { useTx } from "@/lib/tx";
@@ -51,7 +52,7 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
   // Receipt for an invoice that was already paid when this link was opened.
   useEffect(() => {
     if (!w.read || !s?.paid || paid) return;
-    w.read.findInvoicePaid(BigInt(programId), BigInt(invoiceId), DEPLOY_BLOCK).then((log) => log && setPaid({ tx: log.transactionHash, at: Number(s.paidAt) })).catch(() => undefined);
+    findPaidTx(w.read, BigInt(programId), BigInt(invoiceId), Number(s.paidAt)).then((tx) => tx && setPaid({ tx, at: Number(s.paidAt) })).catch(() => undefined);
   }, [w.read, s, paid, programId, invoiceId]);
 
   if (!w.read) return <Note tone="warn">No Footfall contract is configured for this build.</Note>;

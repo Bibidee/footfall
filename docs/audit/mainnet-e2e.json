@@ -1,0 +1,301 @@
+{
+  "programId": "3",
+  "contract": "0x5f76accd3f22a8d94e5b34f00858646717c6a471",
+  "addresses": {
+    "funder": "0x1d7d7Ee39f730d49E37E718a12E23671A31D280B",
+    "builder": "0x15861923dCa289966a5aeb7df32C05CE6DC6Ebc0",
+    "m1": "0xe800dBE0C17164ec88592a1B36B3BDba022882C1",
+    "m2": "0x6E8E582C8232bB2f9863101e73e0584fb768f1c9",
+    "m3": "0x4DbFAe1097e373caB4942e3e7E9fD8F272c84946",
+    "customer": "0x3a9b7e21202b9BD4aFb8eaECCf7038B1C3aF69e1"
+  },
+  "notes": {
+    "base": "http://localhost:3002",
+    "startedAt": "2026-11-27T11:35:45.370Z",
+    "balancesBefore": {
+      "funder": {
+        "qie": "1.873448784875",
+        "qusdc": "0.63"
+      },
+      "builder": {
+        "qie": "0",
+        "qusdc": "0.22"
+      },
+      "m1": {
+        "qie": "0.029071875",
+        "qusdc": "0.05"
+      },
+      "m2": {
+        "qie": "0.029325",
+        "qusdc": "0.06"
+      },
+      "m3": {
+        "qie": "0.02983125",
+        "qusdc": "0.01"
+      },
+      "customer": {
+        "qie": "0.025359375",
+        "qusdc": "0.03"
+      }
+    },
+    "windowMinutes": 9,
+    "end": 1795779840,
+    "m1FirstPaidAt": 1795779430,
+    "balancesAfter": {
+      "funder": {
+        "qie": "1.872813836",
+        "qusdc": "0.56"
+      },
+      "builder": {
+        "qie": "0",
+        "qusdc": "0.24"
+      },
+      "m1": {
+        "qie": "0.028734375",
+        "qusdc": "0.07"
+      },
+      "m2": {
+        "qie": "0.0289875",
+        "qusdc": "0.08"
+      },
+      "m3": {
+        "qie": "0.0296625",
+        "qusdc": "0.02"
+      },
+      "customer": {
+        "qie": "0.0229125",
+        "qusdc": "0.03"
+      }
+    },
+    "finishedAt": "2026-11-27T11:44:49.815Z"
+  },
+  "txs": {
+    "setup: top up the customer with QUSDC": "0xf8a13b7a38429a882f8112afe94b96d6fb1890e1e565bff49c296e4c5ea24b85",
+    "funder: approve QUSDC (create form)": "0x09ede304dbcdada8ce9313e4d18d9121bd12aa470fb11612e5fb457d7efd5c3b",
+    "funder: create and fund the programme": "0xfbcd0a7efd5e1ea4dfcffb0b8cb7725b30f5eda859971ca127459486e76455bd",
+    "m1: create invoice (first)": "0xe8c8ac954c48a93cfb79b022dbd9ad41f824aaec479e70c7e7339f451353bc87",
+    "m2: create invoice (first)": "0xe9bc2511f7679ee03905d9199442a9ec1e48ded982647e0fbd8167ae9dd96d14",
+    "m3: create invoice (first)": "0xf04430779219c16f7ed80a06dd5c9cf3313313f9459faacf2d235a87fbd8d7b2",
+    "customer: approve 0.01 QUSDC (m1 first)": "0xfd5cbf5f4a08ad54a12e29f13284292303c7d441fe55a88cd810aad955058aea",
+    "customer: pay invoice 1 (m1 first)": "0x3a1b77002195deeb6f5a78a987bd01953d15f2ccadde1c9ebd9473e2f413d975",
+    "customer: approve 0.01 QUSDC (m2 first)": "0x0bd6ea24a3e45e5452eb7f0ad3644aadddd927dbcef9d92ab7070fbad4cf5d24",
+    "customer: pay invoice 2 (m2 first)": "0x97c47dbec367547e41bd82134e6ebd6c767da77bb55b862033d0fa88255ec043",
+    "customer: approve 0.01 QUSDC (m3 first)": "0xfa570b2d3244e79ec62f6cab6e83bcb4e7205ba2dfb3405a2d774440a5836dca",
+    "customer: pay invoice 3 (m3 first)": "0xe839fe86ef5e7c5805226793227ea1ad7431729f718cb746dc4c18ea0e7286bf",
+    "m1: create invoice (repeat)": "0xb3a98c6d704a8a3424f00fa28832a8871a3219cdaac17ebdf1da85e4ad6d7f2e",
+    "m2: create invoice (repeat)": "0xcea83976cc24ac4e0603e72f64fda2ce828d7cfca10f2626bba808c438f74f5b",
+    "customer: approve 0.01 QUSDC (m1 repeat)": "0x3ad787754c1903254f11d30022d3101a79656095939ec9fbe3f2f490326ae9b8",
+    "customer: pay invoice 4 (m1 repeat)": "0x37a6d71fa4ae0c2f68a7c21fc11e6675079d8feb7b828604f46eed14b0c212aa",
+    "customer: approve 0.01 QUSDC (m2 repeat)": "0x830703d8b3226d82284aa7fdacb048a130620c14827dcface612c71b825068e5",
+    "customer: pay invoice 5 (m2 repeat)": "0xf3a8844a786d961a8d0208b95b27147e93bf3fdfd8055b83407f96413bdf122c",
+    "customer: claim tier 1 for the builder": "0x9481df25c514ce03debb0e3515bdac2ba335c96c027878fe7ee5880d79580e1e",
+    "customer: refund tier 2 to the funder": "0xabccaf4907f63dfca86ba336d94a4fc3f79b9e4717ef6327e1c383f02f200e0f"
+  },
+  "checks": [
+    {
+      "name": "preflight: the funder holds enough QUSDC for the 0.05 deposit plus the customer top-up",
+      "ok": true,
+      "detail": "0.63"
+    },
+    {
+      "name": "preflight: the customer holds at least 0.08 QUSDC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "create: the rehearsal preset is labelled as a rehearsal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "create: the programme exists on mainnet with 0.05 QUSDC escrowed",
+      "ok": true,
+      "detail": "{\"activated\":0,\"invoices\":0,\"tiers\":[0,0],\"escrow\":[\"50000\",\"0\",\"50000\",\"0\",\"0\",\"50000\"]}"
+    },
+    {
+      "name": "merchant m1: shareable payment link for programme 3",
+      "ok": true,
+      "detail": "/pay/3/1"
+    },
+    {
+      "name": "merchant m2: shareable payment link for programme 3",
+      "ok": true,
+      "detail": "/pay/3/2"
+    },
+    {
+      "name": "merchant m3: shareable payment link for programme 3",
+      "ok": true,
+      "detail": "/pay/3/3"
+    },
+    {
+      "name": "checkout m1 first: paid, receipt shows the transaction link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checkout m1: the merchant received exactly 0.01 QUSDC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checkout m2 first: paid, receipt shows the transaction link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checkout m2: the merchant received exactly 0.01 QUSDC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checkout m3 first: paid, receipt shows the transaction link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checkout m3: the merchant received exactly 0.01 QUSDC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after first payments: dashboard headline matches the contract (0 of 3 activated)",
+      "ok": true,
+      "detail": "Programme 3: Activated 0 of 3 enrolled wallets"
+    },
+    {
+      "name": "after first payments: history came from the explorer index, not RPC log scans",
+      "ok": true,
+      "detail": "explorer answers=6 rpc getLogs=0 failed=0"
+    },
+    {
+      "name": "after first payments: every activity row links to an explorer transaction",
+      "ok": true,
+      "detail": "rows=4"
+    },
+    {
+      "name": "after first payments: three wallets have a first payment and none is activated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after first payments: the repeat time is shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "merchant m1: shareable payment link for programme 3",
+      "ok": true,
+      "detail": "/pay/3/4"
+    },
+    {
+      "name": "merchant m2: shareable payment link for programme 3",
+      "ok": true,
+      "detail": "/pay/3/5"
+    },
+    {
+      "name": "checkout m1 repeat: paid, receipt shows the transaction link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checkout m2 repeat: paid, receipt shows the transaction link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "activation: two wallets are activated on-chain and tier 1 is earned",
+      "ok": true,
+      "detail": "{\"activated\":2,\"invoices\":5,\"tiers\":[1,0],\"escrow\":[\"50000\",\"20000\",\"30000\",\"0\",\"0\",\"50000\"]}"
+    },
+    {
+      "name": "after activations: dashboard headline matches the contract (2 of 3 activated)",
+      "ok": true,
+      "detail": "Programme 3: Activated 2 of 3 enrolled wallets"
+    },
+    {
+      "name": "after activations: history came from the explorer index, not RPC log scans",
+      "ok": true,
+      "detail": "explorer answers=6 rpc getLogs=0 failed=0"
+    },
+    {
+      "name": "after activations: every activity row links to an explorer transaction",
+      "ok": true,
+      "detail": "rows=9"
+    },
+    {
+      "name": "after activations: tier 1 Earned, tier 2 Locked and the claim button is offered",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after activations: the activity list shows two activations and the tier earned",
+      "ok": true,
+      "detail": "events=9"
+    },
+    {
+      "name": "claim: the builder received exactly 0.02 QUSDC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "claim: tier 1 shows Claimed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "refund: the funder received exactly 0.03 QUSDC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "final: dashboard headline matches the contract (2 of 3 activated)",
+      "ok": true,
+      "detail": "Programme 3: Activated 2 of 3 enrolled wallets"
+    },
+    {
+      "name": "final: history came from the explorer index, not RPC log scans",
+      "ok": true,
+      "detail": "explorer answers=6 rpc getLogs=0 failed=0"
+    },
+    {
+      "name": "final: every activity row links to an explorer transaction",
+      "ok": true,
+      "detail": "rows=11"
+    },
+    {
+      "name": "final: escrow is fully settled (0.02 paid to the builder, 0.03 returned, nothing left)",
+      "ok": true,
+      "detail": "[\"50000\",\"0\",\"0\",\"20000\",\"30000\",\"0\"]"
+    },
+    {
+      "name": "final: tier 1 Claimed and tier 2 Refunded on the dashboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "final: activity lists the full history",
+      "ok": true,
+      "detail": "events=11"
+    },
+    {
+      "name": "final: no horizontal overflow at 375px on mainnet data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "network: only the app, the QIE RPC, the explorer index and (if enabled) QIE's name lookup were contacted",
+      "ok": true,
+      "detail": "localhost:3002, rpc1mainnet.qie.digital, mcp.qie.digital, mainnet.qie.digital"
+    },
+    {
+      "name": "QIE ID: the real lookup service answered every request, and only the test wallets' own addresses were sent to it",
+      "ok": true,
+      "detail": "answered=13 failed=0 addresses=5"
+    },
+    {
+      "name": "console: no errors or page exceptions across every flow (including CSP violations)",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+# Slither 0.11.6 on contracts/Footfall.sol (solc 0.8.28, paris, optimizer 200)
+# command: slither contracts/Footfall.sol --solc <solc 0.8.28> --solc-remaps @openzeppelin/contracts=node_modules/@openzeppelin/contracts --solc-args '--evm-version paris --optimize --optimize-runs 200' --filter-paths 'node_modules|mocks'
+
+INFO:Detectors:
+Detector: timestamp
+Footfall.createProgram(Footfall.Policy,address[],Footfall.Tier[2]) (contracts/Footfall.sol#169-226) uses timestamp for comparisons
+	Dangerous comparisons:
+	- policy.end <= block.timestamp || policy.end <= policy.start (contracts/Footfall.sol#176)
+Footfall.payInvoice(uint256,uint64) (contracts/Footfall.sol#261-290) uses timestamp for comparisons
+	Dangerous comparisons:
+	- TOKEN.balanceOf(merchantAddr) - balBefore != amount (contracts/Footfall.sol#285)
+Footfall._applyActivation(uint256,Footfall.Program,address,uint64) (contracts/Footfall.sol#292-322) uses timestamp for comparisons
+	Dangerous comparisons:
+	- m.activated || block.timestamp < uint256(m.firstPaidAt) + p.terms.minGap (contracts/Footfall.sol#303)
+Footfall.refund(uint256,uint8) (contracts/Footfall.sol#341-353) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp < p.terms.end (contracts/Footfall.sol#343)
+Footfall._isActive(Footfall.Program) (contracts/Footfall.sol#413-415) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp >= p.terms.start && block.timestamp < p.terms.end (contracts/Footfall.sol#414)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: cyclomatic-complexity
+Footfall.createProgram(Footfall.Policy,address[],Footfall.Tier[2]) (contracts/Footfall.sol#169-226) has a high cyclomatic complexity (13).
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#cyclomatic-complexity
+INFO:Detectors:
+Detector: naming-convention
+Variable Footfall.TOKEN (contracts/Footfall.sol#89) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Slither:contracts/Footfall.sol analyzed (7 contracts with 102 detectors), 7 result(s) found
+
+## human summary
+INFO:Printers:
+Compiled with solc
+Total number of contracts in source files: 7
+Source lines of code (SLOC) in source files: 595
+Number of  assembly lines: 0
+Number of optimization issues: 0
+Number of informational issues: 2
+Number of low issues: 5
+Number of medium issues: 0
+Number of high issues: 0
+
+ERCs: ERC20, ERC1363, ERC165
+
++-------------+-------------+----------------------+--------------------+--------------+--------------------+
+| Name        | # functions | ERCS                 | ERC20 info         | Complex code | Features           |
++-------------+-------------+----------------------+--------------------+--------------+--------------------+
+| Footfall    | 26          |                      |                    | Yes          | Tokens interaction |
+| IERC1363    | 13          | ERC20,ERC165,ERC1363 | No Minting         | No           |                    |
+|             |             |                      | Approve Race Cond. |              |                    |
+|             |             |                      |                    |              |                    |
+| SafeERC20   | 13          |                      |                    | No           | Tokens interaction |
+|             |             |                      |                    |              | Assembly           |
+| StorageSlot | 9           |                      |                    | No           | Assembly           |
++-------------+-------------+----------------------+--------------------+--------------+--------------------+
+INFO:Slither:contracts/Footfall.sol analyzed (7 contracts)

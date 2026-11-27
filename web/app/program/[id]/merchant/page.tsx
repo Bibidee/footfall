@@ -17,6 +17,7 @@ import { TOKEN_SYMBOL } from "@/lib/config";
 import { chainNowOf } from "@/lib/data";
 import { fmtDuration, fmtStamp, fmtToken, fmtTokenPlain, parseToken, fmtAmount } from "@/lib/format";
 import { useTx } from "@/lib/tx";
+import { useMerchantInvoices } from "@/lib/useMerchantInvoices";
 import { useProgram } from "@/lib/useProgram";
 import { useWallet } from "@/lib/wallet";
 
@@ -35,10 +36,9 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
 
   const me = w.account?.toLowerCase();
   const mine = useMemo(() => v?.timelines.find((t) => t.address.toLowerCase() === me), [v, me]);
-  const invoices = useMemo(
-    () => (v ? [...v.invoices.values()].filter((i) => i.merchant.toLowerCase() === me).sort((a, b) => Number(b.id - a.id)) : []),
-    [v, me],
-  );
+  // Only this wallet's own invoices are read, newest 25: the programme-wide invoice list is never loaded.
+  const listing = useMerchantInvoices(id, mine ? w.account : undefined, v ? Number(v.program.invoiceCount) : undefined, shown, v?.fetchedAt);
+  const invoices = listing.rows;
 
   if (p.status === "unconfigured") return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
   if (p.status === "error") return <ErrorPanel title="Could not read the programme" onRetry={p.refresh}>{p.message}</ErrorPanel>;
@@ -150,13 +150,17 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
           <section aria-labelledby="invoices" className="flex flex-col gap-4">
             <h2 id="invoices" className="heading text-3xl md:text-4xl">Your invoices</h2>
             {invoices.length === 0 ? (
-              <p className="border-y border-ink py-6 text-mid">No invoices yet. The first one you create will appear here.</p>
+              <p className="border-y border-ink py-6 text-mid">
+                {listing.status === "loading" ? "Reading your invoices from the chain…"
+                  : listing.status === "error" ? "Your invoices could not be loaded. Invoices you create are still valid; try again in a moment."
+                  : "No invoices yet. The first one you create will appear here."}
+              </p>
             ) : (
               <ul className="border-t border-ink">
                 {invoices.map((i) => (
                   <li key={i.id.toString()} className="border-b border-rule py-3">
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                      <span className="w-24 font-semibold">Invoice #{i.id.toString()}</span>
+                      <span className="min-w-28 whitespace-nowrap font-semibold">Invoice #{i.id.toString()}</span>
                       <span className="tnum w-32">{fmtAmount(i.amount)}</span>
                       <span className="flex-1 text-sm text-mid">{i.paid ? `Paid ${fmtStamp(i.paidAt)}` : "Awaiting payment"}</span>
                       {i.paid ? <Badge>Paid</Badge> : (
@@ -171,6 +175,10 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
                 ))}
               </ul>
             )}
+            {listing.total > invoices.length && (
+              <p className="text-sm text-mid">Showing your newest {invoices.length} of {listing.total} invoices.</p>
+            )}
+            {!listing.complete && <p className="text-sm text-mid">The explorer returned its maximum number of results, so older invoices may not be listed.</p>}
           </section>
         </>
       )}

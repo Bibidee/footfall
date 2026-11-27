@@ -6,6 +6,7 @@ import { Wordmark } from "@/components/brand/Mark";
 import { Button } from "@/components/ui/button";
 import { FOOTFALL_ADDRESS, EXPLORER, chain } from "@/lib/config";
 import { short } from "@/lib/format";
+import { useQieId } from "@/lib/qieid";
 import { useWallet } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ const NAV = [
 
 function WalletControl() {
   const w = useWallet();
+  const qieId = useQieId(w.account);
   if (!w.account) {
     return (
       <Button variant="quiet" size="sm" onClick={w.connect}>
@@ -32,9 +34,9 @@ function WalletControl() {
     );
   }
   return (
-    <span className="inline-flex h-10 items-center gap-2 border border-edge px-3 md:h-9" title={w.account}>
+    <span className="inline-flex h-10 items-center gap-2 border border-edge px-3 md:h-9" title={qieId ? `${qieId} · ${w.account}` : w.account}>
       <span aria-hidden className="size-2 bg-ink" />
-      <span className="font-mono text-xs">{short(w.account)}</span>
+      <span translate="no" className="font-mono text-xs">{qieId ?? short(w.account)}</span>
       <span className="sr-only">Connected with {w.walletKind}</span>
     </span>
   );

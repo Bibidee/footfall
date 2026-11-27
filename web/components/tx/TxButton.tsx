@@ -41,13 +41,13 @@ export function TxButton({ state, children, doneLabel, className, disabled, vari
       </Button>
       <div aria-live="polite" className="min-h-5 text-sm">
         {state.phase === "pending" && (
-          <a className="link inline-flex items-center gap-1" href={txUrl(state.hash)} target="_blank" rel="noreferrer">
-            Sent. Watch it on the explorer <ArrowUpRight className="size-3.5" aria-hidden />
+          <a className="link" href={txUrl(state.hash)} target="_blank" rel="noreferrer">
+            Sent. Watch it on the explorer <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
           </a>
         )}
         {state.phase === "confirmed" && state.hash && (
-          <a className="link inline-flex items-center gap-1" href={txUrl(state.hash)} target="_blank" rel="noreferrer">
-            Recorded on-chain. View transaction <ArrowUpRight className="size-3.5" aria-hidden />
+          <a className="link" href={txUrl(state.hash)} target="_blank" rel="noreferrer">
+            Recorded on-chain. View transaction <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
           </a>
         )}
         {state.phase === "error" && (

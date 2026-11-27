@@ -417,6 +417,17 @@ describe("Footfall", () => {
       await ff.claim(id, 1); // earned 5 still claimable
       expect((await ff.escrow(id)).remaining).to.equal(0);
     });
+    it("escrow view splits the deposit into earned, locked, claimed and refunded across both tiers", async () => {
+      const { id } = await create(); // tier 1: 2 wallets for 5, tier 2: 4 wallets for 20
+      const shape = async () => { const e = await ff.escrow(id); return [e.deposited, e.earned, e.locked, e.claimed, e.refunded, e.remaining]; };
+      expect(await shape()).to.deep.equal([U(25), 0n, U(25), 0n, 0n, U(25)]);
+      for (const w of [m[0], m[1]]) await activate(id, w);
+      expect(await shape()).to.deep.equal([U(25), U(5), U(20), 0n, 0n, U(25)]); // tier 1 earned, tier 2 locked
+      for (const w of [m[2], m[3]]) await activate(id, w);
+      expect(await shape()).to.deep.equal([U(25), U(25), 0n, 0n, 0n, U(25)]); // both earned
+      await ff.claim(id, 1);
+      expect(await shape()).to.deep.equal([U(25), U(20), 0n, U(5), 0n, U(20)]);
+    });
     it("programme with no activity: both tiers refundable after end", async () => {
       const { id, policy } = await create();
       await time.increaseTo(policy.end);
@@ -545,6 +556,25 @@ describe("Footfall", () => {
     });
   });
 
+  describe("hostile token during funding", () => {
+    it("re-entering createProgram while the deposit is being pulled fails, and exactly one programme is created", async () => {
+      const evil = await (await ethers.getContractFactory("MockReentrantToken")).deploy() as MockReentrantToken;
+      const f = await (await ethers.getContractFactory("Footfall")).deploy(await evil.getAddress());
+      await evil.mint(funder.address, U(100));
+      await evil.connect(funder).approve(await f.getAddress(), ethers.MaxUint256);
+      const now = await time.latest();
+      const policy = { beneficiary: builder.address, start: now, end: now + 7 * DAY, minGap: DAY, minAmount: MIN };
+      const roster = m.map((x) => x.address);
+      const tiers: [{ threshold: number; amount: bigint }, { threshold: number; amount: bigint }] = [{ threshold: 2, amount: U(5) }, { threshold: 4, amount: U(20) }];
+      await evil.arm(await f.getAddress(), f.interface.encodeFunctionData("createProgram", [policy, roster, tiers]));
+      await f.createProgram(policy, roster, tiers);
+      expect(await evil.attacked()).to.equal(true);
+      expect(await evil.attackSucceeded()).to.equal(false);
+      expect(await f.programCount()).to.equal(1n);
+      expect(await f.totalOpenLiabilities()).to.equal(U(25));
+    });
+  });
+
   describe("views", () => {
     it("reports roster, enrolment, activity and unknown programme", async () => {
       const { id } = await create();
@@ -554,6 +584,21 @@ describe("Footfall", () => {
       expect(await ff.isActive(id)).to.equal(true);
       await expect(ff.getProgram(5)).to.be.revertedWithCustomError(ff, "UnknownProgram");
       await expect(ff.escrow(0)).to.be.revertedWithCustomError(ff, "UnknownProgram");
+    });
+    it("paidCount counts every paid invoice of a merchant, not only the first two", async () => {
+      const { id } = await create();
+      expect((await ff.getMerchant(id, m[1].address)).paidCount).to.equal(0);
+      const i1 = await invoice(id, m[1]);
+      await pay(id, i1, c[0]);
+      expect((await ff.getMerchant(id, m[1].address)).paidCount).to.equal(1);
+      await time.increase(DAY);
+      const i2 = await invoice(id, m[1]);
+      await pay(id, i2, c[0]);
+      expect((await ff.getMerchant(id, m[1].address)).paidCount).to.equal(2); // the activating payment is counted
+      const i3 = await invoice(id, m[1]);
+      await pay(id, i3, c[1]);
+      expect((await ff.getMerchant(id, m[1].address)).paidCount).to.equal(3);
+      expect((await ff.getMerchant(id, m[2].address)).paidCount).to.equal(0); // other merchants are untouched
     });
     it("activation receipt IDs resolve to two qualifying paid invoices", async () => {
       const { id } = await create();

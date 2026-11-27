@@ -9,6 +9,7 @@ pkill -f "hardhat node" 2>/dev/null || true; pkill -f "next-server" 2>/dev/null 
 (nohup npx hardhat node >/tmp/n.log 2>&1 &); sleep 8
 npx ts-node scripts/seed-ui.ts 2>/dev/null | tail -1 > /tmp/seed-ui.json
 export NEXT_PUBLIC_CHAIN_ID=31337 NEXT_PUBLIC_RPC_URL=http://127.0.0.1:8545 NEXT_PUBLIC_TOKEN_SYMBOL=mUSDC
+export NEXT_PUBLIC_QIE_ID_URL=${NEXT_PUBLIC_QIE_ID_URL-http://127.0.0.1:${QIE_ID_PORT:-8547}/mcp}   # default: the stand-in the browser suite starts; preset it to use the real service
 export NEXT_PUBLIC_FOOTFALL_ADDRESS=$(python3 -c "import json;print(json.load(open('/tmp/seed-ui.json'))['footfall'])")
 export NEXT_PUBLIC_FOOTFALL_DEPLOY_BLOCK=$(python3 -c "import json;print(json.load(open('/tmp/seed-ui.json'))['deployBlock'])")
 export NEXT_PUBLIC_FEATURED_PROGRAM_ID=$(python3 -c "import json;print(json.load(open('/tmp/seed-ui.json'))['rehearsalId'])")

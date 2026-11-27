@@ -8,6 +8,9 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TOKEN_SYMBOL } from "@/lib/config";
 import { chainNowOf, type PaymentMark, type ProgramView, type Timeline } from "@/lib/data";
+import { findPaidTx } from "@/lib/history";
+import { useQieId } from "@/lib/qieid";
+import { useWallet } from "@/lib/wallet";
 import { fmtClock, fmtDay, fmtSpan, fmtStamp, fmtToken, short, fmtAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -110,20 +113,30 @@ function Track({
             </Tooltip>
           );
         })}
+        {t.hiddenExtras > 0 && (
+          <span className="absolute top-1/2 right-0 -translate-y-1/2 bg-paper pl-1 font-mono text-[11px] text-mid">+{t.hiddenExtras}</span>
+        )}
       </span>
     </span>
   );
 }
 
-function Evidence({ t, v }: { t: Timeline; v: ProgramView }) {
-  const first = t.marks.find((m) => m.role === "first");
-  const act = t.marks.find((m) => m.role === "activation");
-  const extras = t.marks.filter((m) => m.role === "extra");
-  const slip = (title: string, m: PaymentMark) => (
+/** One payment's receipt. If history did not supply the transaction, it is looked up once, and only for a row the visitor has opened. */
+function PaymentSlip({ title, m, v }: { title: string; m: PaymentMark; v: ProgramView }) {
+  const { read } = useWallet();
+  const [tx, setTx] = useState(m.tx);
+  const [tried, setTried] = useState(false);
+  useEffect(() => { if (m.tx) setTx(m.tx); }, [m.tx]);
+  useEffect(() => {
+    if (tx || tried || !read) return;
+    setTried(true);
+    findPaidTx(read, v.id, m.invoiceId, m.at).then((h) => h && setTx(h)).catch(() => undefined);
+  }, [tx, tried, read, v.id, m.invoiceId, m.at]);
+  return (
     <Receipt
-      key={title}
       title={title}
-      tx={m.tx}
+      tx={tx}
+      note={!tx && tried ? "The transaction link is not available right now. The receipt above is read from the contract." : undefined}
       fields={[
         { label: "receipt", value: `#${m.invoiceId}` },
         { label: "amount", value: `${fmtAmount(m.amount)}` },
@@ -132,14 +145,28 @@ function Evidence({ t, v }: { t: Timeline; v: ProgramView }) {
       ]}
     />
   );
+}
+
+function Evidence({ t, v }: { t: Timeline; v: ProgramView }) {
+  const qieId = useQieId(t.address); // mounts only once the row has been opened, so a lookup happens only for a wallet someone is looking at
+  const first = t.marks.find((m) => m.role === "first");
+  const act = t.marks.find((m) => m.role === "activation");
   return (
     <div className="grid gap-4 border-t border-rule bg-sunk/60 p-4 md:grid-cols-2 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
-        <p className="min-w-0 text-sm"><span className="text-mid">Wallet </span><span translate="no" className="font-mono text-xs break-all select-text">{t.address}</span></p>
+        <p className="min-w-0 text-sm">
+          <span className="text-mid">Wallet </span>
+          {qieId && (
+            <span title="A QIE ID that QIE's name service confirms resolves to this address. It is a label, not proof of who runs the wallet.">
+              <b translate="no" className="font-semibold">{qieId}</b> <span aria-hidden className="text-mid">·</span>{" "}
+            </span>
+          )}
+          <span translate="no" className="font-mono text-xs break-all select-text">{t.address}</span>
+        </p>
         <CopyButton value={typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}#wallet-${t.address}` : ""} label="Copy link to this evidence" />
       </div>
-      {first ? slip("Payment 1", first) : <p className="text-sm text-mid md:col-span-2">No qualifying payment has been recorded for this wallet yet.</p>}
-      {act ? slip("Payment 2 · activation", act) : first && (
+      {first ? <PaymentSlip title="Payment 1" m={first} v={v} /> : <p className="text-sm text-mid md:col-span-2">No qualifying payment has been recorded for this wallet yet.</p>}
+      {act ? <PaymentSlip title="Payment 2 · activation" m={act} v={v} /> : first && (
         <div className="self-center text-sm text-mid">
           {t.repeatEligibleAt !== undefined && chainNowOf(v) < t.repeatEligibleAt
             ? <>A repeat payment counts from <b className="font-semibold text-ink">{fmtStamp(t.repeatEligibleAt)}</b>. Payments before then are recorded but do not count.</>
@@ -149,7 +176,15 @@ function Evidence({ t, v }: { t: Timeline; v: ProgramView }) {
       {act && first && (
         <p className="text-sm text-mid md:col-span-2">
           Second payment came <b className="font-semibold text-ink">{fmtSpan(act.at - first.at)}</b> after the first; the interval is{" "}
-          {fmtSpan(v.minGap)}.{extras.length > 0 && <> {extras.length} other payment{extras.length > 1 ? "s" : ""} did not count.</>}
+          {fmtSpan(v.minGap)}.{t.extraCount > 0 && <> {t.extraCount} other payment{t.extraCount > 1 ? "s" : ""} did not count.</>}
+        </p>
+      )}
+      {!act && first && t.extraCount > 0 && (
+        <p className="text-sm text-mid md:col-span-2">{t.extraCount} other payment{t.extraCount > 1 ? "s were" : " was"} recorded and did not count.</p>
+      )}
+      {t.hiddenExtras > 0 && (
+        <p className="text-sm text-mid md:col-span-2">
+          {t.hiddenExtras} of those {t.hiddenExtras === t.extraCount ? "payments are" : "payment" + (t.hiddenExtras > 1 ? "s are" : " is")} not drawn on the ledger{v.history.status === "ready" ? " (only the latest few are)" : v.history.status === "loading" ? " (event history is still loading)" : " (event history is not available)"}. They are all listed in the activity below{v.history.status === "ready" && !v.history.complete ? ", as far as the index reaches" : ""}.
         </p>
       )}
     </div>
@@ -195,7 +230,7 @@ function Row({
             <Track t={t} v={v} now={now} index={index} tierBands={tierBands} />
           </span>
           <span className="sr-only">
-            {`Wallet ${t.address}. ${st.label}. ${t.marks.length} payment${t.marks.length === 1 ? "" : "s"} recorded. ${open ? "Hide" : "Show"} receipts.`}
+            {`Wallet ${t.address}. ${st.label}. ${t.paidCount} payment${t.paidCount === 1 ? "" : "s"} recorded. ${open ? "Hide" : "Show"} receipts.`}
           </span>
         </button>
         <Disclosure id={panelId} open={open} instant={instant}>

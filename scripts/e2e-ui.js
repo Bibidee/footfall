@@ -64,7 +64,29 @@ async function axe(page, label) {
   check(`axe ${label}: no serious or critical violations`, bad.length === 0, bad.map((v) => `${v.id}(${v.nodes.length})`).join(", ") + (r.violations.length ? `  [${r.violations.length} total incl. minor: ${r.violations.map((v) => v.id).join(",")}]` : ""));
 }
 
+// A stand-in for QIE's read-only name lookup (the app is built with NEXT_PUBLIC_QIE_ID_URL pointing here; see e2e-ui.sh).
+const QIE_ID_PORT = Number(process.env.QIE_ID_PORT ?? 8547);
+const qieHits = [];
+const qieNames = { [A.m1.toLowerCase()]: "demo-shop.qie", [A.customer.toLowerCase()]: "regular.qie" };
+const qieServer = require("http").createServer((req, res) => {
+  res.setHeader("access-control-allow-origin", "*");
+  res.setHeader("access-control-allow-headers", "content-type, accept, mcp-session-id, mcp-protocol-version");
+  res.setHeader("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
+  if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    const rpcReq = JSON.parse(body || "{}");
+    const address = rpcReq.params?.arguments?.address ?? "";
+    qieHits.push(address.toLowerCase());
+    const name = qieNames[address.toLowerCase()] ?? null;
+    res.setHeader("content-type", "text/event-stream");
+    res.end(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: rpcReq.id, result: { content: [{ type: "text", text: JSON.stringify({ status: "ok", address, name }) }] } })}\n\n`);
+  });
+});
+
 (async () => {
+  await new Promise((r) => qieServer.listen(QIE_ID_PORT, "127.0.0.1", r));
   const browser = await chromium.launch();
   const acct = await rpc("eth_accounts");
   const extra = acct.slice(11, 14); // roster wallets for the create flow
@@ -138,6 +160,114 @@ async function axe(page, label) {
     await m.page.locator("[data-ledger-row]").first().waitFor({ timeout: 30000 });
     check("worst case: no horizontal overflow at 375", (await overflow(m.page)) <= 0);
     await m.ctx.close();
+  }
+
+  // A2b: QIE ID names (readability only): lazy, one wallet at a time, always beside the address
+  {
+    const { ctx, page } = await open(browser);
+    qieHits.length = 0;
+    await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
+    await page.locator("[data-ledger-row]").first().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(800);
+    check("QIE ID: viewing a programme looks up nobody (lookups wait for an opened wallet)", qieHits.length === 0, `lookups=${qieHits.length}`);
+    await page.locator("[data-ledger-row]").first().click();
+    await page.getByText("demo-shop.qie").waitFor({ timeout: 10000 });
+    check("QIE ID: opening one wallet looks up that wallet only", qieHits.length === 1 && qieHits[0] === A.m1.toLowerCase(), JSON.stringify(qieHits));
+    const panel = (await page.locator("li[id^='wallet-']").first().innerText()).replace(/\s+/g, " ");
+    check("QIE ID: the name is shown beside the full address, which stays visible", /demo-shop\.qie\s*·\s*Wallet|Wallet\s+demo-shop\.qie\s*·\s*0x[0-9a-fA-F]{40}/.test(panel), panel.slice(0, 120));
+    await page.locator("[data-ledger-row]").nth(1).click();
+    await page.waitForTimeout(800);
+    check("QIE ID: a wallet with no name shows its address only", qieHits.length === 2 && !/demo-shop\.qie/.test(await page.locator("li[id^='wallet-']").nth(1).innerText()), `lookups=${qieHits.length}`);
+    await axe(page, "programme (QIE ID shown)");
+    await ctx.close();
+    const c = await open(browser, { account: A.customer });
+    await c.page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
+    await connect(c.page);
+    await c.page.getByText("regular.qie").first().waitFor({ timeout: 10000 });
+    check("QIE ID: the connected wallet's name replaces its short address in the header", /regular\.qie/.test(await c.page.locator("header").first().innerText()));
+    await c.ctx.close();
+  }
+
+  // A3: scale. Invoice spam and many payments must not change what the dashboard reads (see test/History.test.ts for the unit proof).
+  {
+    const { toFunctionSelector } = require("viem");
+    const GET_INVOICE = toFunctionSelector("getInvoice(uint256,uint64)");
+    const measure = async (url, opts = {}) => {
+      const { ctx, page } = await open(browser, opts);
+      const calls = [];
+      page.on("request", (r) => {
+        if (r.url().replace(/\/$/, "") !== RPC || r.method() !== "POST") return;
+        try { const b = JSON.parse(r.postData() || "[]"); for (const c of Array.isArray(b) ? b : [b]) calls.push(c); } catch {}
+      });
+      await page.goto(url, { waitUntil: "networkidle" });
+      if (opts.connect) await connect(page);
+      await page.locator("[data-ledger-row]").first().waitFor({ timeout: 30000 });
+      await page.waitForTimeout(1500); // event history arrives after the state the page first draws
+      return { ctx, page, calls };
+    };
+    const invoiceReads = (calls) => calls.filter((c) => c.method === "eth_call" && String((c.params?.[0]?.data ?? c.params?.[0]?.input) || "").startsWith(GET_INVOICE)).length;
+
+    const quiet = await measure(`${BASE}/program/${seed.pilotId}`);
+    const spam = await measure(`${BASE}/program/${seed.spamId}`);
+    const t = await text(spam.page);
+    const shownEvents = Number((/Show all (\d+) events/.exec(t) ?? [])[1]);
+    check("scale: spam programme dashboard draws five rows", (await spam.page.locator("[data-ledger-row]").count()) === 5);
+    check("scale: activity lists payments, activations and tiers (32 events), not 200 spam invoices", shownEvents === 32, `events=${shownEvents}`);
+    check("scale: a wallet with 24 extra payments draws a bounded number and says how many are not drawn", /\+16/.test(await spam.page.locator("[data-ledger-row]").nth(1).innerText().catch(() => "")) || /\+16/.test(t));
+    check("scale: no invoice is read except each wallet's first and activating payment (4 reads for 228 invoices)", invoiceReads(spam.calls) === 4, `getInvoice reads=${invoiceReads(spam.calls)}`);
+    check("scale: the spam programme costs a bounded number of RPC calls", spam.calls.length <= 100, `calls=${spam.calls.length} (quiet programme: ${quiet.calls.length})`);
+    console.log(`      scale: dashboard RPC calls: quiet programme ${quiet.calls.length}, spam programme ${spam.calls.length}; getInvoice reads ${invoiceReads(quiet.calls)} and ${invoiceReads(spam.calls)}`);
+    await quiet.ctx.close(); await spam.ctx.close();
+
+    const spammer = await measure(`${BASE}/program/${seed.spamId}/merchant`, { account: A.m3, connect: true });
+    await spammer.page.getByText(/Showing your newest 25 of 200 invoices/).waitFor({ timeout: 30000 }).catch(() => undefined);
+    const listed = await spammer.page.locator("#invoices + ul > li, #invoices ~ ul > li").count();
+    check("scale: the spamming merchant's console lists its newest 25 of 200 invoices and says so", /Showing your newest 25 of 200 invoices/.test(await text(spammer.page)) && listed === 25, `listed=${listed}`);
+    check("scale: the console reads 25 invoices (plus the 4 the ledger needs), not 200", invoiceReads(spammer.calls) <= 29, `getInvoice reads=${invoiceReads(spammer.calls)}`);
+    await axe(spammer.page, "merchant console (spam)");
+    await spammer.ctx.close();
+  }
+
+  // A4: response headers and CSP enforcement (E2E_PROD=1 when running against `next start`, where eval is also refused)
+  {
+    const { ctx, page } = await open(browser);
+    const res = await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    const h = res.headers();
+    const csp = h["content-security-policy"] ?? "";
+    const rpcOrigin = new URL(RPC).origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    check("security: a Content-Security-Policy limits scripts, frames, objects and connections", /default-src 'self'/.test(csp) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && new RegExp(`connect-src[^;]*${rpcOrigin}`).test(csp), csp.slice(0, 90));
+    if (process.env.E2E_PROD) check("security: the production policy allows no eval and no wildcard connection", !/unsafe-eval/.test(csp) && !/connect-src[^;]*\*/.test(csp));
+    check("security: nosniff, no framing, strict referrer, locked-down permissions, no X-Powered-By",
+      h["x-content-type-options"] === "nosniff" && h["x-frame-options"] === "DENY" && /strict-origin/.test(h["referrer-policy"] ?? "") && /camera=\(\)/.test(h["permissions-policy"] ?? "") && !h["x-powered-by"]);
+    // Prove the policy (not the sandbox's own network rules) is what refuses: the browser must report a CSP violation.
+    const before = consoleErrors.length;
+    const conn = await page.evaluate(() => new Promise((resolve) => {
+      document.addEventListener("securitypolicyviolation", (e) => resolve(`${e.violatedDirective}:${e.blockedURI}`), { once: true });
+      fetch("https://example.com/", { mode: "no-cors" }).catch(() => {});
+      setTimeout(() => resolve("none"), 3000);
+    }));
+    check("security: a connection to an origin the policy does not name is refused by the policy itself", /^connect-src/.test(conn), conn);
+    // Does the browser enforce the policy string we ship? A same-origin test page carrying that exact header tries eval and a foreign script.
+    await page.route(`${BASE}/__csp-test`, (route) => route.fulfill({
+      status: 200, contentType: "text/html", headers: { "content-security-policy": csp },
+      body: `<!doctype html><title>t</title><script>window.__v = [];
+        document.addEventListener("securitypolicyviolation", function (e) { window.__v.push(e.violatedDirective + ":" + e.blockedURI); });
+        try { eval("1+1"); window.__eval = "ran"; } catch (e) { window.__eval = "blocked"; }</script>
+        <script src="https://example.com/evil.js"></script>`,
+    }));
+    await page.goto(`${BASE}/__csp-test`, { waitUntil: "load" });
+    const t1 = await page.evaluate(() => ({ eval: window.__eval, v: window.__v }));
+    if (process.env.E2E_PROD) check("security: eval is refused under the shipped policy", t1.eval === "blocked" && t1.v.some((x) => /^script-src/.test(x) && /eval/.test(x)), JSON.stringify(t1.v));
+    check("security: a script from another origin is refused under the shipped policy", t1.v.some((x) => /^script-src(-elem)?:https:\/\/example\.com/.test(x)), JSON.stringify(t1.v));
+    // Clickjacking: the real app must refuse to be framed.
+    await page.route(`${BASE}/__frame-test`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>f</title><iframe id="f" src="${BASE}/" width="600" height="400"></iframe>` }));
+    await page.goto(`${BASE}/__frame-test`, { waitUntil: "load" });
+    await page.waitForTimeout(2000);
+    const framed = page.frames().find((f) => f !== page.mainFrame());
+    check("security: the app refuses to be shown inside another page's frame", !framed || !/^http/.test(framed.url()) || framed.url().startsWith("chrome-error"), framed ? framed.url() : "no frame");
+    consoleErrors.splice(before); // the refusals are the point of these checks, not page errors
+    hosts.delete("example.com"); // contacted only as the target of requests the policy refused above (the violations prove it), so it is not a host the app talks to
+    await ctx.close();
   }
 
   // ============================================================ B. wallet flows
@@ -351,8 +481,9 @@ async function axe(page, label) {
   }
 
   await browser.close();
-  const nonLocal = [...hosts].filter((h) => !/^(localhost:3000|127\.0\.0\.1:8545)$/.test(h));
-  check("network: only the app and the QIE RPC were contacted (no CDN, analytics or font hosts)", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
+  qieServer.close();
+  const nonLocal = [...hosts].filter((h) => !new RegExp(`^(localhost:3000|127\\.0\\.0\\.1:8545|127\\.0\\.0\\.1:${QIE_ID_PORT})$`).test(h));
+  check("network: only the app, the QIE RPC and the name-lookup stand-in were contacted (no CDN, analytics or font hosts)", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
   check("console: no errors or page exceptions across all flows", consoleErrors.length === 0, consoleErrors.slice(0, 5).join(" | "));
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(process.env.REPORT || "/tmp/e2e-report.json", JSON.stringify({ results, axeFindings, hosts: [...hosts], consoleErrors }, null, 2));

@@ -1,0 +1,16 @@
+# solidity-coverage, unit suite alone (test/Footfall.test.ts, 46 tests)
+# command: npx hardhat coverage --testfiles "test/Footfall.test.ts"
+# Footfall.sol: 100% statements, 100% branches, 100% functions, 100% lines. Mock contracts are test helpers.
+
+-------------------------|----------|----------|----------|----------|----------------|
+File                     |  % Stmts | % Branch |  % Funcs |  % Lines |Uncovered Lines |
+-------------------------|----------|----------|----------|----------|----------------|
+ contracts/              |      100 |      100 |      100 |      100 |                |
+  Footfall.sol           |      100 |      100 |      100 |      100 |                |
+ contracts/mocks/        |    78.57 |      100 |    76.92 |    86.96 |                |
+  MockERC20.sol          |       50 |      100 |    66.67 |       50 |             11 |
+  MockFeeToken.sol       |    85.71 |      100 |       80 |     87.5 |             18 |
+  MockReentrantToken.sol |       80 |      100 |       80 |    92.31 |             18 |
+-------------------------|----------|----------|----------|----------|----------------|
+All files                |    97.09 |      100 |    90.63 |     97.9 |                |
+-------------------------|----------|----------|----------|----------|----------------|

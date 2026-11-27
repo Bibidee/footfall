@@ -7,7 +7,9 @@ import {
   ContractFunctionRevertedError,
   erc20Abi,
   getAbiItem,
+  pad,
   parseEventLogs,
+  toHex,
   type Address,
   type Hash,
   type Hex,
@@ -229,17 +231,24 @@ export class Footfall {
   }
 
   /**
-   * Reads all Footfall events for a programme in bounded block ranges (<= MAX_LOG_RANGE per request),
-   * from `fromBlock` (store the deployment block) to `toBlock`.
+   * Reads all Footfall events for one programme, in windows of at most MAX_LOG_RANGE blocks, from `fromBlock`
+   * (store the programme's creation block) to `toBlock`. The programme is selected by its indexed id, so the node
+   * returns only that programme's events. The RPC still has to be asked window by window: on a long-running
+   * programme prefer an indexed explorer query (see web/lib/history.ts) or start from a recent block.
    */
   async getProgramLogs(programId: bigint, fromBlock: bigint, toBlock?: bigint, range: bigint = MAX_LOG_RANGE) {
     // cacheTime: 0 -- viem caches getBlockNumber for one polling interval; a stale head would miss new events.
     const end = toBlock ?? (await this.publicClient.getBlockNumber({ cacheTime: 0 }));
+    const programTopic = pad(toHex(programId), { size: 32 }); // every Footfall event has the programme id as its first indexed argument
     const out = [];
     for (let start = fromBlock; start <= end; start += range) {
       const stop = start + range - 1n < end ? start + range - 1n : end;
-      const logs = await this.publicClient.getLogs({ address: this.address, fromBlock: start, toBlock: stop });
-      out.push(...parseEventLogs({ abi: footfallAbi, logs }).filter((l) => (l.args as { programId?: bigint }).programId === programId));
+      const rows = (await this.publicClient.request({
+        method: "eth_getLogs",
+        params: [{ address: this.address, fromBlock: toHex(start), toBlock: toHex(stop), topics: [null, programTopic] }],
+      } as never)) as unknown as { blockNumber: Hex; logIndex: Hex; transactionIndex: Hex; [k: string]: unknown }[];
+      const logs = rows.map((r) => ({ ...r, blockNumber: BigInt(r.blockNumber), logIndex: Number(BigInt(r.logIndex)), transactionIndex: Number(BigInt(r.transactionIndex)) }));
+      out.push(...parseEventLogs({ abi: footfallAbi, logs: logs as never }));
     }
     return out;
   }

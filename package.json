@@ -13,11 +13,16 @@
     "deploy:local": "hardhat run scripts/deploy.ts",
     "deploy:qie": "hardhat run scripts/deploy.ts --network qie",
     "integration:local": "ts-node scripts/integration-local.ts",
-    "verify": "npm run compile && npm run lint && npm run typecheck && npm test && npm run web:build",
+    "verify": "npm run compile && npm run lint && npm run typecheck && npm run web:typecheck && npm test && npm run web:build",
     "web:dev": "next dev web",
     "web:build": "next build web",
     "web:start": "next start web",
-    "web:typecheck": "tsc --noEmit -p web/tsconfig.json"
+    "web:typecheck": "tsc --noEmit -p web/tsconfig.json",
+    "coverage": "hardhat coverage --testfiles \"test/Footfall.test.ts\"",
+    "fuzz": "hardhat test test/Fuzz.test.ts",
+    "mutation": "node scripts/mutation-check.mjs",
+    "e2e": "./scripts/e2e-ui.sh",
+    "audit:prod": "npm audit --omit=dev"
   },
   "license": "MIT",
   "devDependencies": {
@@ -42,14 +47,22 @@
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "@openzeppelin/contracts": "^5.6.1",
+    "@radix-ui/react-checkbox": "^1.4.1",
+    "@radix-ui/react-label": "^2.1.17",
+    "@radix-ui/react-slot": "^1.5.0",
+    "@radix-ui/react-tooltip": "^1.4.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.82.0",
     "next": "^15.5.29",
     "qrcode": "^1.5.4",
-    "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.1"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.33"
+    }
   }
 }

@@ -18,7 +18,7 @@ Phase 1 (initialisation and core implementation). Source of truth: the approved 
 - [x] Funded rehearsal programme #1 on mainnet (own wallets, 2-minute interval, tagged rehearsal, NOT traction): non-roster invoice blocked, early repeat did not activate, 2 merchants activated, tier 1 claimed (0.2 QUSDC to builder), early refund blocked, tier 2 refunded (0.3 QUSDC to funder), escrow 0. Gate G4 mechanics demonstrated; G2 (independent pilot) is NOT met
 - [x] Phase 2 UI (Next.js + Tailwind in `web/`): E4 create programme, E5 merchant view + checkout (`/pay/[programId]/[invoiceId]`, QR/link), E6 dashboard + evidence view, integrate page
 - [x] Browser end-to-end test against a local chain (`scripts/e2e-ui.sh`, 21 checks)
-- [ ] Optional/cut-line items not built: QIE ID labels (`qie_reverse_lookup`), Safe path, CSV export
+- [x] QIE ID labels (`qie_reverse_lookup`): built in Phase 3, readability only. Not built: Safe path, CSV export
 - [ ] E8 pilot, rehearsal, video, submission; production deployment (not started)
 
 ## Decisions and deviations
@@ -48,6 +48,21 @@ Approved direction: "The Tally" (`docs/design/DIRECTION.md`, `direction-board.pn
 ### Outstanding after Phase 2
 - [ ] QIE Wallet signing in its own browser (spec T5); the tests use an injected EIP-1193 shim
 - [ ] Real-device testing (sticky hover, tap delay, safe areas, keyboard) and a screen-reader pass
-- [ ] Performance: split viem and the helper off static pages; measure on a mid-range phone
-- [ ] Optional/cut-line: QIE ID labels, Safe path, CSV export
+- [x] Performance: viem split into a read path and an on-connect wallet path (done in Phase 3); [ ] measure on a mid-range phone
+- [ ] Optional/cut-line: Safe path, CSV export
 - [ ] Pilot with an independent funder (gate G2), recording, submission, and any deployment of the web app (not started)
+
+## Phase 3 (full integration, testing and auditing): implemented and verified
+Evidence index: `docs/AUDIT.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`, `docs/MAINNET_E2E.md`, `docs/audit/`.
+
+- [x] Contract self-review: Slither, 46 unit tests, 30-seed differential fuzz against a spec-derived reference model, mutation testing (29 of 29 behaviour-changing mutants killed by each suite), 100% coverage, gas profile. **Not independent.**
+- [x] Defects found by that work and fixed: the first fuzz generator was vacuous (one activation across 30 seeds) and was rebuilt around coverage floors; mutation testing exposed two real gaps in the tests (payer exclusion in the fuzz suite, paid count in the unit suite)
+- [x] Scaling: the dashboard no longer reads every invoice or scans every log. State first, history from the explorer index with a bounded RPC fallback, incremental refresh, bounded drawing (321 -> 46 RPC calls under invoice spam; 228 -> 4 invoice reads)
+- [x] Defect exposed by the faster refresh and fixed: the "Recorded on-chain" receipt vanished when a claim or refund updated the tier; it now stays
+- [x] Bundle: first-load JavaScript -36% on the landing page and -21% on the dashboard (Radix barrel removed, read-only viem client, wallet half on demand)
+- [x] Security: header set and Content-Security-Policy (connect-src limited to the RPC, the explorer index and QIE's lookup), tested in a real browser; `npm audit --omit=dev` clean (PostCSS override); secret scan of the tree and all history; licence scan; font licences added
+- [x] QIE ID names (QIE's read-only MCP server), lazy and optional; 30 tests plus a live-service check
+- [x] Mainnet through the production UI: programme #2 (40 of 40 checks) and programme #3 on the final build (41 of 41 checks), with exact balance checks
+- [x] Browser suite: 86 checks on the production build (84 in dev mode); 124 contract and data-layer tests
+- [ ] Still open: independent audit; QIE Wallet signing in its own app (T5); real devices and screen readers; independent funder pilot (G2); recording and submission; any public deployment (needs the owner's go-ahead)
+

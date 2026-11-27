@@ -111,7 +111,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
       </Section>
 
       <Section id="activity" title="Activity">
-        <Activity events={v.events} />
+        <Activity events={v.events} history={v.history} />
       </Section>
     </div>
   );

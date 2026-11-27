@@ -1,8 +1,9 @@
 "use client";
+import { ArrowUpRight } from "lucide-react";
 import { Mark } from "@/components/brand/Mark";
 import { TxButton } from "@/components/tx/TxButton";
 import { Button } from "@/components/ui/button";
-import { TOKEN_SYMBOL } from "@/lib/config";
+import { TOKEN_SYMBOL, txUrl } from "@/lib/config";
 import type { ProgramView } from "@/lib/data";
 import { fmtToken, fmtAmount } from "@/lib/format";
 import type { TxState } from "@/lib/tx";
@@ -76,6 +77,14 @@ export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, a
               {x.state === 0 && !ended && <p className="text-sm text-mid">Refundable to the funder after the programme ends.</p>}
               {x.state === 2 && <p className="text-sm">Paid to the builder.</p>}
               {x.state === 3 && <p className="text-sm">Returned to the funder.</p>}
+              {/* The button that carried this message is gone once the state changes, so the receipt stays here. */}
+              {(x.state === 2 || x.state === 3) && mine.phase === "confirmed" && mine.hash && (
+                <p aria-live="polite" className="mt-1 text-sm">
+                  <a className="link" href={txUrl(mine.hash)} target="_blank" rel="noreferrer">
+                    Recorded on-chain. View transaction <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+                  </a>
+                </p>
+              )}
               {wallet !== "ready" && (x.state === 1 || (x.state === 0 && ended)) && (
                 <p className="mt-2 text-xs text-mid">Anyone can trigger this. The money can only go to the fixed {x.state === 1 ? "builder" : "funder"} address.</p>
               )}

@@ -12,3 +12,4 @@ web/.next
 web/next-env.d.ts
 *.tsbuildinfo
 .keys.local.json
+coverage.json

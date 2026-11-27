@@ -3,6 +3,9 @@
  *   #1  short rehearsal: 2 merchants activated, tier 1 CLAIMED, window ended, tier 2 REFUNDED
  *   #2  7-day pilot-style programme in progress: one tier EARNED and unclaimed, one merchant waiting,
  *       one merchant with an early (non-counting) repeat, one merchant with no payment, one unpaid invoice
+ *   #3  stress layout: 50 wallets, very large amounts
+ *   #4  spam: one enrolled merchant creates 200 unpaid invoices, another is paid 25 times (extra payments);
+ *       the dashboard must cost the same as for a quiet programme
  * Test token only, the node's unlocked accounts, no keys. Prints JSON.
  */
 import * as fs from "fs";
@@ -71,15 +74,29 @@ async function main() {
   // ---- #3 stress programme: 50 wallets and very large amounts (worst-case layout data)
   const { generatePrivateKey, privateKeyToAddress } = await import("viem/accounts");
   const many = Array.from({ length: 50 }, () => privateKeyToAddress(generatePrivateKey()));
+  // The first wallet is a real, public address that holds the QIE ID "qie.qie", so a build pointed at QIE's lookup service can show a name.
+  many[0] = "0x172083F7f31f82e4B57bA8aCf9822C72BB35b174";
   await wc(funder).writeContract({ address: token.address, abi: tokenArt.abi, functionName: "mint", args: [funder, U("50000000")] });
   t0 = await now();
   const p3 = await ff(funder).createProgram(
     { beneficiary: builder, start: BigInt(t0), end: BigInt(t0 + 30 * 86400), minGap: 7n * 86400n, minAmount: U("1234.567891") },
     many, [{ threshold: 10, amount: U("12345678.123456") }, { threshold: 50, amount: U("23456789.654321") }]);
 
+  // ---- #4 spam programme: invoice spam by one enrolled merchant, many payments to another
+  t0 = await now();
+  const p4 = await ff(funder).createProgram(
+    { beneficiary: builder, start: BigInt(t0), end: BigInt(t0 + 30 * 86400), minGap: 86400n, minAmount: U("0.5") },
+    [m1, m2, m3, m4, m5], [{ threshold: 2, amount: U("5") }, { threshold: 4, amount: U("20") }]);
+  const pay4 = async (m: Address, who: Address) => { const i = await ff(m).createInvoice(p4.programId, U("0.5"), label); await ff(who).payInvoice(p4.programId, i.invoiceId); };
+  await pay4(m1, customer); await pay4(m2, customer2);
+  await jump(86400 + 60);
+  await pay4(m1, customer2);                                             // m1 activated
+  for (let i = 0; i < 25; i++) await pay4(m2, i % 2 ? customer : customer2); // m2: activated by the first of these, then 24 extra payments
+  for (let i = 0; i < 200; i++) await ff(m3).createInvoice(p4.programId, U("0.5"), label); // spam that is never paid
+
   console.log(JSON.stringify({
     token: token.address, footfall: ffd.address, deployBlock: ffd.block.toString(),
-    rehearsalId: p1.programId.toString(), pilotId: p2.programId.toString(), stressId: p3.programId.toString(), unpaidInvoice: unpaid.invoiceId.toString(),
+    rehearsalId: p1.programId.toString(), pilotId: p2.programId.toString(), stressId: p3.programId.toString(), spamId: p4.programId.toString(), unpaidInvoice: unpaid.invoiceId.toString(),
     accounts: { funder, builder, outsider, customer, customer2, m1, m2, m3, m4, m5 },
   }));
 }

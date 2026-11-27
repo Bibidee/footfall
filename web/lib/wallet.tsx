@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { createPublicClient, createWalletClient, custom, http, type Address, type PublicClient, type WalletClient } from "viem";
+import { createClient, http, type Address, type PublicClient, type WalletClient } from "viem";
+import { getBlock, getBlockNumber, readContract } from "viem/actions";
 import { Footfall } from "../../helper";
 import { chain, FOOTFALL_ADDRESS } from "./config";
 
@@ -33,7 +34,18 @@ export const useWallet = () => {
 };
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const publicClient = useMemo(() => createPublicClient({ chain, transport: http(undefined, { batch: true }) }) as PublicClient, []);
+  // Every page reads with three actions (readContract, getBlock, getBlockNumber) plus raw requests. createPublicClient would attach
+  // every public action, including signature-recovery code no page runs (about 50 kB of first-load JavaScript), so the read client
+  // is built from just these. A full public client (simulate, estimate gas, wait for receipts) is created only when a wallet connects.
+  const publicClient = useMemo(() => {
+    const base = createClient({ chain, transport: http(undefined, { batch: true }) });
+    return Object.assign(base, {
+      readContract: (p: never) => readContract(base, p),
+      getBlock: (p?: never) => getBlock(base, p),
+      getBlockNumber: (p?: never) => getBlockNumber(base, p),
+    }) as unknown as PublicClient;
+  }, []);
+  const [writeReader, setWriteReader] = useState<PublicClient>();
   const [account, setAccount] = useState<Address>();
   const [walletClient, setWalletClient] = useState<WalletClient>();
   const [walletKind, setWalletKind] = useState<string>();
@@ -46,6 +58,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const acct = accounts[0];
     setAccount(acct);
     setWalletKind(kind);
+    // The wallet half of viem (transaction building and signing helpers) is fetched only when a wallet connects, so pages that
+    // only read never download it.
+    const { createWalletClient, createPublicClient, custom } = await import("viem");
+    setWriteReader(createPublicClient({ chain, transport: http(undefined, { batch: true }) }) as PublicClient);
     setWalletClient(createWalletClient({ account: acct, chain, transport: custom(provider as never) }));
     setWalletChain(Number(BigInt((await provider.request({ method: "eth_chainId" })) as string)));
   }, []);
@@ -92,8 +108,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [attach]);
 
   const write = useMemo(
-    () => (FOOTFALL_ADDRESS && walletClient ? new Footfall(FOOTFALL_ADDRESS, publicClient, walletClient) : undefined),
-    [walletClient, publicClient],
+    () => (FOOTFALL_ADDRESS && walletClient && writeReader ? new Footfall(FOOTFALL_ADDRESS, writeReader, walletClient) : undefined),
+    [walletClient, writeReader],
   );
 
   return (

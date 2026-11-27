@@ -15,6 +15,13 @@ export const chain =
         rpcUrls: { default: { http: [rpc] } },
       });
 
+/**
+ * Explorer index used for history only (activity list, transaction links, extra payments). It speaks the Blockscout
+ * `?module=logs&action=getLogs` API and answers over any block range, which the RPC does not (10,000 blocks at most).
+ * Contract state is never read from it. Unset on local chains; the app then uses bounded RPC log queries.
+ */
+export const EXPLORER_API = ((process.env.NEXT_PUBLIC_EXPLORER_API_URL ?? (chainId === 1990 ? `${EXPLORER}/api` : "")).replace(/\/$/, "")) || undefined;
+
 export const FOOTFALL_ADDRESS = (process.env.NEXT_PUBLIC_FOOTFALL_ADDRESS || undefined) as Address | undefined;
 export const DEPLOY_BLOCK = BigInt(process.env.NEXT_PUBLIC_FOOTFALL_DEPLOY_BLOCK || "0");
 export const TOKEN_SYMBOL = process.env.NEXT_PUBLIC_TOKEN_SYMBOL ?? "QUSDC";

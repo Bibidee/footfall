@@ -24,8 +24,18 @@ can grant that role.** That role could burn tokens held in Footfall's escrow. Fo
 prevent this. Keep deposits small and disclose this to funders.
 
 ## Other limits
-* Not audited. Independent review is required before any deposit larger than a small pilot.
+* Not independently audited. A tool-assisted self-review is in `docs/AUDIT.md` (Slither, 30-seed differential fuzz against a reference model, 29 of 29 mutants killed by each of two suites, 100% coverage); it is not a substitute. Independent review is required before any deposit larger than a small pilot.
 * Non-upgradeable and ownerless by design: a bug cannot be patched; deploy a new instance.
 * Payouts (`claim`/`refund`) use `safeTransfer` without a balance-delta check; payment and deposit
   paths do check exact balance deltas.
 * Any enrolled wallet is excluded as payer, so enrolled merchants cannot pay each other's invoices.
+
+## Web application limits (Phase 3)
+* **History depends on an index.** Contract state (balances, tiers, activations, each wallet's first and activating payment) is read from the RPC and is always complete. The activity list, transaction links and extra-payment marks come from the explorer's log index. If it is down the page falls back to the newest 40,000 blocks of RPC logs (about 40 hours) and says so; if that fails too, the list says it is unavailable.
+* **QIE's RPC quirk, handled but worth knowing:** `eth_getLogs` with a `toBlock` beyond the latest block returns an empty list instead of an error or a clamp. Every log query in this repository (`web/lib/history.ts`, `helper/index.ts`) clamps to the head, and the data-layer tests emulate the quirk so an overshoot fails a test. Integrators writing their own queries must do the same.
+* **Bounded display.** A wallet's row draws its first and activating payments and at most 8 others; the rest are counted (`+N`). A merchant's console lists its newest 25 invoices. The activity list holds at most 6,000 events per event type. These bounds exist so that nothing an outsider does on-chain can make a page cost more; they are in `LIMITS` (`web/lib/history.ts`).
+* **QIE ID names are a convenience.** They are fetched from QIE's public, read-only lookup service (one public address per request, only for an opened wallet or the connected wallet), shown only if plain ASCII, always beside the address, and never used for any decision. They are not proof of who controls a wallet. Set `NEXT_PUBLIC_QIE_ID_URL=""` at build time to switch the requests off.
+* **Content-Security-Policy keeps `script-src 'unsafe-inline'`** (Next.js inline bootstrap scripts; the alternative makes every page render on demand). Scripts can only come from the app's own origin and `eval` is refused. Details and the trade-off: `docs/SECURITY.md`.
+* **Not tested:** QIE Wallet inside its own browser or app (`window.qie` signing), real phones, screen readers.
+* **Dev-tooling advisories:** `npm audit` is clean for what ships and lists 46 advisories inside the Hardhat toolchain (not shipped; run on trusted input).
+* **No public deployment** of the web app has been made.

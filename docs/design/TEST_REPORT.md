@@ -150,3 +150,17 @@ SEED=/tmp/seed-ui.json OUT=docs/design/screens node scripts/shots.js   # screens
 # mainnet: build web/ with the NEXT_PUBLIC_* values from web/.env.example, serve it on :3001, then
 OUT=/tmp/mainnet-ui node scripts/verify-mainnet-ui.js
 ```
+
+## Phase 3 additions (27 Nov 2026)
+
+The suite grew from 65 to 86 checks on the production build (84 in dev mode, which skips the two production-only security checks). New sections in `scripts/e2e-ui.js`:
+
+* **A2b QIE ID (6):** viewing a programme looks up nobody; opening a wallet looks up that wallet only; the name appears beside the full address; a wallet with no name shows its address only; axe is clean with a name shown; the connected wallet's name replaces its short address in the header. Run against a stand-in for QIE's lookup service that the suite starts itself.
+* **A3 Scale (8):** a programme with 200 unpaid invoices from one enrolled merchant and 26 payments to another: five rows; 32 activity events and none of the spam; a wallet with 24 extra payments draws a bounded number and says how many are not drawn; only 4 invoices read for 228 created (each activated wallet's first and activating payment); 46 RPC calls against 27 for a quiet programme; the spammer's console lists its newest 25 of 200 and reads 25 plus the 4 the ledger needs; axe on that console.
+* **A4 Security (7, five in dev mode):** the header set; production policy has no eval and no wildcard; a fetch to another origin is refused **by the policy** (a `connect-src` violation is reported); eval and a foreign script are refused under the shipped policy string; the app cannot be framed.
+* The existing network audit now allows the QIE ID stand-in and still fails on any other host. The existing claim check exposed a real UX defect (the receipt link disappeared as soon as the tier updated, which the old slower refresh had hidden); it is fixed and the check passes.
+
+Other suites added: `test/History.test.ts` (18), `test/QieId.test.ts` (30 plus one live check), `test/Fuzz.test.ts` (30 seeds), and `scripts/mainnet-ui-e2e.js` (a full programme through the production interface on QIE mainnet, 40 of 40 checks on the first run and 41 of 41 checks on the final build). Details in `docs/AUDIT.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md` and `docs/MAINNET_E2E.md`.
+
+Performance, same seed and machine, Phase 2 build against the final build (`docs/PERFORMANCE.md`): transferred JavaScript 339-344 kB -> 225-231 kB; phone-profile long-task time down 17-39% on every page; desktop LCP 364 -> 308 ms (landing) and 348 -> 300 ms (programme). Small text-only pages show 20-70 ms *higher* LCP on the throttled phone profile, which is within noise at 140-270 ms.
+
