@@ -19,7 +19,8 @@ Phase 1 (initialisation and core implementation). Source of truth: the approved 
 - [x] Phase 2 UI (Next.js + Tailwind in `web/`): E4 create programme, E5 merchant view + checkout (`/pay/[programId]/[invoiceId]`, QR/link), E6 dashboard + evidence view, integrate page
 - [x] Browser end-to-end test against a local chain (`scripts/e2e-ui.sh`, 21 checks)
 - [x] QIE ID labels (`qie_reverse_lookup`): built in Phase 3, readability only. Not built: Safe path, CSV export
-- [ ] E8 pilot, rehearsal, video, submission; production deployment (not started)
+- [x] E8 (part): rehearsal programmes #1 to #3 on mainnet; web app deployed on Vercel (`docs/DEPLOYMENT.md`)
+- [ ] E8 (rest): independent funder pilot (gate G2), three-minute video, submission (30 Nov 2026, 23:59 CET; the specification asks for 18:00)
 
 ## Decisions and deviations
 See the Phase 1 completion report and `docs/KNOWN_LIMITS.md`.
