@@ -64,5 +64,15 @@ Evidence index: `docs/AUDIT.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`, `doc
 - [x] QIE ID names (QIE's read-only MCP server), lazy and optional; 30 tests plus a live-service check
 - [x] Mainnet through the production UI: programme #2 (40 of 40 checks) and programme #3 on the final build (41 of 41 checks), with exact balance checks
 - [x] Browser suite: 86 checks on the production build (84 in dev mode); 124 contract and data-layer tests
-- [ ] Still open: independent audit; QIE Wallet signing in its own app (T5); real devices and screen readers; independent funder pilot (G2); recording and submission; any public deployment (needs the owner's go-ahead)
+- [ ] Still open: independent audit; QIE Wallet signing in its own app (T5); real devices and screen readers; independent funder pilot (G2); recording and submission
+
+## Deployment (Vercel): done and verified
+Details and evidence: `docs/DEPLOYMENT.md`. Live at https://footfall-dusky.vercel.app.
+
+- [x] `web/` made an npm workspace so a host can build it from its own directory (Root Directory `web`, with the shared helper in `../helper` included); a fresh clone builds with the same output
+- [x] Vercel project created in the owner's personal scope with the seven public mainnet settings, Node 22, `npm ci --ignore-scripts`, Deployment Protection off; production deployed from commit `bdbfff8` (69 s to ready)
+- [x] The deployed files are the ones the public source builds to: 24 of 24 content-hashed build files equal a clean build of the commit at Vercel's build path
+- [x] `scripts/verify-live.js` (new): 26 of 26 checks on the live origin (full header set on 8 routes, CSP enforced by a real browser, caching, no cookies or storage, bad input, phone layout, hosts contacted, console)
+- [x] `scripts/verify-mainnet-ui.js` pointed at the live site (it now accepts any host): 16 of 16, the pages equal an independent read of programme #1
+- [ ] Not done: a wallet transaction through the deployed origin; QIE Wallet in-app signing; other regions and real phones; a custom domain
 

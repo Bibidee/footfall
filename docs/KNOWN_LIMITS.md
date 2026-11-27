@@ -38,4 +38,4 @@ prevent this. Keep deposits small and disclose this to funders.
 * **Content-Security-Policy keeps `script-src 'unsafe-inline'`** (Next.js inline bootstrap scripts; the alternative makes every page render on demand). Scripts can only come from the app's own origin and `eval` is refused. Details and the trade-off: `docs/SECURITY.md`.
 * **Not tested:** QIE Wallet inside its own browser or app (`window.qie` signing), real phones, screen readers.
 * **Dev-tooling advisories:** `npm audit` is clean for what ships and lists 46 advisories inside the Hardhat toolchain (not shipped; run on trusted input).
-* **No public deployment** of the web app has been made.
+* **The deployed site is one Vercel deployment on a `vercel.app` domain**, checked from a single location (`docs/DEPLOYMENT.md`). No custom domain exists, no transaction has been signed through the deployed origin (the write paths were run on mainnet through the same production build served locally), and Deployment Protection is off, so every preview deployment is public.

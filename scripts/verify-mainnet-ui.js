@@ -2,7 +2,8 @@
  * Read-only verification of the web UI against QIE MAINNET: the UI must show exactly what the chain says about
  * the deployed contract's programme #1 (the rehearsal), link to the real transactions, and contact only the RPC, the
  * explorer index and QIE's name lookup. Read-only: needs no key and spends nothing.
- * Needs the app running with mainnet configuration (see docs/design/TEST_REPORT.md) on BASE (default :3001).
+ * Needs the app running with mainnet configuration (see docs/design/TEST_REPORT.md) on BASE (default :3001), or a deployed
+ * copy built with web/.env.example: BASE=https://<deployed host> (see docs/DEPLOYMENT.md).
  * Usage: OUT=dir node scripts/verify-mainnet-ui.js
  */
 const { chromium } = require("playwright");
@@ -106,7 +107,8 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
     await ctx.close();
   }
   await browser.close();
-  const nonLocal = [...hosts].filter((h) => !/^(localhost:3001|rpc1mainnet\.qie\.digital|mainnet\.qie\.digital|mcp\.qie\.digital)$/.test(h));
+  const appHost = new URL(BASE).host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // the local server, or a deployed host when BASE points at one
+  const nonLocal = [...hosts].filter((h) => !new RegExp(`^(${appHost}|rpc1mainnet\\.qie\\.digital|mainnet\\.qie\\.digital|mcp\\.qie\\.digital)$`).test(h));
   check("mainnet: the browser contacted only the app, the QIE RPC, the explorer index and (if enabled) QIE's name lookup", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
   check("mainnet: no console errors or page exceptions", errors.length === 0, errors.slice(0, 3).join(" | "));
   const failed = results.filter((r) => !r.ok);

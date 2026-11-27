@@ -22,7 +22,7 @@ There is no backend, database, account system, cookie, analytics script or secre
 | QUSDC token | behaves like a plain ERC-20 | its `VAULT_ROLE` can burn escrowed tokens (see `docs/KNOWN_LIMITS.md`); Footfall cannot prevent it |
 | QIE RPC endpoint | answers reads and relays transactions | it can show false state. The page would then be wrong, but a transaction is simulated against the same endpoint before it is sent and the wallet shows what it signs. Check the transaction on the explorer |
 | Explorer log index | answers log queries | it can only mislead the activity list, transaction links and extra-payment marks. Balances, tiers, activations and each wallet's first and activating payments come from contract state, not from it. The page compares list counts with state and labels a lagging or truncated list as such |
-| The hosting provider and the DNS name | serve the build that was shipped | a hostile host could serve a hostile build; mitigations: public source, reproducible build, the wallet's own transaction preview, a CSP that blocks any third-party destination |
+| The hosting provider (Vercel, `footfall-dusky.vercel.app`) and the DNS name | serve the build that was shipped | a hostile host could serve a hostile build; mitigations: public source, a build that reproduces (the live bundle equals a clean build of the commit: 24 of 24 content-hashed files, `docs/DEPLOYMENT.md` 4.1), the wallet's own transaction preview, a CSP that blocks any third-party destination. The host also sees each visitor's IP address, user agent and requested path in its own logs |
 | QIE ID lookup service (`mcp.qie.digital`, QIE's read-only MCP server) | answers reverse lookups truthfully | at worst a wrong label next to an address. Only plain ASCII names are displayed, the address is always shown beside the name, and the name is never used for any decision. The service does learn which public addresses a visitor looked at, and the visitor's IP (see 4.5) |
 | The injected wallet (QIE Wallet or any EIP-1193 provider) | signs what it shows | out of scope. In-app testing inside QIE Wallet has not been done (see section 8) |
 
@@ -67,7 +67,7 @@ Anything an outsider can make unboundedly large is never read in bulk. Enrolled 
 
 ### 4.5 Privacy
 
-Nothing is stored in the browser (no cookies, no local or session storage) and no analytics or third-party script exists. The only outside parties a visitor's browser contacts are the three origins in 4.1, and each sees what any web request reveals (IP address, user agent). Two points deserve a decision from whoever deploys this: the explorer index receives the programme id being viewed, and the QIE ID service receives one public wallet address when a visitor opens that wallet's row or connects a wallet. Both are optional at build time (`NEXT_PUBLIC_EXPLORER_API_URL`, `NEXT_PUBLIC_QIE_ID_URL=""`), and without the first the page uses the RPC alone, with the bounded history described in `docs/PERFORMANCE.md`.
+Nothing is stored in the browser (no cookies, no local or session storage) and no analytics or third-party script exists; this was re-checked on the live site (`scripts/verify-live.js`). Besides the host that serves the page (Vercel), the only outside parties a visitor's browser contacts are the three origins in 4.1, and each sees what any web request reveals (IP address, user agent). Two points deserve a decision from whoever deploys this: the explorer index receives the programme id being viewed, and the QIE ID service receives one public wallet address when a visitor opens that wallet's row or connects a wallet. Both are optional at build time (`NEXT_PUBLIC_EXPLORER_API_URL`, `NEXT_PUBLIC_QIE_ID_URL=""`), and without the first the page uses the RPC alone, with the bounded history described in `docs/PERFORMANCE.md`.
 
 ## 5. Supply chain
 
@@ -85,7 +85,7 @@ Nothing is stored in the browser (no cookies, no local or session storage) and n
 
 * The deployer key is a **throwaway** generated for this project and funded with a few QIE and under one QUSDC. It lives only in the gitignored `.env`. Treat it as disposable: after the hackathon, move any remaining funds and discard it.
 * The browser test that drives mainnet signs in the test process (`scripts/mainnet-ui-e2e.js`); a key never enters a page.
-* A production deployment needs: the `NEXT_PUBLIC_*` values from `web/.env.example` set at build time (they select the RPC, explorer and contract and also build the CSP), HTTPS (the policy adds `upgrade-insecure-requests`), and a custom domain only after checking that the host applies the headers from `next.config.mjs`. **No public deployment has been made.**
+* A production deployment needs: the `NEXT_PUBLIC_*` values from `web/.env.example` set at build time (they select the RPC, explorer and contract and also build the CSP), HTTPS (the policy adds `upgrade-insecure-requests`), and a custom domain only after checking that the host applies the headers from `next.config.mjs`. The app is deployed publicly on Vercel at https://footfall-dusky.vercel.app with exactly these settings (`docs/DEPLOYMENT.md`), and `scripts/verify-live.js` checks the headers on eight routes, the policy in a real browser, asset caching, the absence of cookies and storage, and bad input against the live origin (26 of 26). No custom domain has been added.
 * Incident handling for a defect in the contract: stop recommending the deployment, tell funders, and deploy a fixed contract; there is no switch to pull.
 * Reporting a vulnerability: open a private security advisory on the repository, or contact the maintainer named in the README. Please do not file a public issue for anything that puts funds at risk.
 
@@ -100,6 +100,8 @@ Nothing is stored in the browser (no cookies, no local or session storage) and n
 | QIE ID names are safe, lazy and optional | `test/QieId.test.ts` (30 tests, plus a check against the live service with `LIVE=1`) and e2e section A2b |
 | Secrets not committed | scan described in section 5 |
 | Production dependency set clean | `npm audit --omit=dev` |
+| The deployed bundle is what the public source builds to | 24 of 24 content-hashed build files of the live page equal those of a clean build of the commit at Vercel's build path (`docs/DEPLOYMENT.md` 4.1) |
+| Headers, policy, caching and privacy claims hold on the deployed origin | `scripts/verify-live.js`, 26 checks against https://footfall-dusky.vercel.app (`docs/DEPLOYMENT.md` 4.2) |
 
 ## 8. Known gaps
 

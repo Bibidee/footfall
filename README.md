@@ -2,6 +2,8 @@
 
 **Pay for activation, not for wallet counts.**
 
+**Live: https://footfall-dusky.vercel.app** (QIE mainnet, read-only to visitors until a wallet is connected; `docs/DEPLOYMENT.md`)
+
 A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dApps. A funder fixes a cohort of merchant wallets and a payment policy before any activity. The builder is paid only when the contract itself records enough of those merchants being paid twice, a set time apart. No oracle, attester, worker, owner or upgrade path sits between the evidence and the payout.
 
 ![Programme dashboard](docs/design/screens/pages/programme-pilot-desktop.png)
@@ -11,7 +13,7 @@ A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dAp
 - Contract, tests, deployment script and TypeScript helper: implemented. **Self-reviewed with tools, not independently audited** (`docs/AUDIT.md`): Slither clean of high and medium findings, 30-seed differential fuzzing against a reference model, 29 of 29 injected bugs caught by each of two test suites, 100% coverage. An independent review is still required before any deposit above pilot size.
 - **Deployed and source-verified on QIE mainnet** (chain 1990): `0x5f76accd3f22a8d94e5b34f00858646717c6a471` (`deployments/qie-1990.json`).
 - Funded **rehearsal** programmes on mainnet, all with wallets the builder controls and a 2-minute interval, so rehearsals and not traction: #1 by script (`deployments/pilot-qie-1990.json`), #2 and #3 **entirely through the production web interface** in a real browser (`docs/MAINNET_E2E.md`: fund, invoice, pay, repeat, activate, claim, refund; every money movement checked against token balances).
-- Web app (`web/`): interface, bounded data loading, security headers with a Content-Security-Policy, and QIE ID names implemented; 86 browser checks pass against the production build. **Not deployed anywhere.** No public deployment has been made.
+- Web app (`web/`): interface, bounded data loading, security headers with a Content-Security-Policy, and QIE ID names implemented; 86 browser checks pass against the production build. **Live on Vercel** at https://footfall-dusky.vercel.app (default `vercel.app` domain, no custom domain): the deployed bundle is the one the public source builds to (24 of 24 content-hashed files identical to a clean build of the commit), the host applies every security header on every route (26 checks), and the pages match an independent read of programme #1 on the chain (16 checks); `docs/DEPLOYMENT.md`. No transaction has been signed through the deployed origin yet.
 
 ## Layout
 | Path | Purpose |
@@ -24,7 +26,7 @@ A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dAp
 | `helper/` | viem integration helper: typed ABI, simulate-before-send, explicit gas, readable revert reasons, bounded log paging |
 | `web/` | Next.js 15 + TypeScript + Tailwind 4 client: landing, create programme, programme dashboard, merchant console, checkout, integrate. An npm workspace with its own `package.json`, so it deploys from this directory (it imports the shared helper from `../helper`) |
 | `scripts/` | Deploy and mainnet runner, local seeding, browser tests (`e2e-ui`), mutation check, mainnet UI end-to-end, screenshots, performance |
-| `docs/` | `AUDIT.md`, `SECURITY.md`, `PERFORMANCE.md`, `MAINNET_E2E.md`, policy encoding, known limits, progress; `docs/audit/` raw evidence (Slither, mutation, coverage, gas); `docs/design/` design system, resources, motion, critique, test report, screenshots |
+| `docs/` | `AUDIT.md`, `SECURITY.md`, `PERFORMANCE.md`, `MAINNET_E2E.md`, `DEPLOYMENT.md`, policy encoding, known limits, progress; `docs/audit/` raw evidence (Slither, mutation, coverage, gas); `docs/design/` design system, resources, motion, critique, test report, screenshots |
 | `PRODUCT.md`, `DESIGN.md`, `.interface-design/` | Product and design context for design tooling |
 
 ## Commands
@@ -40,7 +42,8 @@ npm run fuzz               # 30-seed differential fuzz (FUZZ_SEEDS=6 for a quick
 npm run mutation           # inject 30 bugs, expect both suites to fail (about 25 minutes)
 npm run audit:prod         # npm audit for what ships (0 vulnerabilities)
 node scripts/mainnet-ui-e2e.js   # SPENDS real QUSDC on mainnet: a full programme through the production UI (see docs/MAINNET_E2E.md)
-node scripts/verify-mainnet-ui.js  # read-only UI check against mainnet (see docs/design/TEST_REPORT.md)
+node scripts/verify-mainnet-ui.js  # read-only UI check against mainnet (see docs/design/TEST_REPORT.md); BASE=<url> points it at a deployment
+BASE=https://footfall-dusky.vercel.app node scripts/verify-live.js   # read-only checks of the deployed site: headers on every route, CSP in a browser, caching, privacy, bad input, phone (see docs/DEPLOYMENT.md)
 npm run check:qie          # read-only QIE mainnet checks (chain id, QUSDC, eth_getLogs ranges)
 npm run deploy:qie         # needs DEPLOYER_PRIVATE_KEY in .env (never commit it)
 ```
@@ -57,6 +60,7 @@ Copy `.env.example` to `.env` for scripts. Hardhat downloads the Solidity compil
 | First-load JavaScript | landing 328 -> 211 kB, programme 272 -> 215 kB | `docs/PERFORMANCE.md` |
 | Production dependencies | `npm audit --omit=dev`: 0 vulnerabilities | `docs/SECURITY.md` |
 | Mainnet, through the UI | programme #2: 40 of 40 checks; programme #3 (final build): 41 of 41 checks | `docs/MAINNET_E2E.md` |
+| Live deployment | 26 of 26 header, policy, caching, privacy and input checks; 16 of 16 content checks against the chain; deployed files identical to a clean build of the commit | `docs/DEPLOYMENT.md` |
 
 ## The interface
 **The Tally.** The product's idea (a merchant paid twice, a set time apart) is the layout: every enrolled wallet is a row on a shared time axis, payments are marks, the dashed bar is the repeat interval, and a hi-vis band shows money that is earned and claimable. Receipts are torn-edge slips with the transaction link. Design system: `docs/design/DESIGN_SYSTEM.md`. Resources used: `docs/design/RESOURCES.md`. Motion: `docs/design/MOTION_REVIEW.md`. Critique and audit: `docs/design/CRITIQUE_AND_AUDIT.md`. Test evidence: `docs/design/TEST_REPORT.md`.
