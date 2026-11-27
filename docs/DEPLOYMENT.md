@@ -55,6 +55,8 @@ NEXT_PUBLIC_FEATURED_PROGRAM_ID=1
 
 `NEXT_PUBLIC_QIE_ID_URL` and `NEXT_PUBLIC_EXPLORER_API_URL` are deliberately unset, so the defaults apply: QIE's name lookup service and the explorer's log index. These values are read **at build time** and also build the Content-Security-Policy (`web/next.config.mjs`); changing one needs a new deployment, not just a restart. There are no secrets in the project, and none are needed.
 
+**The build refuses bad settings.** `web/next.config.mjs` checks these values before building. A value of the wrong shape (a non-numeric chain id or deploy block, a malformed contract address, an RPC or explorer address that is not a URL) fails every build with a message naming it, and on a Vercel production build a missing required value fails too, so a mistake in the project's settings cannot put a site that cannot read the contract in front of visitors. Local and preview builds may leave the contract unset (the pages then say no contract is configured). A blank value counts as not set.
+
 ## 3. Deploying and updating
 
 * The project's production branch is the repository default, `main`, which this work has not been merged into. With the Git integration, a push to `main` is expected to start a production deployment and a push to any other branch a preview. Checked: pushing the documentation commit `995c29f` to the development branch started a preview deployment with no action from anyone (Git source, ready in 49 s, reachable only at the branch's own preview URL), and production stayed on `bdbfff8`. A push to `main` was not tried.

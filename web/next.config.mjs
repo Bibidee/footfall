@@ -8,11 +8,41 @@
 // ---------------------------------------------------------------------------------------------------------------
 const isProd = process.env.NODE_ENV === "production";
 const originOf = (u) => { try { return new URL(u).origin; } catch { return undefined; } };
-const chainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? 1990);
-const rpc = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc1mainnet.qie.digital";
-const explorer = (process.env.NEXT_PUBLIC_EXPLORER_URL ?? "https://mainnet.qie.digital").replace(/\/$/, "");
-const explorerApi = process.env.NEXT_PUBLIC_EXPLORER_API_URL ?? (chainId === 1990 ? `${explorer}/api` : "");
-const qieIdUrl = process.env.NEXT_PUBLIC_QIE_ID_URL ?? (chainId === 1990 ? "https://mcp.qie.digital/mcp" : "");
+// A setting that is unset or blank counts as "not given" (the same rule as web/lib/config.ts), so a blank value can never turn
+// into chain 0 or an RPC origin missing from the policy below.
+const setting = (name) => { const v = process.env[name]; return v && v.trim() !== "" ? v.trim() : undefined; };
+const chainId = Number(/^\d+$/.test(setting("NEXT_PUBLIC_CHAIN_ID") ?? "") ? setting("NEXT_PUBLIC_CHAIN_ID") : 1990);
+const rpc = setting("NEXT_PUBLIC_RPC_URL") ?? "https://rpc1mainnet.qie.digital";
+const explorer = (setting("NEXT_PUBLIC_EXPLORER_URL") ?? "https://mainnet.qie.digital").replace(/\/$/, "");
+const explorerApi = process.env.NEXT_PUBLIC_EXPLORER_API_URL ?? (chainId === 1990 ? `${explorer}/api` : ""); // empty switches it off
+const qieIdUrl = process.env.NEXT_PUBLIC_QIE_ID_URL ?? (chainId === 1990 ? "https://mcp.qie.digital/mcp" : ""); // empty switches it off
+
+// ---------------------------------------------------------------------------------------------------------------
+// Refuse to build with settings that would ship a broken or mis-pointed app. These values are compiled into the browser
+// bundle and into the policy below, so a wrong one cannot be fixed by restarting anything: it needs a new build.
+// A malformed value fails every build. A missing one fails a Vercel production build, where it would put a site that cannot
+// read the contract in front of visitors; local builds and CI may leave the contract unset (the pages then say so).
+// ---------------------------------------------------------------------------------------------------------------
+const isHttpUrl = (v) => { try { const u = new URL(v); return u.protocol === "https:" || u.protocol === "http:"; } catch { return false; } };
+const onVercelProduction = process.env.VERCEL_ENV === "production";
+const problems = [];
+for (const [name, valid, what] of [
+  ["NEXT_PUBLIC_CHAIN_ID", (v) => /^\d+$/.test(v), "a whole number, 1990 for QIE mainnet"],
+  ["NEXT_PUBLIC_RPC_URL", isHttpUrl, "the chain's JSON-RPC URL"],
+  ["NEXT_PUBLIC_EXPLORER_URL", isHttpUrl, "the block explorer's address"],
+  ["NEXT_PUBLIC_FOOTFALL_ADDRESS", (v) => /^0x[0-9a-fA-F]{40}$/.test(v), "the deployed Footfall contract address"],
+  ["NEXT_PUBLIC_FOOTFALL_DEPLOY_BLOCK", (v) => /^\d+$/.test(v), "the block the contract was deployed in"],
+  ["NEXT_PUBLIC_FEATURED_PROGRAM_ID", (v) => /^[1-9]\d*$/.test(v), "the programme shown on the landing page"],
+]) {
+  const v = setting(name);
+  if (v === undefined) { if (onVercelProduction) problems.push(`${name} is not set (${what})`); }
+  else if (!valid(v)) problems.push(`${name} is "${v}", which is not valid (${what})`);
+}
+for (const name of ["NEXT_PUBLIC_EXPLORER_API_URL", "NEXT_PUBLIC_QIE_ID_URL"]) {
+  const v = process.env[name]; // an empty value is allowed: it switches the feature off
+  if (v !== undefined && v.trim() !== "" && !isHttpUrl(v.trim())) problems.push(`${name} is "${v}", which is not a URL (leave it empty to switch the feature off)`);
+}
+if (problems.length) throw new Error(`Invalid public settings for this build:\n  - ${problems.join("\n  - ")}\nSee web/.env.example and docs/DEPLOYMENT.md.`);
 const connectSrc = ["'self'", originOf(rpc), originOf(explorerApi), originOf(qieIdUrl)].filter((v, i, a) => v && a.indexOf(v) === i);
 
 const csp = [

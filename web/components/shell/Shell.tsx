@@ -44,6 +44,7 @@ function WalletControl() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
+  const w = useWallet();
   return (
     <div className="mx-auto flex min-h-dvh max-w-[80rem] flex-col px-[max(1rem,env(safe-area-inset-left))] pt-[env(safe-area-inset-top)] sm:px-6 lg:px-10">
       <a
@@ -90,6 +91,13 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
       </header>
+      {/* Every connect or network control reports here, so a press never ends in silence (for example when no wallet is installed). */}
+      {w.error && (
+        <div role="alert" className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-1 border border-alarm bg-paper px-4 py-3 text-sm">
+          <p className="min-w-0 max-w-[70ch]">{w.error}</p>
+          <button type="button" className="link inline-flex min-h-10 shrink-0 items-center" onClick={w.dismissError}>Dismiss</button>
+        </div>
+      )}
       <main id="main" className="flex-1 py-8 md:py-12">
         {/* Route changes cross-fade quickly: lateral navigation, so no directional slide (react-view-transitions skill). */}
         <ViewTransition default="none" update="page-fade">

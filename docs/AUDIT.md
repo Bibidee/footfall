@@ -98,11 +98,12 @@ Thirty single-line bugs were injected into a copy of the contract (activation ga
 | O5 | **No upgrade, no pause, no recovery.** A defect cannot be patched; funds cannot be rescued by an admin because there is none. A fixed contract means a new deployment and migrating pilots. | Design | Stated to funders |
 | O6 | **Tokens sent directly to the contract are unrecoverable.** They never count toward anything and have no withdrawal path. | Informational | Intended (no admin) |
 | O7 | **Timestamps are the only clock.** Interval and window rely on the chain's block time. Chain stalls or reorderings near a boundary second change outcomes by that second. | Informational | Boundary behaviour is exact and tested |
+| O8 | **The window may start in the past** (the specification says `start >= now`; the contract requires only `end > now` and `end > start`). A past start makes the programme active from the block it is created in. No activity can predate the programme, so no earlier evidence can count, and the tests themselves use `start = now`, which is already past when mined. | Informational (deviation) | Documented in `docs/KNOWN_LIMITS.md`; the contract is deployed and unchanged |
 
 ## 8. What this does not cover
 
 * No formal verification and no symbolic execution. A reviewer with Certora, Halmos or Echidna/Medusa should be pointed at the invariants in section 2.
-* The compiler and OpenZeppelin are trusted as published (Solidity 0.8.28 and OpenZeppelin 5.x). The mainnet bytecode was verified against this source by the explorer.
+* The compiler and OpenZeppelin are trusted as published (Solidity 0.8.28 and OpenZeppelin 5.x). The mainnet bytecode was verified against this source by the explorer, and it also equals a fresh compile of this repository's source: `node scripts/verify-bytecode.js` (27 Nov 2026) found the code identical outside the nine immutable slots, all of which hold the QUSDC address, with the same compiler metadata hash (which covers every byte of the source and the settings).
 * The web app, helper library and scripts are outside the contract review; they are covered by `docs/SECURITY.md`.
 * Behaviour under a very different token (rebasing, pausable, blacklistable) was not studied beyond the cases above. Only QUSDC is supported.
 
@@ -110,11 +111,12 @@ Thirty single-line bugs were injected into a copy of the contract (activation ga
 
 ```bash
 npm ci
-npx hardhat test                                  # 124 tests (+1 skipped live check): unit, web data layer, QIE ID, 30-seed fuzz
+npx hardhat test                                  # 128 tests (+1 skipped live check): unit, web data layer, QIE ID, ids, 30-seed fuzz
 FUZZ_SEEDS=6 npx hardhat test test/Fuzz.test.ts   # a quicker fuzz run
 npx hardhat coverage --testfiles "test/Footfall.test.ts"
 REPORT_GAS=1 npx hardhat test test/Footfall.test.ts
 node scripts/mutation-check.mjs                   # about 25 minutes; writes docs/audit/mutation-report.*
+node scripts/verify-bytecode.js                   # read-only: the code on mainnet is this repository's compiled source
 slither contracts/Footfall.sol ...                # exact command in docs/audit/slither.txt
 ```
 

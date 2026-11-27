@@ -72,7 +72,6 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
         <div className="flex flex-wrap items-center gap-4 border border-ink bg-paper p-5">
           <p className="min-w-60 flex-1">Connect the wallet that is enrolled in this programme.</p>
           <Button onClick={w.connect}>Connect wallet</Button>
-          {w.error && <p role="alert" className="w-full text-sm text-alarm">{w.error}</p>}
         </div>
       )}
       {w.account && w.wrongChain && <Note tone="warn">Your wallet is on another network. <button className="link" onClick={w.switchChain}>Switch network</button></Note>}

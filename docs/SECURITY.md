@@ -51,7 +51,7 @@ Tested in the browser against the production build (`scripts/e2e-ui.js`, section
 ### 4.2 Input and output handling
 
 * No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`, `localStorage`, `sessionStorage` or cookies anywhere in `web/` (checked by search). React escapes everything rendered, including every value read from the chain.
-* Addresses are validated before use (checksum-insensitive, length and hex), rosters are parsed line by line with the offending line numbers named, amounts are parsed with at most 6 decimals and range-checked, programme and invoice ids must be whole numbers.
+* Addresses are validated before use (checksum-insensitive, length and hex), rosters are parsed line by line with the offending line numbers named, amounts are parsed with at most 6 decimals and range-checked, programme and invoice ids must be whole numbers that fit the contract's types (uint256 and uint64): anything larger cannot exist and is reported as unknown (`web/lib/ids.ts`, `test/Ids.test.ts`), and nothing parses an id before it is validated.
 * An invoice reference is hashed in the browser and only the hash goes on-chain. The interface tells merchants never to enter personal data.
 * All outbound links to the explorer carry `rel="noreferrer"`.
 * Deep links (`#wallet-0x...`) are matched against an address pattern before use.

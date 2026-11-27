@@ -23,7 +23,7 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
 const rpc = async (method, params = []) => (await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json()).result;
 const bal = async (a) => BigInt(await rpc("eth_call", [{ to: seed.token, data: "0x70a08231" + a.slice(2).padStart(64, "0") }, "latest"]));
 
-async function open(browser, { account, viewport = { width: 1280, height: 900 }, reducedMotion, chainId, reject } = {}) {
+async function open(browser, { account, viewport = { width: 1280, height: 900 }, reducedMotion, chainId, reject, preauthorised, switchError } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${e.message}`));
@@ -35,20 +35,28 @@ async function open(browser, { account, viewport = { width: 1280, height: 900 },
     return r.result;
   });
   if (account) {
-    await page.addInitScript(({ a, chainId, reject }) => {
-      let authorised = false, chain = chainId;
+    await page.addInitScript(({ a, chainId, reject, preauthorised, switchError }) => {
+      // preauthorised: the site is already connected in the wallet, so the page reconnects without a prompt.
+      // switchError: the code the wallet answers a network switch with (4001 = the person declined, 4902 = network unknown).
+      // Listeners and calls are recorded so a test can send the page wallet events and see what it asked for.
+      let authorised = !!preauthorised, chain = chainId;
+      window.__wl = {};
+      window.__calls = [];
       window.ethereum = {
         request: async ({ method, params }) => {
+          window.__calls.push(method);
           if (method === "eth_requestAccounts") { authorised = true; return [a]; }
           if (method === "eth_accounts") return authorised ? [a] : [];
           if (method === "eth_chainId" && chain) return chain;
-          if (method === "wallet_switchEthereumChain") { chain = undefined; return null; }
+          if (method === "wallet_switchEthereumChain") { if (switchError) throw Object.assign(new Error("switch refused"), { code: switchError }); chain = undefined; return null; }
+          if (method === "wallet_addEthereumChain") { chain = undefined; return null; }
           if (method === "eth_sendTransaction" && reject) throw Object.assign(new Error("User rejected the request."), { code: 4001 });
           return window.__rpc(method, params ?? []);
         },
-        on() {},
+        on(name, fn) { (window.__wl[name] ||= []).push(fn); },
+        removeListener() {},
       };
-    }, { a: account, chainId, reject });
+    }, { a: account, chainId, reject, preauthorised, switchError });
   }
   return { ctx, page };
 }
@@ -271,6 +279,99 @@ const qieServer = require("http").createServer((req, res) => {
   }
 
   // ============================================================ B. wallet flows
+  // A5: defects found in review. Each was reproduced in a browser on the deployed site before it was fixed.
+  {
+    // A5a: a decimal in an integer field of the funding form used to throw while rendering and replace the page with the error screen.
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+    await page.locator("#t1").fill("2");
+    await page.locator("#t1").pressSequentially(".5");
+    await page.waitForTimeout(300);
+    check("create: a decimal in a tier threshold is refused in words (it used to crash the page)", (await page.locator("#t1").count()) === 1 && /Tier thresholds must be whole numbers/.test(await text(page)));
+    await page.locator("#t1").fill("2");
+    await page.locator("#gap").fill("1.3333");
+    await page.locator("select[name=interval-unit]").selectOption("hours");
+    await page.waitForTimeout(200);
+    check("create: an interval that is not a whole number of seconds is refused in words", /whole number of seconds/.test(await text(page)));
+    await ctx.close();
+  }
+  {
+    // A5b (the funder has no QIE ID in the stand-in, so the header shows its short address): a wallet that is already authorised reconnects silently. A later switch of network or account in the wallet must still be seen.
+    const { ctx, page } = await open(browser, { account: A.funder, preauthorised: true });
+    await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+    const chip = (a) => page.waitForFunction((s) => document.querySelector("header")?.innerText.includes(s), `${a.slice(0, 6)}…${a.slice(-4)}`, { timeout: 5000 });
+    await chip(A.funder);
+    check("wallet: an already-authorised wallet is reconnected without a prompt", (await page.evaluate(() => window.__calls)).includes("eth_accounts") && !(await page.evaluate(() => window.__calls)).includes("eth_requestAccounts"));
+    check("wallet: the page listens for account and network changes after a silent reconnect", await page.evaluate(() => !!window.__wl.accountsChanged?.length && !!window.__wl.chainChanged?.length));
+    const emit = (name, arg) => page.evaluate(([n, a]) => (window.__wl[n] || []).forEach((f) => f(a)), [name, arg]);
+    await emit("chainChanged", "0x1");
+    await page.getByRole("button", { name: /Switch to Local test chain/ }).first().waitFor({ timeout: 5000 });
+    check("wallet: a network switch made in the wallet is noticed (the switch control appears)", true);
+    await emit("chainChanged", "0x7a69");
+    await chip(A.funder);
+    await emit("accountsChanged", [A.builder]);
+    await chip(A.builder);
+    check("wallet: switching account in the wallet updates the page", true);
+    await emit("accountsChanged", []);
+    await page.getByRole("button", { name: /^Connect wallet$/ }).first().waitFor({ timeout: 5000 });
+    check("wallet: disconnecting in the wallet clears the account", true);
+    await ctx.close();
+  }
+  {
+    // A5c: declining a network switch must not be followed by a second prompt to add the network; an unknown network is offered for adding.
+    const declined = await open(browser, { account: A.customer, chainId: "0x1", preauthorised: true, switchError: 4001 });
+    await declined.page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+    await declined.page.getByRole("button", { name: /Switch to Local test chain/ }).first().click();
+    await declined.page.waitForTimeout(400);
+    const c1 = await declined.page.evaluate(() => window.__calls);
+    check("wallet: declining the network switch does not open a second 'add network' prompt", c1.includes("wallet_switchEthereumChain") && !c1.includes("wallet_addEthereumChain"), c1.filter((c) => c.startsWith("wallet_")).join(","));
+    await declined.ctx.close();
+    const unknown = await open(browser, { account: A.customer, chainId: "0x1", preauthorised: true, switchError: 4902 });
+    await unknown.page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+    await unknown.page.getByRole("button", { name: /Switch to Local test chain/ }).first().click();
+    await unknown.page.waitForTimeout(400);
+    check("wallet: a network the wallet does not know yet is offered for adding", (await unknown.page.evaluate(() => window.__calls)).includes("wallet_addEthereumChain"));
+    await unknown.ctx.close();
+  }
+  {
+    // A5d: a mistyped or cut-off payment link, opened with a wallet connected, used to throw in an effect and show the error screen.
+    const { ctx, page } = await open(browser, { account: A.customer, preauthorised: true });
+    const before = consoleErrors.length;
+    await page.goto(`${BASE}/pay/abc/1`, { waitUntil: "networkidle" });
+    await page.getByText(/This payment link is not valid/).first().waitFor({ timeout: 10000 });
+    check("checkout: a mistyped payment link with a wallet connected says so (it used to crash the page)", consoleErrors.length === before);
+    await page.goto(`${BASE}/pay/${seed.pilotId}/${(2n ** 64n).toString()}`, { waitUntil: "networkidle" });
+    await page.getByText(/This payment link is not valid/).first().waitFor({ timeout: 10000 });
+    check("checkout: an invoice id beyond uint64 is 'not valid', not a connection error", !/did not answer/.test(await text(page)));
+    await ctx.close();
+  }
+  {
+    // A5e: ids that cannot exist (beyond uint256) are reported as unknown programmes, not as a dead connection, and cannot stretch the page.
+    const { ctx, page } = await open(browser, { viewport: { width: 390, height: 800 } });
+    await page.goto(`${BASE}/program/${(2n ** 256n).toString()}`, { waitUntil: "networkidle" });
+    await page.getByText(/does not exist/).first().waitFor({ timeout: 10000 });
+    const t = await text(page);
+    check("programme: an id beyond uint256 says it does not exist (it used to blame the connection)", /No programme has this ID/.test(t) && !/did not answer/.test(t));
+    check("programme: a 78-digit id does not stretch the page sideways on a phone", (await overflow(page)) <= 0);
+    await ctx.close();
+  }
+
+  {
+    // A5f: with no wallet installed, pressing Connect used to do nothing visible on most pages (only two showed the error).
+    const { ctx, page } = await open(browser); // no wallet is injected
+    await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /^Connect wallet$/ }).first().click();
+    const alert = page.getByRole("alert").filter({ hasText: /No wallet found/ });
+    await alert.waitFor({ timeout: 5000 });
+    check("wallet: with no wallet installed, pressing Connect says so and says reading still works (it used to do nothing)", /read without one/.test(await alert.innerText()));
+    await page.getByRole("button", { name: "Dismiss" }).click();
+    check("wallet: the message can be dismissed", (await page.getByRole("alert").filter({ hasText: /No wallet found/ }).count()) === 0);
+    await page.getByRole("button", { name: /Connect wallet to fund/ }).click();
+    await page.getByRole("alert").filter({ hasText: /No wallet found/ }).waitFor({ timeout: 5000 });
+    check("wallet: the page's own Connect control reports the same way", (await page.getByRole("alert").filter({ hasText: /No wallet found/ }).count()) === 1);
+    await ctx.close();
+  }
+
   // B1: connect and claim tier 1 (anyone may trigger it)
   {
     const { ctx, page } = await open(browser, { account: A.outsider });
@@ -321,6 +422,7 @@ const qieServer = require("http").createServer((req, res) => {
   // B4: checkout as a customer: allow, pay, receipt
   {
     const { ctx, page } = await open(browser, { account: A.customer });
+    await page.clock.install({ time: new Date(Date.now() - 5 * 3600 * 1000) }); // this device's clock is five hours behind
     await page.goto(`${BASE}/pay/${seed.pilotId}/${seed.unpaidInvoice}`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /Connect wallet to pay/ }).click();
     const allow = page.getByRole("button", { name: /1\. Allow Footfall to take 1\.25/ });
@@ -334,6 +436,15 @@ const qieServer = require("http").createServer((req, res) => {
     await page.getByText("The merchant received exactly 1.25 mUSDC").waitFor({ timeout: 30000 });
     check("checkout: paid; receipt shows the transaction link", (await page.getByRole("link", { name: /View the transaction/ }).count()) === 1);
     check("checkout: merchant received exactly the invoice amount", (await bal(A.m5)) - m5before === 1250000n);
+    {
+      const hash = (await page.getByRole("link", { name: /View the transaction/ }).getAttribute("href")).split("/").pop();
+      const blk = await rpc("eth_getBlockByNumber", [(await rpc("eth_getTransactionReceipt", [hash])).blockNumber, false]);
+      const flat = (t) => t.replace(/[\s\u202f\u00a0]+/g, " ").trim();
+      const expected = flat(new Date(Number(BigInt(blk.timestamp)) * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
+      await page.waitForTimeout(1200); // the page reads the invoice back from the chain after the payment
+      const shown = flat(await page.locator("dt:text-is('Paid at') + dd").innerText());
+      check("checkout: the receipt's paid time is the chain's, even when this device's clock is wrong", shown === expected, `shown "${shown}", chain "${expected}"`);
+    }
     await ctx.close();
   }
   // B5: a merchant cannot pay; B6: no funds; B7: logged out

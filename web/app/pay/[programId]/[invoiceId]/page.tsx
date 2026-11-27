@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorPanel, Note } from "@/components/ui/states";
 import { TOKEN_SYMBOL, chain, txUrl } from "@/lib/config";
 import { findPaidTx } from "@/lib/history";
+import { parseId, U64_MAX, U256_MAX } from "@/lib/ids";
 import { fmtStamp, fmtToken, fmtAmount } from "@/lib/format";
 import { useTokenAccount } from "@/lib/token";
 import { useTx } from "@/lib/tx";
@@ -28,12 +29,16 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
   const approveTx = useTx();
   const payTx = useTx();
   const token = useTokenAccount();
+  // The ids come from the address bar. They are validated once here, and everything below uses only the parsed values: a
+  // mistyped or cut-off link must say "not valid", never throw while a wallet is connected.
+  const pid = parseId(programId, U256_MAX);
+  const iid = parseId(invoiceId, U64_MAX);
 
   const load = useCallback(async () => {
     if (!w.read) return;
-    if (!/^\d+$/.test(programId) || !/^\d+$/.test(invoiceId)) return setErr({ message: "This payment link is not valid.", notFound: true });
+    if (pid === undefined || iid === undefined) return setErr({ message: "This payment link is not valid.", notFound: true });
     try {
-      const [status, prog] = await Promise.all([w.read.getInvoiceStatus(BigInt(programId), BigInt(invoiceId)), w.read.getProgram(BigInt(programId))]);
+      const [status, prog] = await Promise.all([w.read.getInvoiceStatus(pid, iid), w.read.getProgram(pid)]);
       setS(status);
       setTerms({ funder: prog.terms.funder, beneficiary: prog.terms.beneficiary });
       setErr(undefined);
@@ -41,19 +46,19 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
       const unknown = String(e).includes("UnknownProgram");
       setErr({ notFound: unknown, message: unknown ? "This programme does not exist." : "The QIE RPC did not answer. Nothing has been paid." });
     }
-  }, [w.read, programId, invoiceId]);
+  }, [w.read, pid, iid]);
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    if (!w.read || !w.account) return setEnrolledPayer(false);
-    w.read.isEnrolled(BigInt(programId), w.account).then(setEnrolledPayer).catch(() => setEnrolledPayer(false));
-  }, [w.read, w.account, programId]);
+    if (!w.read || !w.account || pid === undefined) return setEnrolledPayer(false);
+    w.read.isEnrolled(pid, w.account).then(setEnrolledPayer).catch(() => setEnrolledPayer(false));
+  }, [w.read, w.account, pid]);
 
   // Receipt for an invoice that was already paid when this link was opened.
   useEffect(() => {
-    if (!w.read || !s?.paid || paid) return;
-    findPaidTx(w.read, BigInt(programId), BigInt(invoiceId), Number(s.paidAt)).then((tx) => tx && setPaid({ tx, at: Number(s.paidAt) })).catch(() => undefined);
-  }, [w.read, s, paid, programId, invoiceId]);
+    if (!w.read || !s?.paid || paid || pid === undefined || iid === undefined) return;
+    findPaidTx(w.read, pid, iid, Number(s.paidAt)).then((tx) => tx && setPaid({ tx, at: Number(s.paidAt) })).catch(() => undefined);
+  }, [w.read, s, paid, pid, iid]);
 
   if (!w.read) return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
   if (err) return <ErrorPanel title={err.notFound ? "This payment link does not work" : "Could not read the invoice"} onRetry={err.notFound ? undefined : load}>{err.message}</ErrorPanel>;
@@ -75,10 +80,12 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
     if (ok) token.refresh();
   }
   async function pay() {
-    if (!w.write) return;
-    const r = await payTx.run("Payment", (onHash) => w.write!.payInvoice(BigInt(programId), BigInt(invoiceId), { onHash }));
-    if (r) { setPaid({ tx: r.hash, at: Math.floor(Date.now() / 1000) }); load(); token.refresh(); }
+    if (!w.write || pid === undefined || iid === undefined) return;
+    const r = await payTx.run("Payment", (onHash) => w.write!.payInvoice(pid, iid, { onHash }));
+    // The time shown on the receipt is the chain's (read back by load()), never this device's clock.
+    if (r) { setPaid({ tx: r.hash }); load(); token.refresh(); }
   }
+  const paidAt = s.paidAt > 0n ? Number(s.paidAt) : paid?.at;
 
   const rows: [string, React.ReactNode][] = [
     ["Pay to", <Addr key="m" a={s.merchant} />],
@@ -105,8 +112,8 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
           {isPaid && s.payer !== "0x0000000000000000000000000000000000000000" && (
             <div className="contents"><dt className="text-mid">Paid by</dt><dd className="text-right"><Addr a={s.payer} /></dd></div>
           )}
-          {isPaid && (paid?.at || s.paidAt) ? (
-            <div className="contents"><dt className="text-mid">Paid at</dt><dd className="text-right">{fmtStamp(paid?.at ?? s.paidAt)}</dd></div>
+          {isPaid && paidAt ? (
+            <div className="contents"><dt className="text-mid">Paid at</dt><dd className="text-right">{fmtStamp(paidAt)}</dd></div>
           ) : null}
         </dl>
         {isPaid && (
@@ -128,7 +135,6 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
           {!w.account ? (
             <>
               <Button size="lg" className="w-full" onClick={w.connect}>Connect wallet to pay</Button>
-              {w.error && <p role="alert" className="text-sm text-alarm">{w.error}</p>}
             </>
           ) : (
             <>

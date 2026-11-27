@@ -26,6 +26,7 @@ prevent this. Keep deposits small and disclose this to funders.
 ## Other limits
 * Not independently audited. A tool-assisted self-review is in `docs/AUDIT.md` (Slither, 30-seed differential fuzz against a reference model, 29 of 29 mutants killed by each of two suites, 100% coverage); it is not a substitute. Independent review is required before any deposit larger than a small pilot.
 * Non-upgradeable and ownerless by design: a bug cannot be patched; deploy a new instance.
+* **The window may start in the past (a deviation from the specification).** The specification asks for `start >= now`. The contract checks only that `end` is in the future and after `start`, so a programme can be created with a `start` that has already passed; it is then active from the block it is created in. This is deliberate and harmless: a start typed a moment ago is already in the past when the transaction is mined, so the stricter rule would reject ordinary use, and no activity can predate the programme because every invoice needs an existing programme. The create form defaults `start` to chain time.
 * Payouts (`claim`/`refund`) use `safeTransfer` without a balance-delta check; payment and deposit
   paths do check exact balance deltas.
 * Any enrolled wallet is excluded as payer, so enrolled merchants cannot pay each other's invoices.

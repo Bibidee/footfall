@@ -44,7 +44,9 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
 
   if (p.status === "unconfigured") return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
   if (p.status === "error") {
-    return <ErrorPanel title={p.notFound ? `Programme ${id} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
+    // The id is whatever was typed in the address bar: keep an absurdly long one from stretching the page.
+    const label = id.length > 24 ? `${id.slice(0, 12)}…${id.slice(-6)}` : id;
+    return <ErrorPanel title={p.notFound ? `Programme ${label} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
   }
   if (p.status === "loading") {
     return (

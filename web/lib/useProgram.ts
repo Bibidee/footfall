@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useWallet } from "./wallet";
 import { buildView, fingerprint, loadState, paidTotal, type ChainState, type ProgramView } from "./data";
 import { historyLags, loadHistory, type History } from "./history";
+import { parseId, U256_MAX } from "./ids";
 
 export type ProgramState =
   | { status: "unconfigured" }
@@ -55,9 +56,11 @@ export function useProgram(idText: string): ProgramState & { refresh: () => Prom
   const refresh = useCallback(async () => {
     if (!read) return;
     if (!/^\d+$/.test(idText)) return setError({ message: "A programme ID is a whole number.", notFound: true });
+    const programId = parseId(idText, U256_MAX);
+    if (programId === undefined) return setError({ message: "No programme has this ID.", notFound: true }); // beyond uint256: cannot exist
     setRefreshing(true);
     try {
-      const s = await loadState(read, BigInt(idText));
+      const s = await loadState(read, programId);
       if (!alive.current) return;
       setChain(s);
       setError(undefined);

@@ -22,6 +22,8 @@ import { useWallet } from "@/lib/wallet";
 const toLocal = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const UNIT = { minutes: 60, hours: 3600, days: 86400 } as const;
 type Unit = keyof typeof UNIT;
+/** A whole number typed by a person, or NaN. "2.5", "-1", "1e3" and " " are not whole numbers; nine digits keeps it inside a uint32. */
+const wholeNumber = (s: string) => (/^\d{1,9}$/.test(s.trim()) ? Number(s.trim()) : NaN);
 
 type Line = { n: number; value: string; problem?: string };
 function parseRoster(text: string, exclude: (string | undefined)[]): { lines: Line[]; valid: Address[] } {
@@ -59,6 +61,9 @@ export default function Create() {
   const approveTx = useTx();
   const createTx = useTx();
   const [created, setCreated] = useState<{ id: bigint; hash: string; policyHash: string }>();
+  // What the person has just approved. The allowance read back from the chain lags a block, so this bridges the gap; it only
+  // counts for amounts up to what was approved, so raising a reward after approving asks for a new approval.
+  const [approvedFor, setApprovedFor] = useState<bigint>();
 
   useEffect(() => {
     // Defaults come from chain time (the contract compares against block.timestamp), refreshed once the block is read.
@@ -81,7 +86,7 @@ export default function Create() {
   const v = useMemo(() => {
     const { lines, valid } = parseRoster(rosterText, [builder, w.account]);
     const min = parseToken(minAmt), r1 = parseToken(a1), r2 = parseToken(a2);
-    const th1 = Number(t1), th2 = Number(t2);
+    const th1 = wholeNumber(t1), th2 = wholeNumber(t2);
     const s = Math.floor(new Date(start).getTime() / 1000), e = Math.floor(new Date(end).getTime() / 1000);
     const gap = Number(gapN) * UNIT[gapUnit];
     const problems = lines.filter((l) => l.problem);
@@ -93,16 +98,18 @@ export default function Create() {
     if (!min || min === 0n) errs.push("Enter a positive minimum per invoice.");
     if (!Number.isFinite(s) || !Number.isFinite(e) || !(e > s) || e * 1000 <= chainNow()) errs.push("The end must be after the start, and in the future.");
     if (!(gap > 0) || gap >= e - s) errs.push("The repeat interval must be positive and shorter than the window.");
+    else if (!Number.isInteger(gap)) errs.push("The repeat interval must be a whole number of seconds (for example 90 minutes, not 1.3333 hours).");
     if (!r1 || !r2 || r1 === 0n || r2 === 0n) errs.push("Both rewards must be positive.");
-    if (!(th1 >= 1 && th1 < th2 && th2 <= valid.length)) errs.push("Tier thresholds must rise and stay within the roster size.");
-    const cost = (th: number) => (min && th > 0 ? 2n * min * BigInt(th) : 0n);
+    if (!Number.isInteger(th1) || !Number.isInteger(th2)) errs.push("Tier thresholds must be whole numbers.");
+    else if (!(th1 >= 1 && th1 < th2 && th2 <= valid.length)) errs.push("Tier thresholds must rise and stay within the roster size.");
+    const cost = (th: number) => (min && Number.isInteger(th) && th > 0 ? 2n * min * BigInt(th) : 0n);
     return { lines, problems, roster: valid, min, r1, r2, th1, th2, s, e, gap, errs, cost1: cost(th1), cost2: cost(th2) };
   }, [builder, rosterText, minAmt, start, end, gapN, gapUnit, t1, a1, t2, a2, w.account, chainNow]);
 
   const total = (v.r1 ?? 0n) + (v.r2 ?? 0n);
   const rehearsal = v.gap > 0 && v.gap < 86400;
   const allowanceOk = token.allowance !== undefined && token.allowance >= total && total > 0n;
-  const approved = approveTx.state.phase === "confirmed" || allowanceOk;
+  const approved = allowanceOk || (approvedFor !== undefined && total > 0n && approvedFor >= total);
   const lacksFunds = token.balance !== undefined && total > 0n && token.balance < total;
   const connected = !!w.write && !w.wrongChain;
   const ready = v.errs.length === 0 && consent && connected && !lacksFunds;
@@ -120,8 +127,9 @@ export default function Create() {
 
   async function approve() {
     if (!w.write || !w.account) return;
-    const ok = await approveTx.run("Approval", (onHash) => w.write!.ensureAllowance(w.account!, total, { onHash }).then(() => true));
-    if (ok) token.refresh();
+    const amount = total;
+    const ok = await approveTx.run("Approval", (onHash) => w.write!.ensureAllowance(w.account!, amount, { onHash }).then(() => true));
+    if (ok) { setApprovedFor(amount); token.refresh(); }
   }
   async function create() {
     if (!w.write || !v.r1 || !v.r2 || !v.min) return;
