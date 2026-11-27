@@ -20,6 +20,7 @@ const config: HardhatUserConfig = {
     qie: {
       url: process.env.QIE_RPC_URL ?? "https://rpc1mainnet.qie.digital",
       chainId: 1990,
+      gasMultiplier: 1.5, // public RPC under-estimated gas for a QUSDC transfer; add headroom
       accounts: deployerKey ? [deployerKey] : [],
     },
   },

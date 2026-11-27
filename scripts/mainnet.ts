@@ -91,11 +91,11 @@ async function g1() {
   if (dec !== 6) throw new Error(`decimals ${dec} != 6`);
   const amt = U("0.02");
   const c0 = await bal(customer.address);
-  await send("g1-transfer", wallet(deployer).writeContract({ address: t, abi: erc20Abi, functionName: "transfer", args: [customer.address, amt] }));
+  await send("g1-transfer", wallet(deployer).writeContract({ address: t, abi: erc20Abi, functionName: "transfer", args: [customer.address, amt], gas: 150_000n }));
   const exactTransfer = (await bal(customer.address)) - c0 === amt;
-  await send("g1-approve", wallet(customer).writeContract({ address: t, abi: erc20Abi, functionName: "approve", args: [m1.address, amt] }));
+  await send("g1-approve", wallet(customer).writeContract({ address: t, abi: erc20Abi, functionName: "approve", args: [m1.address, amt], gas: 150_000n }));
   const a0 = await bal(customer.address), b0 = await bal(m2.address);
-  await send("g1-transferFrom", wallet(m1).writeContract({ address: t, abi: erc20Abi, functionName: "transferFrom", args: [customer.address, m2.address, amt] }));
+  await send("g1-transferFrom", wallet(m1).writeContract({ address: t, abi: erc20Abi, functionName: "transferFrom", args: [customer.address, m2.address, amt], gas: 150_000n }));
   const exactFrom = a0 - (await bal(customer.address)) === amt && (await bal(m2.address)) - b0 === amt;
   const allowanceLeft = await pub.readContract({ address: t, abi: erc20Abi, functionName: "allowance", args: [customer.address, m1.address] });
   state.g1 = { exactTransfer, exactTransferFrom: exactFrom, allowanceConsumed: allowanceLeft === 0n, gasSpentWei: gasSpent.toString() };
@@ -114,7 +114,7 @@ async function pilot() {
   await fundGas();
   const need = U("0.08"); // 5 invoice payments of 0.01 plus slack
   const have = await bal(acct("customer").address);
-  if (have < need) await send("fund-customer", wallet(deployer).writeContract({ address: tokenAddr(), abi: erc20Abi, functionName: "transfer", args: [acct("customer").address, need - have] }));
+  if (have < need) await send("fund-customer", wallet(deployer).writeContract({ address: tokenAddr(), abi: erc20Abi, functionName: "transfer", args: [acct("customer").address, need - have], gas: 150_000n }));
 
   const t0 = await now();
   const end = t0 + 900n; // 15 minutes
@@ -171,6 +171,49 @@ async function pilot() {
   log("gas spent this run (QIE):", formatEther(gasSpent));
 }
 
+/** Deploys with viem (Hardhat's own provider does not use the sandbox proxy; same bytecode and settings). */
+async function deploy() {
+  const art = JSON.parse(fs.readFileSync(path.join(root, "artifacts/contracts/Footfall.sol/Footfall.json"), "utf8"));
+  const token = tokenAddr();
+  const dec = await pub.readContract({ address: token, abi: erc20Abi, functionName: "decimals" });
+  if (dec !== 6) throw new Error("token decimals != 6");
+  if (!state.g1?.exactTransfer) throw new Error("run g1 first");
+  const w = wallet(deployer);
+  const data = { abi: art.abi, bytecode: art.bytecode as Hex, args: [token] } as const;
+  const hash = await w.deployContract({ ...data, gas: 3_000_000n });
+  const r = await pub.waitForTransactionReceipt({ hash });
+  if (r.status !== "success" || !r.contractAddress) throw new Error(`deploy failed ${hash}`);
+  const rec = { chainId: chain.id, address: r.contractAddress, token, deployBlock: Number(r.blockNumber), deployTx: hash, gasUsed: r.gasUsed.toString() };
+  fs.writeFileSync(depFile, JSON.stringify(rec, null, 2) + "\n");
+  log("deployed", rec.address, "block", rec.deployBlock, LOCAL ? hash : explorer(hash), "gas", rec.gasUsed);
+}
+
+/** Submits standard-json-input to the Blockscout-compatible explorer for source verification. */
+async function verify() {
+  const dep = JSON.parse(fs.readFileSync(depFile, "utf8"));
+  const dir = path.join(root, "artifacts/build-info");
+  const bi = fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))).find((b) => b.output?.contracts?.["contracts/Footfall.sol"]);
+  if (!bi) throw new Error("build-info not found; run npm run compile");
+  const coder = (await import("viem")).encodeAbiParameters([{ type: "address" }], [dep.token]).slice(2);
+  const form = new FormData();
+  form.set("compiler_version", `v${bi.solcLongVersion}`);
+  form.set("contract_name", "Footfall");
+  form.set("autodetect_constructor_args", "false");
+  form.set("constructor_args", coder);
+  form.set("license_type", "mit");
+  form.set("files[0]", new Blob([JSON.stringify(bi.input)], { type: "application/json" }), "input.json");
+  const base = "https://mainnet.qie.digital";
+  const res = await fetch(`${base}/api/v2/smart-contracts/${dep.address}/verification/via/standard-input`, { method: "POST", body: form });
+  log("submit:", res.status, (await res.text()).slice(0, 300));
+  for (let i = 0; i < 12; i++) {
+    await new Promise((r) => setTimeout(r, 8000));
+    const j: any = await (await fetch(`${base}/api/v2/smart-contracts/${dep.address}`)).json();
+    log("is_verified:", j.is_verified, "| name:", j.name);
+    if (j.is_verified) { state.verified = { address: dep.address, url: `${base}/address/${dep.address}?tab=contract` }; save(); return; }
+  }
+  throw new Error("not verified after polling");
+}
+
 const stage = process.argv[2];
-({ preflight, g1, pilot } as Record<string, () => Promise<void>>)[stage]?.().then(() => process.exit(0)).catch((e) => { console.error(explainError(e)); console.error(e); process.exit(1); });
-if (!["preflight", "g1", "pilot"].includes(stage)) { console.error("usage: mainnet.ts preflight|g1|pilot"); process.exit(1); }
+({ preflight, g1, deploy, verify, pilot } as Record<string, () => Promise<void>>)[stage]?.().then(() => process.exit(0)).catch((e) => { console.error(explainError(e)); console.error(e); process.exit(1); });
+if (!["preflight", "g1", "deploy", "verify", "pilot"].includes(stage)) { console.error("usage: mainnet.ts preflight|g1|deploy|verify|pilot"); process.exit(1); }

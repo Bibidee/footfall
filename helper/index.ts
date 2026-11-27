@@ -66,6 +66,21 @@ export function explainError(err: unknown): string {
 /** Called with the transaction hash as soon as it is broadcast (before confirmation). */
 export type WriteOpts = { onHash?: (hash: Hash) => void };
 
+/**
+ * QIE's public RPC under-estimates gas: a QUSDC transfer and Footfall.createProgram both ran out of gas on
+ * mainnet with the estimated limit (observed 27 Nov 2026). Unused gas is refunded, so every write carries a
+ * generous per-function floor in addition to a buffered estimate.
+ */
+export const bufferGas = (estimate: bigint) => (estimate * 3n) / 2n + 50_000n;
+const GAS_FLOOR: Record<string, bigint> = {
+  approve: 150_000n, createInvoice: 300_000n, payInvoice: 600_000n, claim: 300_000n, refund: 300_000n,
+};
+export const gasLimitFor = (fn: string, estimate: bigint, rosterSize = 0): bigint => {
+  const floor = fn === "createProgram" ? 400_000n + 100_000n * BigInt(rosterSize) : GAS_FLOOR[fn] ?? 300_000n;
+  const buffered = bufferGas(estimate);
+  return buffered > floor ? buffered : floor;
+};
+
 export type Policy = { beneficiary: Address; start: bigint; end: bigint; minGap: bigint; minAmount: bigint };
 export type Tier = { threshold: number; amount: bigint };
 
@@ -98,7 +113,10 @@ export class Footfall {
       args: args as never,
       account: w.account,
     } as never);
-    const hash = await w.writeContract(request as never);
+    const est = await this.publicClient.estimateContractGas({
+      address: this.address, abi: footfallAbi, functionName: functionName as never, args: args as never, account: w.account,
+    } as never);
+    const hash = await w.writeContract({ ...(request as object), gas: gasLimitFor(functionName, est, functionName === "createProgram" ? (args[1] as unknown[]).length : 0) } as never);
     opts?.onHash?.(hash);
     const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
     if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
@@ -116,7 +134,10 @@ export class Footfall {
     const { request } = await this.publicClient.simulateContract({
       address: token, abi: erc20Abi, functionName: "approve", args: [this.address, amount], account: w.account,
     });
-    const hash = await w.writeContract(request);
+    const est = await this.publicClient.estimateContractGas({
+      address: token, abi: erc20Abi, functionName: "approve", args: [this.address, amount], account: w.account,
+    });
+    const hash = await w.writeContract({ ...request, gas: gasLimitFor("approve", est) });
     opts?.onHash?.(hash);
     await this.publicClient.waitForTransactionReceipt({ hash });
     return hash;

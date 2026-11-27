@@ -10,11 +10,12 @@ Phase 1 (initialisation and core implementation). Source of truth: the approved 
 - [x] Deploy script with token/decimals guards; local deployment verified
 - [x] Read-only mainnet checks: chain id, QUSDC, `eth_getLogs` ranges (T1 read part, T2 read part)
 - [x] Helper exercised end to end against a real JSON-RPC node (local hardhat node)
-- [ ] T1 write test on mainnet (needs funded key)
-- [ ] T2 `approve` + `transferFrom` with exact balance deltas on mainnet QUSDC (needs funded key)
-- [ ] T3 source verification on the QIE explorer (needs a deployment)
+- [x] T2 / G1 on mainnet: real QUSDC `transfer` and `approve` + `transferFrom` with exact balance deltas (deployments/pilot-qie-1990.json `g1`)
+- [x] T1 write path on mainnet: contract deployment and 25+ writes succeeded; `eth_getLogs` works at 10,000 blocks
+- [x] T3 source verification: Footfall verified on the QIE explorer (standard-json-input via the Blockscout API)
 - [ ] T5 QIE Wallet signing (browser; Phase 2 UI)
-- [ ] E3 Mainnet deployment and funded programme (needs key, QIE gas, QUSDC; gate G1 first)
+- [x] E3 Mainnet deployment (chain 1990): `0x5f76accd3f22a8d94e5b34f00858646717c6a471`, block 12204931
+- [x] Funded rehearsal programme #1 on mainnet (own wallets, 2-minute interval, tagged rehearsal, NOT traction): non-roster invoice blocked, early repeat did not activate, 2 merchants activated, tier 1 claimed (0.2 QUSDC to builder), early refund blocked, tier 2 refunded (0.3 QUSDC to funder), escrow 0. Gate G4 mechanics demonstrated; G2 (independent pilot) is NOT met
 - [x] Phase 2 UI (Next.js + Tailwind in `web/`): E4 create programme, E5 merchant view + checkout (`/pay/[programId]/[invoiceId]`, QR/link), E6 dashboard + evidence view, integrate page
 - [x] Browser end-to-end test against a local chain (`scripts/e2e-ui.sh`, 21 checks)
 - [ ] Optional/cut-line items not built: QIE ID labels (`qie_reverse_lookup`), Safe path, CSV export
@@ -22,3 +23,15 @@ Phase 1 (initialisation and core implementation). Source of truth: the approved 
 
 ## Decisions and deviations
 See the Phase 1 completion report and `docs/KNOWN_LIMITS.md`.
+
+## Mainnet findings (27 Nov 2026)
+* QIE's public RPC under-estimates gas. A QUSDC `transfer` and `Footfall.createProgram` both ran out of gas with the
+  estimated limit and reverted (no funds lost; the failed `createProgram` tx is
+  `0xd2a879d1f44ff5667468c950be793b223ddf73c0b7f8688f7f321e7974a3fbee`). The helper now sets an explicit gas limit
+  (per-function floor and buffered estimate); unused gas is refunded.
+* Hardhat's own provider and `hardhat verify` do not use the sandbox proxy, so deployment and verification are done by
+  `scripts/mainnet.ts` (viem + Blockscout API). Same bytecode and compiler settings.
+* Rehearsal numbers are not traction and must never be presented as such.
+
+## Phase 2 (premium UI)
+Direction proposal: `docs/design/DIRECTION.md` (awaiting approval). Resources: `docs/design/RESOURCES.md`.

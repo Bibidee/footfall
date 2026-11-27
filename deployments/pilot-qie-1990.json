@@ -1,0 +1,48 @@
+{
+  "txs": {
+    "gas-m1": "0xb7a48a0044f9284f5d67c003a96793500628999a713ce2f2a2821993a4a43c78",
+    "gas-m2": "0x9a0a0dc0f1db4cd71914cc0674ed291af15b48d425e0a068cb64665d77897b39",
+    "gas-m3": "0x7131cce1377d67a19e07e1670ae401a836c88a23ef15d681fb7b7159954ddfec",
+    "gas-customer": "0xba44e143c92f65c7f304b4d6d501900a9f1ffb9e157e36023463e62b515320d2",
+    "g1-transfer": "0xf7dcf4c7c3635358c98aea9776e6fe57cf0152098ffba31ed8cbfbc05085c097",
+    "g1-approve": "0xe74f782d1a14577ba82a4ffdfbed76fc556a6efc775dffcd7837b8e23be2d00c",
+    "g1-transferFrom": "0xf953168151e3b9f4802a032b7ec699b25de204051d9a6e281e1819ff1943f97b",
+    "fund-customer": "0x07819405cd40f52d71aecfe9b7ab82e39525d8ddd466a8ce8037b012380e3982",
+    "pay1-m1": "0x86d1b168335685feec25789cfdb585fbc7eab3eae762fbc9ae2d03f35b6ea457",
+    "pay1-m2": "0xe9a417da266b510cfc1b30af5615e9a1a3217fb3ffb7ca30b7d7ca357c09c881",
+    "pay2-m1": "0x78d9c3507775eee5efb7eecf8f8989689101d94773cf9b0a5783353b5d220143",
+    "pay2-m2": "0xf019e1812af07013087667564088109cf0343dc6c9c65155883fe8b4cd3bce5d",
+    "claim-tier1": "0x5cd9bf2cf385de845f20e7b4fbe32a0ae2fde5258301792894cee661749529bc",
+    "refund-tier2": "0x3c5f126fd11db44d044df339e935ba0849c373ec057cc7509435a81c93518804"
+  },
+  "g1": {
+    "exactTransfer": true,
+    "exactTransferFrom": true,
+    "allowanceConsumed": true,
+    "gasSpentWei": "253125000000000"
+  },
+  "verified": {
+    "address": "0x5f76accd3f22a8d94e5b34f00858646717c6a471",
+    "url": "https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract"
+  },
+  "programId": "1",
+  "policyHash": "0x56fbb55017bd8a0e9039a84cc64074cabb35b666be67cc30f888d59116d8a2e9",
+  "end": "1795765324",
+  "createTx": "0xcd2a67ea2f739fbe3c388ec9251548ef3bf38dda4270bf60bcbd0826250bdabb",
+  "note": "REHEARSAL programme: 2-minute interval, own wallets, excluded from any traction claim.",
+  "nonRosterRejected": true,
+  "nonRosterReason": "This wallet is not enrolled in the programme.",
+  "earlyRepeatActivated": false,
+  "builderReceived": "200000",
+  "earlyRefundBlocked": true,
+  "funderRefunded": "300000",
+  "finalEscrow": [
+    "500000",
+    "0",
+    "0",
+    "200000",
+    "300000",
+    "0"
+  ],
+  "gasSpentWei": "0"
+}

@@ -8,7 +8,7 @@ enough of those merchants complete real, repeat checkout payments that the contr
 No oracle, attester, worker, owner or upgrade path sits between the evidence and the payout.
 
 Status: contract, tests, deployment script, TypeScript helper and web UI implemented. Not audited.
-No mainnet deployment has been performed yet, and the web app is not deployed. See `docs/PROGRESS.md` and `docs/KNOWN_LIMITS.md`.
+Deployed and source-verified on QIE mainnet (see `deployments/qie-1990.json`); a rehearsal programme was run end to end (`deployments/pilot-qie-1990.json`). The web app is not deployed. See `docs/PROGRESS.md` and `docs/KNOWN_LIMITS.md`.
 
 ## Layout
 | Path | Purpose |
