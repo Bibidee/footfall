@@ -89,7 +89,7 @@ async function g1() {
   const customer = acct("customer"), m1 = acct("m1"), m2 = acct("m2");
   const dec = await pub.readContract({ address: t, abi: erc20Abi, functionName: "decimals" });
   if (dec !== 6) throw new Error(`decimals ${dec} != 6`);
-  const amt = U("0.2");
+  const amt = U("0.02");
   const c0 = await bal(customer.address);
   await send("g1-transfer", wallet(deployer).writeContract({ address: t, abi: erc20Abi, functionName: "transfer", args: [customer.address, amt] }));
   const exactTransfer = (await bal(customer.address)) - c0 === amt;
@@ -112,16 +112,16 @@ async function pilot() {
   const ff = (r: string) => new Footfall(addr, pub, wallet(acct(r)));
   const label = keccak256(toHex("footfall-rehearsal")); // refHash tag on every invoice: marks this as a rehearsal
   await fundGas();
-  const need = U("2.6");
+  const need = U("0.08"); // 5 invoice payments of 0.01 plus slack
   const have = await bal(acct("customer").address);
   if (have < need) await send("fund-customer", wallet(deployer).writeContract({ address: tokenAddr(), abi: erc20Abi, functionName: "transfer", args: [acct("customer").address, need - have] }));
 
   const t0 = await now();
   const end = t0 + 900n; // 15 minutes
   const created = await ffD.createProgram(
-    { beneficiary: acct("builder").address, start: t0, end, minGap: 120n, minAmount: U("0.5") },
+    { beneficiary: acct("builder").address, start: t0, end, minGap: 120n, minAmount: U("0.01") },
     [acct("m1").address, acct("m2").address, acct("m3").address],
-    [{ threshold: 2, amount: U("1") }, { threshold: 3, amount: U("2") }],
+    [{ threshold: 2, amount: U("0.2") }, { threshold: 3, amount: U("0.3") }],
     { onHash: (h) => log("  createProgram tx", LOCAL ? h : explorer(h)) },
   );
   const pid = created.programId;
@@ -133,24 +133,24 @@ async function pilot() {
   log("escrow", escrow0.map((x) => formatUnits(x, 6)).join(" "));
 
   // Negative demo: the customer is not enrolled; the pre-flight simulation must catch it, nothing is sent.
-  try { await ff("customer").createInvoice(pid, U("0.5"), label); state.nonRosterRejected = false; }
+  try { await ff("customer").createInvoice(pid, U("0.01"), label); state.nonRosterRejected = false; }
   catch (e) { state.nonRosterRejected = true; state.nonRosterReason = explainError(e); log("non-roster invoice blocked:", state.nonRosterReason); }
   save();
 
   const inv: Record<string, bigint[]> = { m1: [], m2: [], m3: [] };
   for (const r of ["m1", "m2"]) {
-    const x = await ff(r).createInvoice(pid, U("0.5"), label); inv[r].push(x.invoiceId);
+    const x = await ff(r).createInvoice(pid, U("0.01"), label); inv[r].push(x.invoiceId);
     const p = await ff("customer").payInvoice(pid, x.invoiceId); state.txs[`pay1-${r}`] = p.hash; log(`  pay1-${r}`, LOCAL ? p.hash : explorer(p.hash));
   }
   const first = (await ffD.getMerchant(pid, acct("m1").address)).firstPaidAt;
   // early repeat (before the interval) must not activate
-  const early = await ff("m1").createInvoice(pid, U("0.5"), label);
+  const early = await ff("m1").createInvoice(pid, U("0.01"), label);
   await ff("customer").payInvoice(pid, early.invoiceId);
   state.earlyRepeatActivated = (await ffD.getMerchant(pid, acct("m1").address)).activated;
   log("early repeat activated?", state.earlyRepeatActivated);
   await waitUntil(BigInt(first) + 121n);
   for (const r of ["m1", "m2"]) {
-    const x = await ff(r).createInvoice(pid, U("0.5"), label);
+    const x = await ff(r).createInvoice(pid, U("0.01"), label);
     const p = await ff("customer").payInvoice(pid, x.invoiceId); state.txs[`pay2-${r}`] = p.hash; log(`  pay2-${r}`, LOCAL ? p.hash : explorer(p.hash));
   }
   const prog = await ffD.getProgram(pid);
