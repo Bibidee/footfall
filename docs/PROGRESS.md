@@ -33,5 +33,21 @@ See the Phase 1 completion report and `docs/KNOWN_LIMITS.md`.
   `scripts/mainnet.ts` (viem + Blockscout API). Same bytecode and compiler settings.
 * Rehearsal numbers are not traction and must never be presented as such.
 
-## Phase 2 (premium UI)
-Direction proposal: `docs/design/DIRECTION.md` (awaiting approval). Resources: `docs/design/RESOURCES.md`.
+## Phase 2 (premium interface): implemented and verified
+Approved direction: "The Tally" (`docs/design/DIRECTION.md`, `direction-board.png`). Evidence: `docs/design/TEST_REPORT.md`.
+
+- [x] Design system: tokens, type, spacing, depth, motion, components (`docs/design/DESIGN_SYSTEM.md`, `DESIGN.md`, `PRODUCT.md`, `.interface-design/system.md`)
+- [x] Tailwind 4, self-hosted fonts, shadcn primitives re-skinned to the system
+- [x] Pages: landing with the live ledger, create programme, programme dashboard (ledger, tiers, escrow, fixed policy, activity, deep-linkable evidence), merchant console (invoice, link, QR), checkout (two-step, mobile-first, receipt), integrate, not-found and error
+- [x] Motion: ledger entrance, counter, transaction state on the control, disclosure, native route transitions, reduced-motion path (`docs/design/MOTION_REVIEW.md`)
+- [x] Browser suite: 65 checks (flows, keyboard, focus, reduced motion, overflow at 375/768/1280, touch targets, axe, console, network hosts)
+- [x] Read-only verification against QIE mainnet: 16 checks, UI matches an independent chain read
+- [x] Critique, audit and guideline reviews with fixes (`docs/design/CRITIQUE_AND_AUDIT.md`); resource utilisation (`docs/design/RESOURCES.md`)
+- [x] Gas: helper sets explicit limits (QIE RPC under-estimates)
+
+### Outstanding after Phase 2
+- [ ] QIE Wallet signing in its own browser (spec T5); the tests use an injected EIP-1193 shim
+- [ ] Real-device testing (sticky hover, tap delay, safe areas, keyboard) and a screen-reader pass
+- [ ] Performance: split viem and the helper off static pages; measure on a mid-range phone
+- [ ] Optional/cut-line: QIE ID labels, Safe path, CSV export
+- [ ] Pilot with an independent funder (gate G2), recording, submission, and any deployment of the web app (not started)

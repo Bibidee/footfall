@@ -19,6 +19,8 @@ export const FOOTFALL_ADDRESS = (process.env.NEXT_PUBLIC_FOOTFALL_ADDRESS || und
 export const DEPLOY_BLOCK = BigInt(process.env.NEXT_PUBLIC_FOOTFALL_DEPLOY_BLOCK || "0");
 export const TOKEN_SYMBOL = process.env.NEXT_PUBLIC_TOKEN_SYMBOL ?? "QUSDC";
 export const IS_MAINNET = chainId === 1990;
+/** The programme shown on the landing page (the mainnet rehearsal). */
+export const FEATURED_PROGRAM_ID = process.env.NEXT_PUBLIC_FEATURED_PROGRAM_ID || "1";
 
 export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;

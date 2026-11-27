@@ -33,7 +33,7 @@ export const useWallet = () => {
 };
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const publicClient = useMemo(() => createPublicClient({ chain, transport: http() }) as PublicClient, []);
+  const publicClient = useMemo(() => createPublicClient({ chain, transport: http(undefined, { batch: true }) }) as PublicClient, []);
   const [account, setAccount] = useState<Address>();
   const [walletClient, setWalletClient] = useState<WalletClient>();
   const [walletKind, setWalletKind] = useState<string>();

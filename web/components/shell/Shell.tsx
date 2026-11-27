@@ -1,0 +1,119 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { unstable_ViewTransition as ViewTransition, type ReactNode } from "react";
+import { Wordmark } from "@/components/brand/Mark";
+import { Button } from "@/components/ui/button";
+import { FOOTFALL_ADDRESS, EXPLORER, chain } from "@/lib/config";
+import { short } from "@/lib/format";
+import { useWallet } from "@/lib/wallet";
+import { cn } from "@/lib/utils";
+
+const NAV = [
+  { href: "/", label: "Overview", match: (p: string) => p === "/" || p.startsWith("/program") },
+  { href: "/create", label: "Create programme", match: (p: string) => p.startsWith("/create") },
+  { href: "/integrate", label: "Integrate", match: (p: string) => p.startsWith("/integrate") },
+];
+
+function WalletControl() {
+  const w = useWallet();
+  if (!w.account) {
+    return (
+      <Button variant="quiet" size="sm" onClick={w.connect}>
+        Connect wallet
+      </Button>
+    );
+  }
+  if (w.wrongChain) {
+    return (
+      <Button variant="alarm" size="sm" onClick={w.switchChain}>
+        Switch to {chain.name}
+      </Button>
+    );
+  }
+  return (
+    <span className="inline-flex h-10 items-center gap-2 border border-edge px-3 md:h-9" title={w.account}>
+      <span aria-hidden className="size-2 bg-ink" />
+      <span className="font-mono text-xs">{short(w.account)}</span>
+      <span className="sr-only">Connected with {w.walletKind}</span>
+    </span>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? "/";
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-[80rem] flex-col px-[max(1rem,env(safe-area-inset-left))] pt-[env(safe-area-inset-top)] sm:px-6 lg:px-10">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:border-ink focus:bg-paper focus:px-3 focus:py-2 focus:text-sm"
+      >
+        Skip to content
+      </a>
+      <header className="border-b border-ink">
+        <div className="flex items-center justify-between gap-4 py-3">
+          <Link href="/" aria-label="Footfall home" className="-ml-1 p-1">
+            <Wordmark />
+          </Link>
+          <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+            {NAV.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={n.match(pathname) ? "page" : undefined}
+                className={cn(
+                  "border-b-2 border-transparent py-1 text-sm font-medium text-mid transition-colors duration-[var(--dur-fast)] hover:text-ink active:text-ink",
+                  n.match(pathname) && "border-ink text-ink",
+                )}
+              >
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <WalletControl />
+        </div>
+        <nav aria-label="Primary (compact)" className="-mx-1 flex gap-1 overflow-x-auto pb-2 md:hidden">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={n.match(pathname) ? "page" : undefined}
+              className={cn(
+                "inline-flex h-10 shrink-0 items-center border-b-2 border-transparent px-3 text-sm font-medium text-mid active:bg-sunk",
+                n.match(pathname) && "border-ink text-ink",
+              )}
+            >
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      <main id="main" className="flex-1 py-8 md:py-12">
+        {/* Route changes cross-fade quickly: lateral navigation, so no directional slide (react-view-transitions skill). */}
+        <ViewTransition default="none" update="page-fade">
+          <div>{children}</div>
+        </ViewTransition>
+      </main>
+      <footer className="grid gap-6 border-t border-ink pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-mid md:grid-cols-[1fr_auto] md:gap-16">
+        <p className="max-w-[60ch]">
+          Footfall proves that enrolled wallets followed an agreed payment policy. It does not prove a wallet is a unique person or business,
+          that a sale was real, or that demand is organic. Not audited.
+        </p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt>Network</dt>
+          <dd className="text-ink">{chain.name}</dd>
+          {FOOTFALL_ADDRESS && (
+            <>
+              <dt>Contract</dt>
+              <dd>
+                <a className="link font-mono text-xs break-all" href={`${EXPLORER}/address/${FOOTFALL_ADDRESS}?tab=contract`} target="_blank" rel="noreferrer">
+                  {short(FOOTFALL_ADDRESS)} (verified source)
+                </a>
+              </dd>
+            </>
+          )}
+        </dl>
+      </footer>
+    </div>
+  );
+}

@@ -1,129 +1,118 @@
 "use client";
 import Link from "next/link";
-import { use, useCallback, useEffect, useState } from "react";
-import { PolicyHeader } from "../../../components/Terms";
-import { Addr, Badge, ConnectBar, NotConfigured, Notice, TxStatus, useTx } from "../../../components/ui";
-import { TOKEN_SYMBOL, txUrl } from "../../../lib/config";
-import { loadProgram, type MerchantRow, type ProgramView } from "../../../lib/data";
-import { fmtTime, fmtToken } from "../../../lib/format";
-import { useWallet } from "../../../lib/wallet";
+import { use, useState } from "react";
+import { Activity } from "@/components/programme/Activity";
+import { EscrowBar } from "@/components/programme/Escrow";
+import { FixedPolicy } from "@/components/programme/FixedPolicy";
+import { PolicySentence } from "@/components/programme/PolicySentence";
+import { ReadStamp } from "@/components/programme/ReadStamp";
+import { Tiers } from "@/components/programme/Tiers";
+import { Ledger, LedgerSkeleton } from "@/components/ledger/Ledger";
+import { CountRoll } from "@/components/ledger/CountRoll";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { ErrorPanel, Note } from "@/components/ui/states";
+import { Skeleton } from "@/components/ui/skeleton";
+import { chainNowOf, type ProgramView } from "@/lib/data";
+import { fmtDuration, fmtStamp } from "@/lib/format";
+import { useTx } from "@/lib/tx";
+import { useProgram } from "@/lib/useProgram";
+import { useWallet } from "@/lib/wallet";
 
-const TIER = ["Locked", "Earned", "Claimed", "Refunded"] as const;
-const TONE = ["grey", "warn", "accent", "grey"] as const;
+function statusLine(v: ProgramView) {
+  const now = chainNowOf(v);
+  if (now < v.start) return `Starts ${fmtStamp(v.start)}`;
+  if (now >= v.end) return `Ended ${fmtStamp(v.end)}`;
+  return `Active until ${fmtStamp(v.end)}`;
+}
 
-export default function Dashboard({ params }: { params: Promise<{ id: string }> }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <h2 id={id} className="heading text-3xl md:text-4xl">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function ProgrammePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const w = useWallet();
-  const [v, setV] = useState<ProgramView>();
-  const [err, setErr] = useState<string>();
-  const [open, setOpen] = useState<string>();
+  const p = useProgram(id);
   const tx = useTx();
+  const [activeTier, setActiveTier] = useState<1 | 2>();
 
-  const load = useCallback(async () => {
-    if (!w.read || !/^\d+$/.test(id)) return;
-    try { setV(await loadProgram(w.read, BigInt(id))); setErr(undefined); }
-    catch (e) { setErr(/UnknownProgram/.test(String(e)) ? "No such programme." : (e as Error).message.split("\n")[0]); }
-  }, [w.read, id]);
-  useEffect(() => { load(); }, [load]);
-
-  if (!w.read) return <NotConfigured />;
-  if (err) return <Notice tone="bad">{err}</Notice>;
-  if (!v) return <p className="text-mute" aria-busy="true">Reading contract state…</p>;
-
-  const activated = v.program.activatedCount;
-  const ended = v.now >= v.program.terms.end;
-  const t = v.program.terms;
-  const tiers = [
-    { n: 1 as const, th: t.threshold1, amt: t.amount1, st: v.tiers[0] },
-    { n: 2 as const, th: t.threshold2, amt: t.amount2, st: v.tiers[1] },
-  ];
-  async function act(kind: "claim" | "refund", n: 1 | 2) {
-    if (!w.write) return;
-    const r = await tx.run(`${kind === "claim" ? "Claim" : "Refund"} tier ${n}`, (onHash) => w.write![kind](BigInt(id), n, { onHash }));
-    if (r) load();
+  if (p.status === "unconfigured") return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
+  if (p.status === "error") {
+    return <ErrorPanel title={p.notFound ? `Programme ${id} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
   }
-  const cost = (th: number) => 2n * t.minAmount * BigInt(th);
+  if (p.status === "loading") {
+    return (
+      <div className="flex min-h-[130dvh] flex-col gap-8" aria-busy="true">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-24 w-full max-w-3xl" />
+        <LedgerSkeleton />
+      </div>
+    );
+  }
+
+  const v = p.view;
+  const t = v.program.terms;
+  const wallet: "none" | "wrong" | "ready" = !w.write ? "none" : w.wrongChain ? "wrong" : "ready";
+  const act = async (kind: "claim" | "refund", n: 1 | 2) => {
+    if (!w.write) return;
+    setActiveTier(n);
+    const r = await tx.run(`${kind} tier ${n}`, (onHash) => w.write![kind](BigInt(id), n, { onHash }));
+    if (r) p.refresh();
+  };
 
   return (
-    <div className="space-y-6">
-      <PolicyHeader v={v} />
-
-      <div className="card flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="label">Cohort progress</p>
-          <p className="text-4xl font-semibold tracking-tight sm:text-5xl"><span className="text-accent">Activated {activated}</span> of {v.program.rosterSize} enrolled wallets</p>
-          <p className="mt-1 text-sm text-mute">Activated = two settled invoices of at least the minimum, the second after the repeat interval.</p>
+    <div className="flex flex-col gap-14 md:gap-20">
+      <header className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-mid">Programme #{id} · {statusLine(v)} · <ReadStamp fetchedAt={v.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} /></p>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton value={typeof window !== "undefined" ? window.location.href : ""} label="Copy link" />
+            <Button asChild variant="quiet" size="sm"><Link href={`/program/${id}/merchant`}>Merchant view</Link></Button>
+          </div>
         </div>
-        <Link href={`/program/${id}/merchant`} className="btn-ghost">Merchant view</Link>
-      </div>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-12">
+          <h1 className="display text-[clamp(3rem,9vw,7rem)]">
+            <span className="sr-only">Programme {id}: </span>Activated <CountRoll value={v.program.activatedCount} /> of {v.program.rosterSize} enrolled wallets
+          </h1>
+          <div className="text-[0.9375rem]">
+            <PolicySentence
+              p={{ builder: t.beneficiary, roster: v.program.rosterSize, threshold1: t.threshold1, reward1: t.amount1, threshold2: t.threshold2, reward2: t.amount2, minAmount: t.minAmount, gapSeconds: v.minGap }}
+            />
+          </div>
+        </div>
+        {v.rehearsal && (
+          <Note tone="warn">
+            <b>Rehearsal.</b> The repeat interval is {fmtDuration(v.minGap)}. Short-interval programmes show the mechanism; they are not traction.
+          </Note>
+        )}
+      </header>
 
-      <div className="grid gap-3 sm:grid-cols-4">
-        {([["Earned (unclaimed)", v.escrow.earned], ["Locked", v.escrow.locked], ["Claimed", v.escrow.claimed], ["Refunded", v.escrow.refunded]] as const).map(([k, val]) => (
-          <div key={k} className="card !p-4"><p className="label">{k}</p><p className="text-xl font-semibold">{fmtToken(val)} <span className="text-xs font-normal text-mute">{TOKEN_SYMBOL}</span></p></div>))}
-      </div>
+      <Section id="ledger" title="Ledger">
+        <p className="-mt-2 max-w-[62ch] text-sm text-mid">Select a wallet to open its two qualifying receipts. Everything here is read from the contract and its events.</p>
+        <Ledger v={v} />
+      </Section>
 
-      <ConnectBar need={false} />
-      <TxStatus state={tx.state} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        {tiers.map(({ n, th, amt, st }) => (
-          <div key={n} className="card space-y-3">
-            <div className="flex items-center justify-between"><h3 className="font-semibold">Tier {n}</h3><Badge tone={TONE[st]}>{TIER[st]}</Badge></div>
-            <p className="text-2xl font-semibold">{fmtToken(amt)} <span className="text-sm font-normal text-mute">{TOKEN_SYMBOL}</span></p>
-            <p className="text-sm text-mute">Requires {th} activated wallets ({Math.min(activated, th)}/{th}).</p>
-            <p className="text-xs text-mute">Minimum cost to force this tier: {fmtToken(cost(th))} {TOKEN_SYMBOL}.</p>
-            {st === 1 && <button className="btn-accent w-full" disabled={!w.write || tx.busy || w.wrongChain} onClick={() => act("claim", n)}>Claim to builder</button>}
-            {st === 0 && ended && <button className="btn-ghost w-full" disabled={!w.write || tx.busy || w.wrongChain} onClick={() => act("refund", n)}>Refund to funder</button>}
-            {st === 0 && !ended && <p className="text-xs text-mute">Refundable to the funder only after the programme ends.</p>}
-            {!w.write && (st === 1 || (st === 0 && ended)) && <p className="text-xs text-mute">Connect any wallet to trigger this (permissionless).</p>}
-          </div>))}
-      </div>
+      <Section id="tiers" title="Tiers">
+        <Tiers v={v} tx={tx.state} wallet={wallet} onConnect={w.connect} onSwitch={w.switchChain} activeTier={activeTier} onClaim={(n) => act("claim", n)} onRefund={(n) => act("refund", n)} />
+      </Section>
 
-      <section className="card space-y-3">
-        <h2 className="text-sm font-semibold">Enrolled wallets and evidence</h2>
-        <ul className="divide-y divide-rule">
-          {v.merchants.map((m) => <MerchantLine key={m.address} m={m} v={v} open={open === m.address} toggle={() => setOpen(open === m.address ? undefined : m.address)} />)}
-        </ul>
-      </section>
+      <Section id="escrow" title="Escrow">
+        <EscrowBar v={v} />
+      </Section>
 
-      <section className="card space-y-2">
-        <h2 className="text-sm font-semibold">Event log (read from chain)</h2>
-        <ul className="space-y-1 text-xs">
-          {v.events.slice().reverse().map((e, i) => (
-            <li key={i} className="flex justify-between gap-3"><span>{e.name}</span><a className="mono underline" target="_blank" rel="noreferrer" href={txUrl(e.tx)}>block {e.block.toString()} ↗</a></li>))}
-        </ul>
-      </section>
-    </div>
-  );
-}
+      <Section id="policy" title="Fixed policy">
+        <FixedPolicy v={v} />
+      </Section>
 
-function MerchantLine({ m, v, open, toggle }: { m: MerchantRow; v: ProgramView; open: boolean; toggle: () => void }) {
-  const first = v.invoices.get(m.firstInvoiceId); const act = v.invoices.get(m.activationInvoiceId);
-  return (
-    <li className="py-3">
-      <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={toggle} aria-expanded={open}>
-        <span className="mono">{m.address}</span>
-        <span className="flex items-center gap-2">
-          {m.activated ? <Badge tone="accent">Activated</Badge> : m.firstPaidAt > 0n ? <Badge tone="warn">First payment recorded</Badge> : <Badge tone="grey">Enrolled</Badge>}
-          <span aria-hidden>{open ? "−" : "+"}</span>
-        </span>
-      </button>
-      {open && (
-        <div className="mt-3 space-y-2 rounded-lg bg-paper p-3 text-sm">
-          {m.firstPaidAt === 0n && <p className="text-mute">No qualifying payment recorded yet.</p>}
-          {first && <Receipt label="Qualifying payment 1" inv={first} />}
-          {m.activated && act && <Receipt label="Qualifying payment 2 (activation)" inv={act} />}
-          {m.firstPaidAt > 0n && !m.activated && <p className="text-mute">Repeat counts after {fmtTime(m.firstPaidAt + v.program.terms.minGap)}.</p>}
-        </div>)}
-    </li>
-  );
-}
-
-function Receipt({ label, inv }: { label: string; inv: { id: bigint; amount: bigint; payer: string; paidAt: bigint; paidTx?: `0x${string}` } }) {
-  return (
-    <div className="grid gap-1 sm:grid-cols-[11rem_1fr]">
-      <span className="text-mute">{label}</span>
-      <span>Receipt #{inv.id.toString()} · {fmtToken(inv.amount)} {TOKEN_SYMBOL} · {fmtTime(inv.paidAt)} · payer <Addr a={inv.payer} />{" "}
-        {inv.paidTx && <a className="underline" href={txUrl(inv.paidTx)} target="_blank" rel="noreferrer">transaction ↗</a>}</span>
+      <Section id="activity" title="Activity">
+        <Activity events={v.events} />
+      </Section>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   BaseError,
   ContractFunctionRevertedError,
   erc20Abi,
+  getAbiItem,
   parseEventLogs,
   type Address,
   type Hash,
@@ -25,16 +26,16 @@ export const TierState = { UNMET: 0, EARNED: 1, CLAIMED: 2, REFUNDED: 3 } as con
 
 /** Plain-language messages for the contract's custom errors. */
 export const REVERT_MESSAGES: Record<string, string> = {
-  WalletNotEnrolled: "This wallet is not enrolled in the programme.",
-  ProgramNotActive: "The programme is not active (before its start or after its end).",
-  AmountBelowMinimum: "The amount is below the programme's minimum invoice amount.",
+  WalletNotEnrolled: "This wallet is not enrolled in the programme. Switch to an enrolled wallet.",
+  ProgramNotActive: "The programme is not active (before its start or after its end). Check the programme window.",
+  AmountBelowMinimum: "The amount is below the programme's minimum invoice amount. Raise it.",
   InvoiceNotFound: "No such invoice in this programme.",
-  InvoiceAlreadyPaid: "This invoice has already been paid.",
-  PayerNotEligible: "This wallet cannot pay: merchants, the funder and the beneficiary are excluded.",
+  InvoiceAlreadyPaid: "This invoice has already been paid. Ask the merchant for a new one.",
+  PayerNotEligible: "This wallet cannot pay: merchants, the funder, the builder and enrolled wallets are excluded. Pay from a customer wallet.",
   UnexpectedAmountReceived: "The token did not deliver the exact amount; payment refused.",
   UnexpectedDepositReceived: "The token did not deliver the exact deposit; programme not created.",
-  TierNotEarned: "This tier has not been earned.",
-  ProgramNotEnded: "The programme has not ended yet.",
+  TierNotEarned: "This tier has not been earned, so there is nothing to claim.",
+  ProgramNotEnded: "The programme has not ended yet. Refunds open when it ends.",
   TierNotUnmet: "This tier is not refundable (it was earned, claimed or already refunded).",
   UnknownProgram: "Unknown programme.",
   InvalidTier: "Tier must be 1 or 2.",
@@ -213,6 +214,18 @@ export class Footfall {
       firstInvoiceId: m.firstInvoiceId,
       activationInvoiceId: m.activationInvoiceId,
     };
+  }
+
+  /** Finds the InvoicePaid log for one invoice (indexed filter), paging through bounded block ranges. */
+  async findInvoicePaid(programId: bigint, invoiceId: bigint, fromBlock: bigint, toBlock?: bigint, range: bigint = MAX_LOG_RANGE) {
+    const end = toBlock ?? (await this.publicClient.getBlockNumber({ cacheTime: 0 }));
+    const event = getAbiItem({ abi: footfallAbi, name: "InvoicePaid" });
+    for (let start = fromBlock; start <= end; start += range) {
+      const stop = start + range - 1n < end ? start + range - 1n : end;
+      const logs = await this.publicClient.getLogs({ address: this.address, event, args: { programId, invoiceId }, fromBlock: start, toBlock: stop });
+      if (logs.length) return logs[0];
+    }
+    return undefined;
   }
 
   /**

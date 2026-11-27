@@ -1,0 +1,152 @@
+# Test report (Phase 2: interface)
+
+Everything below was run in a real Chromium (Playwright) against the code at the commit that contains this file. Nothing is simulated except the wallet: the browser tests inject a thin EIP-1193 wallet that forwards JSON-RPC to the unlocked accounts of a local Hardhat node, so every transaction goes through the real helper and the real contract. No private keys are involved.
+
+## Summary
+
+| Suite | Result |
+|---|---|
+| Contract tests, lint, typecheck, production web build (`npm run verify`) | 43 passing, 0 lint errors, build compiled |
+| Browser suite on a seeded local chain (`./scripts/e2e-ui.sh`) | **65/65 checks passed** |
+| Read-only UI verification against QIE mainnet (`scripts/verify-mainnet-ui.js`) | **16/16 checks passed** |
+| axe-core (WCAG 2.0/2.1 A and AA, best practice) on 7 states | 0 violations of any impact |
+| Browser console | 0 errors or page exceptions across all flows |
+| Network hosts contacted in the local suite | localhost:3000, 127.0.0.1:8545 |
+
+## Browser suite checks
+
+| # | Check | Result |
+|---|---|---|
+| 1 | landing: featured programme ledger rendered from the chain (3 rows) | pass |
+| 2 | landing: rehearsal is labelled and not presented as traction | pass |
+| 3 | landing: summary states tier 1 claimed and tier 2 refunded | pass |
+| 4 | landing: no horizontal overflow at 1280 | pass |
+| 5 | axe landing: no serious or critical violations | pass |
+| 6 | programme: headline reads Activated 2 of 5 enrolled wallets | pass |
+| 7 | programme: five ledger rows | pass |
+| 8 | programme: tier 1 Earned and tier 2 Locked | pass |
+| 9 | programme: escrow shows 5 earned and 20 locked | pass |
+| 10 | programme: logged-out claim button invites a wallet instead of a dead control | pass |
+| 11 | programme: policy hash shown | pass |
+| 12 | evidence: expanding an activated wallet shows both qualifying receipts with transaction links | pass |
+| 13 | axe programme (evidence open): no serious or critical violations | pass |
+| 14 | tooltip: hovering a mark names the payment, amount, time and payer | pass |
+| 15 | programme 99: states that it does not exist | pass |
+| 16 | checkout: unknown invoice explains that nothing was paid | pass |
+| 17 | checkout: an already paid invoice shows Paid, payer and the settlement transaction | pass |
+| 18 | axe checkout (paid): no serious or critical violations | pass |
+| 19 | 404: designed not-found page | pass |
+| 20 | axe 404: no serious or critical violations | pass |
+| 21 | worst case: 50-wallet roster renders 50 rows | pass |
+| 22 | worst case: very large amounts are grouped and exact | pass |
+| 23 | worst case: no horizontal overflow at 1280 | pass |
+| 24 | worst case: no horizontal overflow at 375 | pass |
+| 25 | claim: transaction confirmed with an explorer link | pass |
+| 26 | claim: builder received exactly 5 mUSDC | pass |
+| 27 | claim: tier 1 now shows Claimed and money is paid to builder | pass |
+| 28 | merchant: non-enrolled wallet is warned and sees no invoice form | pass |
+| 29 | merchant: amount below the minimum is explained and blocked | pass |
+| 30 | merchant: shareable link created | pass |
+| 31 | merchant: QR code rendered | pass |
+| 32 | merchant: invoice listed as awaiting payment | pass |
+| 33 | axe merchant console: no serious or critical violations | pass |
+| 34 | checkout: pay is disabled until the allowance step is done | pass |
+| 35 | axe checkout (ready to pay): no serious or critical violations | pass |
+| 36 | checkout: paid; receipt shows the transaction link | pass |
+| 37 | checkout: merchant received exactly the invoice amount | pass |
+| 38 | checkout: an enrolled merchant is told it cannot pay, and the pay control is disabled | pass |
+| 39 | checkout: insufficient balance is explained before anything is sent | pass |
+| 40 | checkout: logged out, the single action is Connect wallet to pay | pass |
+| 41 | rejection: the interface says nothing was sent and gives the wallet's reason | pass |
+| 42 | rejection: the control is usable again (no automatic retry happened) | pass |
+| 43 | wrong network: a switch control replaces the payment controls | pass |
+| 44 | create: rehearsal preset is labelled as a rehearsal | pass |
+| 45 | create: invalid and duplicate roster lines are named by line number | pass |
+| 46 | create: funding controls stay disabled while the form has problems | pass |
+| 47 | create: the economic check is shown for each tier | pass |
+| 48 | axe create programme: no serious or critical violations | pass |
+| 49 | create: programme created and funded through the UI | pass |
+| 50 | create: the new programme's dashboard reads Activated 0 of 3 | pass |
+| 51 | keyboard: the first Tab stop is the skip link | pass |
+| 52 | keyboard: the skip link moves to the main content | pass |
+| 53 | focus: a focused ledger row shows a 2px outline | pass |
+| 54 | keyboard: ArrowDown moves focus to the next ledger row | pass |
+| 55 | keyboard: Enter opens the receipts | pass |
+| 56 | keyboard: Space opens another row and closes the first | pass |
+| 57 | reduced motion: no animation is running after load | pass |
+| 58 | reduced motion: ledger marks are not animated | pass |
+| 59 | motion: with motion allowed, the ledger marks do stamp in | pass |
+| 60 | motion: route changes run through the native View Transition API | pass |
+| 61 | responsive 375px: no horizontal overflow and all controls are at least 40px | pass |
+| 62 | responsive 768px: no horizontal overflow | pass |
+| 63 | responsive 1280px: no horizontal overflow | pass |
+| 64 | network: only the app and the QIE RPC were contacted (no CDN, analytics or font hosts) | pass |
+| 65 | console: no errors or page exceptions across all flows | pass |
+
+Coverage notes: flows run through the real helper (create programme with approve then create, claim, create invoice with QR, allow then pay, wallet rejection, wrong network); states covered are loading, empty, error, success, disabled, pending; layouts at 375, 768 and 1280; keyboard (skip link, arrow keys, Enter and Space); focus outline; reduced motion; worst-case data (a 50-wallet roster with 8-digit amounts).
+
+## Mainnet UI verification
+
+The app was built with the mainnet configuration (chain 1990, the deployed contract, programme #1) and loaded in Chromium through the sandbox proxy. The expected values were read independently from the chain with viem (not through the UI's code path) and compared with what the page shows.
+
+Chain says: {"activated": 2, "roster": 3, "claimed": "0.2", "refunded": "0.3", "t1": 2, "t2": 3, "hash": "0x56fbb55017bd8a0e9039a84cc64074cabb35b666be67cc30f888d59116d8a2e9"}, 16 events.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | mainnet landing: heading names QIE Mainnet and programme #1 | pass |
+| 2 | mainnet landing: summary matches the chain (tier 1 claimed 0.2 QUSDC, tier 2 refunded 0.3 QUSDC) | pass |
+| 3 | mainnet landing: three enrolled wallets shown | pass |
+| 4 | mainnet landing: rehearsal is labelled | pass |
+| 5 | mainnet programme: headline equals the chain's activated count | pass |
+| 6 | mainnet programme: tier states match the chain (Claimed, Refunded) | pass |
+| 7 | mainnet programme: escrow shows the chain's claimed and refunded amounts | pass |
+| 8 | mainnet programme: policy hash equals the chain's | pass |
+| 9 | mainnet programme: activity lists every event the contract emitted | pass |
+| 10 | mainnet programme: every settlement transaction is linked to the explorer | pass |
+| 11 | mainnet programme: links point at the QIE explorer | pass |
+| 12 | mainnet evidence: the first activated wallet shows both qualifying receipts | pass |
+| 13 | mainnet checkout: paid invoice #1 links to the real payment transaction | pass |
+| 14 | mainnet checkout: amount is 0.01 QUSDC | pass |
+| 15 | mainnet: the browser contacted only the app and the QIE RPC | pass |
+| 16 | mainnet: no console errors or page exceptions | pass |
+
+The page links to the real settlement transactions (`https://mainnet.qie.digital/tx/…`). No wallet is connected for this check, so QIE Wallet signing (T5) is still untested.
+
+## Performance (production build, local server)
+
+Median of three loads per page. LCP/FCP/TBT proxy (long tasks above 50 ms)/CLS from `PerformanceObserver`; the phone profile applies 4x CPU throttling and a 375 px viewport (no network throttling, so network time is understated).
+
+| Profile | Page | LCP (ms) | FCP (ms) | CLS | Long-task time (ms) | JS (kB, encoded) | Requests | DOM nodes |
+|---|---|---|---|---|---|---|---|---|
+| desktop | landing | 312 | 80 | 0.015 | 2 | 339 | 33 | 304 |
+| desktop | programme | 332 | 76 | 0 | 7 | 344 | 35 | 483 |
+| desktop | create | 132 | 132 | 0 | 14 | 339 | 29 | 188 |
+| desktop | checkout | 80 | 80 | 0 | 3 | 344 | 35 | 107 |
+| desktop | integrate | 72 | 72 | 0 | 0 | 339 | 28 | 150 |
+| phone (CPU 4x) | landing | 1212 | 140 | 0.004 | 403 | 339 | 33 | 306 |
+| phone (CPU 4x) | programme | 1264 | 164 | 0 | 461 | 344 | 35 | 483 |
+| phone (CPU 4x) | create | 240 | 240 | 0 | 428 | 339 | 29 | 185 |
+| phone (CPU 4x) | checkout | 144 | 144 | 0.029 | 296 | 344 | 35 | 109 |
+| phone (CPU 4x) | integrate | 156 | 156 | 0 | 337 | 339 | 28 | 153 |
+
+Findings: desktop is fast and stable. On the throttled phone profile the data pages reach LCP at about 1.2 s (they wait for a chain read) and long-task time is 300-460 ms, dominated by framework and viem hydration; the JS total includes route prefetches. Next First Load JS: landing 328 kB, programme 272 kB, merchant 271 kB, create 252 kB, integrate 132 kB. Recommended for the next phase: split the viem helper off pages that do not read the chain, and measure on a real mid-range phone.
+
+## Accessibility findings
+
+* axe-core: no violations on the landing page, programme (evidence open), paid and ready-to-pay checkout, merchant console, create programme and the 404 page.
+* Keyboard: first Tab stop is the skip link; ArrowDown/ArrowUp move between ledger rows; Enter and Space open receipts (and only one row stays open); focus outline is 2 px solid.
+* Contrast: all text pairs at least 4.5:1 (see `DESIGN_SYSTEM.md`); hi-vis is never used for text.
+* Reduced motion: no animation is running after load; with motion allowed the ledger marks do animate.
+* Touch: every button, input, select and nav link is at least 40 px at 375 px; no horizontal overflow at 375, 768 or 1280.
+* Not tested: a real screen reader, real phone hardware (sticky hover, tap delay, safe areas, software keyboard), QIE Wallet's in-app browser.
+
+## How to reproduce
+
+```
+npm run verify
+./scripts/e2e-ui.sh                                  # browser suite (about 7 minutes)
+./scripts/dev-seeded.sh prod && SEED=/tmp/seed-ui.json node scripts/perf-ui.js
+SEED=/tmp/seed-ui.json OUT=docs/design/screens node scripts/shots.js   # screenshots
+# mainnet: build web/ with the NEXT_PUBLIC_* values from web/.env.example, serve it on :3001, then
+OUT=/tmp/mainnet-ui node scripts/verify-mainnet-ui.js
+```
