@@ -353,6 +353,9 @@ const qieServer = require("http").createServer((req, res) => {
     const t = await text(page);
     check("programme: an id beyond uint256 says it does not exist (it used to blame the connection)", /No programme has this ID/.test(t) && !/did not answer/.test(t));
     check("programme: a 78-digit id does not stretch the page sideways on a phone", (await overflow(page)) <= 0);
+    await page.goto(`${BASE}/program/${(2n ** 256n).toString()}/merchant`, { waitUntil: "networkidle" });
+    await page.getByText(/does not exist/).first().waitFor({ timeout: 10000 });
+    check("merchant console: an id that cannot exist says so and offers no pointless retry", /No programme has this ID/.test(await text(page)) && (await page.getByRole("button", { name: /Read the chain again/ }).count()) === 0);
     await ctx.close();
   }
 

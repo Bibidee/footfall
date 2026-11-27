@@ -13,7 +13,7 @@ A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dAp
 - Contract, tests, deployment script and TypeScript helper: implemented. **Self-reviewed with tools, not independently audited** (`docs/AUDIT.md`): Slither clean of high and medium findings, 30-seed differential fuzzing against a reference model, 29 of 29 injected bugs caught by each of two test suites, 100% coverage. An independent review is still required before any deposit above pilot size.
 - **Deployed and source-verified on QIE mainnet** (chain 1990): `0x5f76accd3f22a8d94e5b34f00858646717c6a471` (`deployments/qie-1990.json`).
 - Funded **rehearsal** programmes on mainnet, all with wallets the builder controls and a 2-minute interval, so rehearsals and not traction: #1 by script (`deployments/pilot-qie-1990.json`), #2 and #3 **entirely through the production web interface** in a real browser (`docs/MAINNET_E2E.md`: fund, invoice, pay, repeat, activate, claim, refund; every money movement checked against token balances).
-- Web app (`web/`): interface, bounded data loading, security headers with a Content-Security-Policy, and QIE ID names implemented; 103 browser checks pass against the production build. **Live on Vercel** at https://footfall-dusky.vercel.app (default `vercel.app` domain, no custom domain): the deployed bundle is the one the public source builds to (24 of 24 content-hashed files identical to a clean build of the commit), the host applies every security header on every route (26 checks), and the pages match an independent read of programme #1 on the chain (16 checks); `docs/DEPLOYMENT.md`. No transaction has been signed through the deployed origin yet.
+- Web app (`web/`): interface, bounded data loading, security headers with a Content-Security-Policy, and QIE ID names implemented; 104 browser checks pass against the production build. **Live on Vercel** at https://footfall-dusky.vercel.app (default `vercel.app` domain, no custom domain): the deployed bundle is the one the public source builds to (24 of 24 content-hashed files identical to a clean build of the commit), the host applies every security header on every route (26 checks), and the pages match an independent read of programme #1 on the chain (16 checks); `docs/DEPLOYMENT.md`. No transaction has been signed through the deployed origin yet.
 
 ## Layout
 | Path | Purpose |
@@ -32,10 +32,10 @@ A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dAp
 ## Commands
 ```
 npm ci
-npm run verify             # compile + solhint + typecheck (contracts and web) + 128 tests + production web build
+npm run verify             # compile + solhint + typecheck (contracts and web) + 129 tests + production web build
 npm run web:dev            # UI (set the NEXT_PUBLIC_* variables from web/.env.example)
-npm run e2e                # seeded local chain + dev server + 101 browser checks (Playwright, axe, keyboard, reduced motion, network, CSP, scale, QIE ID)
-./scripts/dev-seeded.sh prod && E2E_PROD=1 SEED=/tmp/seed-ui.json node scripts/e2e-ui.js    # the same, against the production build (103 checks)
+npm run e2e                # seeded local chain + dev server + 102 browser checks (Playwright, axe, keyboard, reduced motion, network, CSP, scale, QIE ID)
+./scripts/dev-seeded.sh prod && E2E_PROD=1 SEED=/tmp/seed-ui.json node scripts/e2e-ui.js    # the same, against the production build (104 checks)
 SEED=/tmp/seed-ui.json node scripts/perf-ui.js     # production performance numbers (after dev-seeded.sh prod)
 npm run coverage           # solidity-coverage on the unit suite (100% of Footfall.sol)
 npm run fuzz               # 30-seed differential fuzz (FUZZ_SEEDS=6 for a quick run)

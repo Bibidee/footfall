@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { parseId, U64_MAX, U256_MAX } from "../web/lib/ids";
+import { parseId, shortId, U64_MAX, U256_MAX } from "../web/lib/ids";
 
 // Programme and invoice ids come from the address bar. These tests guard the rule the pages rely on: an id is either a bigint
 // that fits the contract's type, or undefined, and undefined is reported as "not found", never sent to the RPC.
@@ -30,5 +30,11 @@ describe("web/lib/ids: ids typed in the address bar", () => {
     expect(parseId("9".repeat(79), U256_MAX)).to.equal(undefined);
     expect(parseId("9".repeat(78), U256_MAX)).to.equal(undefined); // 78 digits, but above 2^256 - 1
     expect(parseId("1".repeat(78), U256_MAX)).to.equal(BigInt("1".repeat(78))); // 78 digits that still fit
+  });
+
+  it("shortens only ids too long for a heading", () => {
+    expect(shortId("42")).to.equal("42");
+    expect(shortId("1".repeat(24))).to.equal("1".repeat(24));
+    expect(shortId("123456789012345678901234567890")).to.equal("123456789012…567890");
   });
 });
