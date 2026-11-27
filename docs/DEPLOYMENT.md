@@ -57,7 +57,7 @@ NEXT_PUBLIC_FEATURED_PROGRAM_ID=1
 
 ## 3. Deploying and updating
 
-* The project's production branch is the repository default, `main`, which this work has not been merged into. With the Git integration, a push to `main` is expected to start a production deployment and a push to any other branch a preview.
+* The project's production branch is the repository default, `main`, which this work has not been merged into. With the Git integration, a push to `main` is expected to start a production deployment and a push to any other branch a preview. Checked: pushing the documentation commit `995c29f` to the development branch started a preview deployment with no action from anyone (Git source, ready in 49 s, reachable only at the branch's own preview URL), and production stayed on `bdbfff8`. A push to `main` was not tried.
 * The current production deployment was created from the feature branch at the commit above with Vercel's deployment API: a Git source (`org`, `repo`, `ref`, `sha`) and `target: production`.
 * To publish a newer commit the same way, repeat that call with the new `ref` and `sha`; the production domain then moves to it. Merging to `main` and letting the integration build it is the ordinary route. Promoting a ready preview and rolling back to an earlier deployment are Vercel dashboard actions (Deployments); those two were not exercised here.
 * Re-run the checks in section 5 after every production deployment.
