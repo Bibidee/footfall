@@ -1,0 +1,32 @@
+{
+  "name": "footfall",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pay for activation, not for wallet counts. Sponsor-funded on-chain merchant activation grants on QIE.",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "typecheck": "tsc --noEmit",
+    "lint": "solhint 'contracts/**/*.sol'",
+    "check:qie": "hardhat run scripts/check-qie.ts --network qie",
+    "export-abi": "ts-node scripts/export-abi.ts",
+    "deploy:local": "hardhat run scripts/deploy.ts",
+    "deploy:qie": "hardhat run scripts/deploy.ts --network qie",
+    "integration:local": "ts-node scripts/integration-local.ts",
+    "verify": "npm run compile && npm run lint && npm run typecheck && npm test"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@types/node": "^22.20.7",
+    "dotenv": "^18.0.10",
+    "hardhat": "^2.30.0",
+    "solhint": "^6.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.6",
+    "viem": "^2.58.8"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  }
+}

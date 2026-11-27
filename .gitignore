@@ -1,0 +1,10 @@
+node_modules
+cache
+artifacts
+typechain-types
+dist
+coverage
+.env
+.env.*
+!.env.example
+deployments/*.local.json

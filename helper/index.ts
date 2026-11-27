@@ -1,0 +1,207 @@
+/**
+ * Footfall integration helper (viem). Small by design: no custom backend, no authority.
+ * Every write is simulated first so a call that would revert is caught before anything is sent.
+ */
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  erc20Abi,
+  parseEventLogs,
+  type Address,
+  type Hash,
+  type Hex,
+  type PublicClient,
+  type WalletClient,
+} from "viem";
+import { footfallAbi } from "./abi";
+
+export { footfallAbi } from "./abi";
+export { qieMainnet, QUSDC_ADDRESS } from "./chain";
+
+/** eth_getLogs on QIE's public RPC works at 10,000 blocks and fails at 50,000 (measured, see docs). */
+export const MAX_LOG_RANGE = 10_000n;
+
+export const TierState = { UNMET: 0, EARNED: 1, CLAIMED: 2, REFUNDED: 3 } as const;
+
+/** Plain-language messages for the contract's custom errors. */
+export const REVERT_MESSAGES: Record<string, string> = {
+  WalletNotEnrolled: "This wallet is not enrolled in the programme.",
+  ProgramNotActive: "The programme is not active (before its start or after its end).",
+  AmountBelowMinimum: "The amount is below the programme's minimum invoice amount.",
+  InvoiceNotFound: "No such invoice in this programme.",
+  InvoiceAlreadyPaid: "This invoice has already been paid.",
+  PayerNotEligible: "This wallet cannot pay: merchants, the funder and the beneficiary are excluded.",
+  UnexpectedAmountReceived: "The token did not deliver the exact amount; payment refused.",
+  UnexpectedDepositReceived: "The token did not deliver the exact deposit; programme not created.",
+  TierNotEarned: "This tier has not been earned.",
+  ProgramNotEnded: "The programme has not ended yet.",
+  TierNotUnmet: "This tier is not refundable (it was earned, claimed or already refunded).",
+  UnknownProgram: "Unknown programme.",
+  InvalidTier: "Tier must be 1 or 2.",
+  DuplicateRosterEntry: "The roster contains a duplicate wallet.",
+  RosterEntryInvalid: "The roster contains a zero address, the funder or the beneficiary.",
+  RosterSizeOutOfRange: "The roster must contain between 3 and 50 wallets.",
+  InvalidWindow: "The programme window is invalid (end must be after start and in the future).",
+  InvalidGap: "The repeat interval must be positive and shorter than the programme window.",
+  InvalidMinAmount: "The minimum amount must be positive.",
+  InvalidTiers: "Tier thresholds must be strictly increasing, within the roster size, with positive rewards.",
+  FunderIsBeneficiary: "The funder and beneficiary must be different addresses.",
+  ZeroAddress: "A required address is zero.",
+};
+
+/** Extracts a human-readable reason from a viem error thrown by simulateContract/writeContract. */
+export function explainError(err: unknown): string {
+  if (err instanceof BaseError) {
+    const reverted = err.walk((e) => e instanceof ContractFunctionRevertedError);
+    if (reverted instanceof ContractFunctionRevertedError) {
+      const name = reverted.data?.errorName;
+      if (name) return REVERT_MESSAGES[name] ?? name;
+      if (reverted.reason) return reverted.reason;
+    }
+    return err.shortMessage;
+  }
+  return err instanceof Error ? err.message : String(err);
+}
+
+export type Policy = { beneficiary: Address; start: bigint; end: bigint; minGap: bigint; minAmount: bigint };
+export type Tier = { threshold: number; amount: bigint };
+
+export class Footfall {
+  constructor(
+    readonly address: Address,
+    readonly publicClient: PublicClient,
+    readonly walletClient?: WalletClient,
+  ) {}
+
+  private wallet(): WalletClient & { account: NonNullable<WalletClient["account"]> } {
+    const w = this.walletClient;
+    if (!w?.account) throw new Error("a wallet client with an account is required for writes");
+    return w as WalletClient & { account: NonNullable<WalletClient["account"]> };
+  }
+
+  async token(): Promise<Address> {
+    return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "TOKEN" });
+  }
+
+  // ------------------------------------------------------------------ writes
+
+  /** Simulate -> send -> wait. Throws with the contract's custom error if the call would revert. */
+  private async write(functionName: string, args: readonly unknown[]): Promise<{ hash: Hash; receipt: Awaited<ReturnType<PublicClient["waitForTransactionReceipt"]>> }> {
+    const w = this.wallet();
+    const { request } = await this.publicClient.simulateContract({
+      address: this.address,
+      abi: footfallAbi,
+      functionName: functionName as never,
+      args: args as never,
+      account: w.account,
+    } as never);
+    const hash = await w.writeContract(request as never);
+    const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
+    if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
+    return { hash, receipt };
+  }
+
+  /** Approve the settlement token for this contract if the allowance is too low. Returns the tx hash if sent. */
+  async ensureAllowance(owner: Address, amount: bigint): Promise<Hash | undefined> {
+    const token = await this.token();
+    const allowance = await this.publicClient.readContract({
+      address: token, abi: erc20Abi, functionName: "allowance", args: [owner, this.address],
+    });
+    if (allowance >= amount) return undefined;
+    const w = this.wallet();
+    const { request } = await this.publicClient.simulateContract({
+      address: token, abi: erc20Abi, functionName: "approve", args: [this.address, amount], account: w.account,
+    });
+    const hash = await w.writeContract(request);
+    await this.publicClient.waitForTransactionReceipt({ hash });
+    return hash;
+  }
+
+  async createProgram(policy: Policy, roster: Address[], tiers: [Tier, Tier]) {
+    const w = this.wallet();
+    await this.ensureAllowance(w.account.address, tiers[0].amount + tiers[1].amount);
+    const { hash, receipt } = await this.write("createProgram", [policy, roster, tiers]);
+    const [ev] = parseEventLogs({ abi: footfallAbi, eventName: "ProgramCreated", logs: receipt.logs });
+    return { hash, programId: ev.args.programId, policyHash: ev.args.policyHash };
+  }
+
+  async createInvoice(programId: bigint, amount: bigint, refHash: Hex = `0x${"00".repeat(32)}`) {
+    const { hash, receipt } = await this.write("createInvoice", [programId, amount, refHash]);
+    const [ev] = parseEventLogs({ abi: footfallAbi, eventName: "InvoiceCreated", logs: receipt.logs });
+    return { hash, invoiceId: ev.args.invoiceId };
+  }
+
+  /** Approves QUSDC if needed, simulates, then pays. */
+  async payInvoice(programId: bigint, invoiceId: bigint) {
+    const w = this.wallet();
+    const inv = await this.getInvoice(programId, invoiceId);
+    await this.ensureAllowance(w.account.address, inv.amount);
+    return this.write("payInvoice", [programId, invoiceId]);
+  }
+
+  claim(programId: bigint, tier: 1 | 2) { return this.write("claim", [programId, tier]); }
+  refund(programId: bigint, tier: 1 | 2) { return this.write("refund", [programId, tier]); }
+
+  // ------------------------------------------------------------------- reads
+
+  private read<T>(functionName: string, args: readonly unknown[] = []): Promise<T> {
+    return this.publicClient.readContract({
+      address: this.address, abi: footfallAbi, functionName: functionName as never, args: args as never,
+    } as never) as Promise<T>;
+  }
+
+  getProgram(programId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getProgram", args: [programId] }); }
+  getRoster(programId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getRoster", args: [programId] }); }
+  getInvoice(programId: bigint, invoiceId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getInvoice", args: [programId, invoiceId] }); }
+  getMerchant(programId: bigint, wallet: Address) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getMerchant", args: [programId, wallet] }); }
+  escrow(programId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "escrow", args: [programId] }); }
+  tierState(programId: bigint, tier: 1 | 2) { return this.read<number>("tierState", [programId, tier]); }
+  isEnrolled(programId: bigint, wallet: Address) { return this.read<boolean>("isEnrolled", [programId, wallet]); }
+
+  /** Invoice status for a checkout page. */
+  async getInvoiceStatus(programId: bigint, invoiceId: bigint) {
+    const [inv, prog] = await Promise.all([this.getInvoice(programId, invoiceId), this.getProgram(programId)]);
+    const block = await this.publicClient.getBlock();
+    const now = block.timestamp;
+    const exists = inv.merchant !== "0x0000000000000000000000000000000000000000";
+    return {
+      exists,
+      paid: inv.paid,
+      merchant: inv.merchant,
+      amount: inv.amount,
+      payer: inv.payer,
+      paidAt: inv.paidAt,
+      expiresAt: prog.terms.end, // invoice expiry == programme end
+      payable: exists && !inv.paid && now >= prog.terms.start && now < prog.terms.end,
+    };
+  }
+
+  /** Merchant activation progress; repeatEligibleAt is when a later payment would count. */
+  async getActivationProgress(programId: bigint, merchant: Address) {
+    const [m, prog] = await Promise.all([this.getMerchant(programId, merchant), this.getProgram(programId)]);
+    return {
+      enrolled: m.enrolled,
+      firstPaidAt: m.firstPaidAt || undefined,
+      repeatEligibleAt: m.firstPaidAt ? BigInt(m.firstPaidAt) + BigInt(prog.terms.minGap) : undefined,
+      activated: m.activated,
+      firstInvoiceId: m.firstInvoiceId,
+      activationInvoiceId: m.activationInvoiceId,
+    };
+  }
+
+  /**
+   * Reads all Footfall events for a programme in bounded block ranges (<= MAX_LOG_RANGE per request),
+   * from `fromBlock` (store the deployment block) to `toBlock`.
+   */
+  async getProgramLogs(programId: bigint, fromBlock: bigint, toBlock?: bigint, range: bigint = MAX_LOG_RANGE) {
+    // cacheTime: 0 -- viem caches getBlockNumber for one polling interval; a stale head would miss new events.
+    const end = toBlock ?? (await this.publicClient.getBlockNumber({ cacheTime: 0 }));
+    const out = [];
+    for (let start = fromBlock; start <= end; start += range) {
+      const stop = start + range - 1n < end ? start + range - 1n : end;
+      const logs = await this.publicClient.getLogs({ address: this.address, fromBlock: start, toBlock: stop });
+      out.push(...parseEventLogs({ abi: footfallAbi, logs }).filter((l) => (l.args as { programId?: bigint }).programId === programId));
+    }
+    return out;
+  }
+}
