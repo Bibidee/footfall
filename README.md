@@ -22,7 +22,7 @@ A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dAp
 | `test/Fuzz.test.ts` | Differential and invariant fuzzing against a reference model written from the specification (30 seeds) |
 | `test/History.test.ts`, `test/QieId.test.ts` | The web data layer (bounded reads, explorer-first history, fallbacks) and QIE ID names |
 | `helper/` | viem integration helper: typed ABI, simulate-before-send, explicit gas, readable revert reasons, bounded log paging |
-| `web/` | Next.js 15 + TypeScript + Tailwind 4 client: landing, create programme, programme dashboard, merchant console, checkout, integrate |
+| `web/` | Next.js 15 + TypeScript + Tailwind 4 client: landing, create programme, programme dashboard, merchant console, checkout, integrate. An npm workspace with its own `package.json`, so it deploys from this directory (it imports the shared helper from `../helper`) |
 | `scripts/` | Deploy and mainnet runner, local seeding, browser tests (`e2e-ui`), mutation check, mainnet UI end-to-end, screenshots, performance |
 | `docs/` | `AUDIT.md`, `SECURITY.md`, `PERFORMANCE.md`, `MAINNET_E2E.md`, policy encoding, known limits, progress; `docs/audit/` raw evidence (Slither, mutation, coverage, gas); `docs/design/` design system, resources, motion, critique, test report, screenshots |
 | `PRODUCT.md`, `DESIGN.md`, `.interface-design/` | Product and design context for design tooling |
