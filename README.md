@@ -7,8 +7,8 @@ cohort of merchant wallets and a payment policy before any activity. The builder
 enough of those merchants complete real, repeat checkout payments that the contract itself records.
 No oracle, attester, worker, owner or upgrade path sits between the evidence and the payout.
 
-Status: contract, tests, deployment script and TypeScript helper implemented. Not audited.
-No mainnet deployment has been performed yet. See `docs/PROGRESS.md` and `docs/KNOWN_LIMITS.md`.
+Status: contract, tests, deployment script, TypeScript helper and web UI implemented. Not audited.
+No mainnet deployment has been performed yet, and the web app is not deployed. See `docs/PROGRESS.md` and `docs/KNOWN_LIMITS.md`.
 
 ## Layout
 | Path | Purpose |
@@ -16,6 +16,7 @@ No mainnet deployment has been performed yet. See `docs/PROGRESS.md` and `docs/K
 | `contracts/Footfall.sol` | The contract (Solidity 0.8.28, OpenZeppelin 5.x `SafeERC20`, `ReentrancyGuard`) |
 | `contracts/mocks/` | Test-only tokens: standard 6-decimal, fee-on-transfer, hostile re-entrant |
 | `test/Footfall.test.ts` | Adversarial test suite and invariants |
+| `web/` | Next.js + TypeScript + Tailwind client: create programme, dashboard, merchant view, checkout, integrate (reads chain state only) |
 | `helper/` | viem integration helper (`Footfall` class, typed ABI, readable revert reasons) |
 | `scripts/` | `deploy.ts`, `check-qie.ts` (read-only mainnet checks), `export-abi.ts`, `integration-local.ts` |
 | `docs/` | Policy encoding, known limits, progress checklist |
@@ -26,6 +27,8 @@ npm install
 npm run verify            # compile + lint + typecheck + tests
 npm run check:qie         # read-only QIE mainnet checks (chain id, QUSDC, eth_getLogs ranges)
 npx hardhat node          # then, in another shell: npm run integration:local
+npm run web:dev           # UI; configure web/.env.example values as NEXT_PUBLIC_* env vars
+./scripts/e2e-ui.sh       # local browser end-to-end test (hardhat node + Playwright)
 npm run deploy:qie        # needs DEPLOYER_PRIVATE_KEY in .env (never commit it)
 ```
 Copy `.env.example` to `.env`. Hardhat downloads the Solidity compiler from

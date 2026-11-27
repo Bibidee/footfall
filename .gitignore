@@ -8,3 +8,6 @@ coverage
 .env.*
 !.env.example
 deployments/*.local.json
+web/.next
+web/next-env.d.ts
+*.tsbuildinfo

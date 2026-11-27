@@ -63,6 +63,9 @@ export function explainError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/** Called with the transaction hash as soon as it is broadcast (before confirmation). */
+export type WriteOpts = { onHash?: (hash: Hash) => void };
+
 export type Policy = { beneficiary: Address; start: bigint; end: bigint; minGap: bigint; minAmount: bigint };
 export type Tier = { threshold: number; amount: bigint };
 
@@ -86,7 +89,7 @@ export class Footfall {
   // ------------------------------------------------------------------ writes
 
   /** Simulate -> send -> wait. Throws with the contract's custom error if the call would revert. */
-  private async write(functionName: string, args: readonly unknown[]): Promise<{ hash: Hash; receipt: Awaited<ReturnType<PublicClient["waitForTransactionReceipt"]>> }> {
+  private async write(functionName: string, args: readonly unknown[], opts?: WriteOpts): Promise<{ hash: Hash; receipt: Awaited<ReturnType<PublicClient["waitForTransactionReceipt"]>> }> {
     const w = this.wallet();
     const { request } = await this.publicClient.simulateContract({
       address: this.address,
@@ -96,13 +99,14 @@ export class Footfall {
       account: w.account,
     } as never);
     const hash = await w.writeContract(request as never);
+    opts?.onHash?.(hash);
     const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
     if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
     return { hash, receipt };
   }
 
   /** Approve the settlement token for this contract if the allowance is too low. Returns the tx hash if sent. */
-  async ensureAllowance(owner: Address, amount: bigint): Promise<Hash | undefined> {
+  async ensureAllowance(owner: Address, amount: bigint, opts?: WriteOpts): Promise<Hash | undefined> {
     const token = await this.token();
     const allowance = await this.publicClient.readContract({
       address: token, abi: erc20Abi, functionName: "allowance", args: [owner, this.address],
@@ -113,34 +117,35 @@ export class Footfall {
       address: token, abi: erc20Abi, functionName: "approve", args: [this.address, amount], account: w.account,
     });
     const hash = await w.writeContract(request);
+    opts?.onHash?.(hash);
     await this.publicClient.waitForTransactionReceipt({ hash });
     return hash;
   }
 
-  async createProgram(policy: Policy, roster: Address[], tiers: [Tier, Tier]) {
+  async createProgram(policy: Policy, roster: Address[], tiers: [Tier, Tier], opts?: WriteOpts) {
     const w = this.wallet();
-    await this.ensureAllowance(w.account.address, tiers[0].amount + tiers[1].amount);
-    const { hash, receipt } = await this.write("createProgram", [policy, roster, tiers]);
+    await this.ensureAllowance(w.account.address, tiers[0].amount + tiers[1].amount, opts);
+    const { hash, receipt } = await this.write("createProgram", [policy, roster, tiers], opts);
     const [ev] = parseEventLogs({ abi: footfallAbi, eventName: "ProgramCreated", logs: receipt.logs });
     return { hash, programId: ev.args.programId, policyHash: ev.args.policyHash };
   }
 
-  async createInvoice(programId: bigint, amount: bigint, refHash: Hex = `0x${"00".repeat(32)}`) {
-    const { hash, receipt } = await this.write("createInvoice", [programId, amount, refHash]);
+  async createInvoice(programId: bigint, amount: bigint, refHash: Hex = `0x${"00".repeat(32)}`, opts?: WriteOpts) {
+    const { hash, receipt } = await this.write("createInvoice", [programId, amount, refHash], opts);
     const [ev] = parseEventLogs({ abi: footfallAbi, eventName: "InvoiceCreated", logs: receipt.logs });
     return { hash, invoiceId: ev.args.invoiceId };
   }
 
   /** Approves QUSDC if needed, simulates, then pays. */
-  async payInvoice(programId: bigint, invoiceId: bigint) {
+  async payInvoice(programId: bigint, invoiceId: bigint, opts?: WriteOpts) {
     const w = this.wallet();
     const inv = await this.getInvoice(programId, invoiceId);
-    await this.ensureAllowance(w.account.address, inv.amount);
-    return this.write("payInvoice", [programId, invoiceId]);
+    await this.ensureAllowance(w.account.address, inv.amount, opts);
+    return this.write("payInvoice", [programId, invoiceId], opts);
   }
 
-  claim(programId: bigint, tier: 1 | 2) { return this.write("claim", [programId, tier]); }
-  refund(programId: bigint, tier: 1 | 2) { return this.write("refund", [programId, tier]); }
+  claim(programId: bigint, tier: 1 | 2, opts?: WriteOpts) { return this.write("claim", [programId, tier], opts); }
+  refund(programId: bigint, tier: 1 | 2, opts?: WriteOpts) { return this.write("refund", [programId, tier], opts); }
 
   // ------------------------------------------------------------------- reads
 

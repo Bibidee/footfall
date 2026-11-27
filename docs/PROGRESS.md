@@ -15,7 +15,10 @@ Phase 1 (initialisation and core implementation). Source of truth: the approved 
 - [ ] T3 source verification on the QIE explorer (needs a deployment)
 - [ ] T5 QIE Wallet signing (browser; Phase 2 UI)
 - [ ] E3 Mainnet deployment and funded programme (needs key, QIE gas, QUSDC; gate G1 first)
-- [ ] E4-E6 UI (Phase 2); E8 pilot and submission
+- [x] Phase 2 UI (Next.js + Tailwind in `web/`): E4 create programme, E5 merchant view + checkout (`/pay/[programId]/[invoiceId]`, QR/link), E6 dashboard + evidence view, integrate page
+- [x] Browser end-to-end test against a local chain (`scripts/e2e-ui.sh`, 21 checks)
+- [ ] Optional/cut-line items not built: QIE ID labels (`qie_reverse_lookup`), Safe path, CSV export
+- [ ] E8 pilot, rehearsal, video, submission; production deployment (not started)
 
 ## Decisions and deviations
 See the Phase 1 completion report and `docs/KNOWN_LIMITS.md`.

@@ -13,20 +13,34 @@
     "deploy:local": "hardhat run scripts/deploy.ts",
     "deploy:qie": "hardhat run scripts/deploy.ts --network qie",
     "integration:local": "ts-node scripts/integration-local.ts",
-    "verify": "npm run compile && npm run lint && npm run typecheck && npm test"
+    "verify": "npm run compile && npm run lint && npm run typecheck && npm test && npm run web:build",
+    "web:dev": "next dev web",
+    "web:build": "next build web",
+    "web:start": "next start web",
+    "web:typecheck": "tsc --noEmit -p web/tsconfig.json"
   },
   "license": "MIT",
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
     "@types/node": "^22.20.7",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.0",
     "dotenv": "^18.0.10",
     "hardhat": "^2.30.0",
+    "postcss": "^8.5.33",
     "solhint": "^6.2.5",
+    "tailwindcss": "^3.4.19",
     "ts-node": "^10.9.2",
     "typescript": "~5.6",
     "viem": "^2.58.8"
   },
   "dependencies": {
-    "@openzeppelin/contracts": "^5.6.1"
+    "@openzeppelin/contracts": "^5.6.1",
+    "next": "^15.5.29",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
