@@ -30,7 +30,7 @@ export type ReceiptLike = { logs: readonly { address: string; topics: readonly s
  * move the money twice, so only an explicit "check again" or an explicit "I checked, send a new one" moves on.
  */
 export function useTx() {
-  const { publicClient } = useWallet();
+  const { publicClient, assertCurrent } = useWallet();
   const [state, setState] = useState<TxState>({ phase: "idle" });
   const running = useRef(false);
   const run = useCallback(async <T,>(label: string, fn: (onHash: (h: Hash) => void) => Promise<T>): Promise<T | undefined> => {
@@ -39,6 +39,8 @@ export function useTx() {
     setState({ phase: "wallet", label });
     let last: Hash | undefined;
     try {
+      // Right before anything is asked of the wallet: is it still on the account and network this page is showing?
+      await assertCurrent();
       const r = await fn((h) => { last = h; setState({ phase: "pending", hash: h, label }); });
       setState({ phase: "confirmed", hash: last, label });
       return r;
@@ -50,7 +52,7 @@ export function useTx() {
     } finally {
       running.current = false;
     }
-  }, []);
+  }, [assertCurrent]);
 
   /** Asks the chain once what became of a hash. Never throws. */
   const lookup = useCallback(async (hash: Hash): Promise<TxLookup> => {

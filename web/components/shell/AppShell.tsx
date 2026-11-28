@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, unstable_ViewTransition as ViewTransition, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/Mark";
-import { SkipLink, WalletErrorBanner } from "@/components/shell/common";
+import { NetworkBanner, SkipLink, WalletErrorBanner } from "@/components/shell/common";
 import { APP_NAV } from "@/components/shell/nav";
 import { WalletCard, WalletPill } from "@/components/shell/WalletStatus";
 import { EXPLORER, FOOTFALL_ADDRESS, chain } from "@/lib/config";
@@ -62,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
+        <NetworkBanner />
         <header className="border-b border-rule px-[max(1rem,env(safe-area-inset-left))] sm:px-6 lg:px-10">
           <div className="flex items-center justify-between gap-4 py-3">
             <Link href="/" aria-label="Footfall home" className="-ml-1 p-1 lg:invisible"><Wordmark /></Link>

@@ -111,6 +111,8 @@ async function walkToFund(page, { builder, roster, preset = "rehearsal", connect
 async function connect(page) { await page.getByRole("button", { name: /^Connect wallet$/ }).first().click(); }
 async function overflow(page) { return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); }
 async function axe(page, label) {
+  // Measure the page at rest: a figure that is still rolling in (a finite animation) is mid-fade and would be measured at partial opacity.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 4000 }).catch(() => undefined);
   await page.evaluate(AXE);
   const r = await page.evaluate(() => axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] } }));
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -1037,6 +1039,152 @@ const qieServer = require("http").createServer((req, res) => {
       check(`wizard: controls are at least ${floor} px at ${width} px`, small.length === 0, small.join("; "));
       await c2.close();
     }
+  });
+
+  // ============================================================ Q. QIE integrations: wallet options, stale-state protection, network, consent, optional services
+  await safe("Q1: wallet detection, explicit options, disconnect and account switching", async () => {
+    // both QIE Wallet (window.qie) and another injected wallet: each has its own explicit option, QIE Wallet first
+    let { ctx, page } = await open(browser, { account: A.funder, mode: "both" });
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    const card = page.getByRole("region", { name: "Wallet connection" });
+    await card.getByRole("button", { name: "Connect QIE Wallet" }).waitFor({ timeout: 15000 });
+    check("wallet: with QIE Wallet and another wallet both present, each has its own connect option", (await card.getByRole("button", { name: "Connect browser wallet" }).count()) === 1);
+    check("wallet: the QIE Wallet option comes first", (await card.getByRole("button").first().innerText()) === "Connect QIE Wallet");
+    await card.getByRole("button", { name: "Connect QIE Wallet" }).click();
+    await card.getByText("QIE Wallet", { exact: true }).waitFor({ timeout: 10000 });
+    check("wallet: once connected the card names the wallet and shows the account and network", /QIE Wallet/.test(await card.innerText()) && /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/.test(await card.innerText()) && /Connected/i.test(await card.innerText()));
+    check("wallet: the page does not use isMetaMask to decide which wallet it is (the shim reports true for every wallet)", !/MetaMask/i.test(await card.innerText()));
+    await card.getByRole("button", { name: "Disconnect" }).click();
+    await card.getByRole("button", { name: "Connect QIE Wallet" }).waitFor({ timeout: 10000 });
+    check("wallet: Disconnect asks the wallet to forget the site (wallet_revokePermissions) and the page drops the account", (await page.evaluate(() => window.__calls)).includes("wallet_revokePermissions") && /Not connected/i.test(await card.innerText()));
+    await page.waitForTimeout(1500);
+    check("wallet: after a deliberate disconnect the page does not reconnect on its own", /Not connected/i.test(await card.innerText()));
+    await ctx.close();
+
+    // a single wallet announced through EIP-6963 with QIE Wallet's identifier: recognised as QIE Wallet
+    ({ ctx, page } = await open(browser, { account: A.funder, mode: "6963" }));
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    const card2 = page.getByRole("region", { name: "Wallet connection" });
+    await card2.getByRole("button", { name: /^Connect wallet$/ }).first().click();
+    await card2.getByText("QIE Wallet", { exact: true }).waitFor({ timeout: 10000 });
+    check("wallet: a wallet announced through EIP-6963 as me.qiewallet is recognised as QIE Wallet", true);
+    await ctx.close();
+
+    // window.qie alone
+    ({ ctx, page } = await open(browser, { account: A.funder, mode: "qie" }));
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    const card3 = page.getByRole("region", { name: "Wallet connection" });
+    await card3.getByRole("button", { name: /^Connect wallet$/ }).first().click();
+    await card3.getByText("QIE Wallet", { exact: true }).waitFor({ timeout: 10000 });
+    check("wallet: window.qie alone is QIE Wallet", true);
+    await ctx.close();
+
+    // account switching through the wallet's own chooser
+    ({ ctx, page } = await open(browser, { account: A.funder, mode: "ethereum", otherAccount: A.outsider })); // a wallet the name stand-in does not know, so the header shows its short address
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    const card4 = page.getByRole("region", { name: "Wallet connection" });
+    await card4.getByRole("button", { name: /^Connect wallet$/ }).first().click();
+    await card4.getByRole("button", { name: "Switch account" }).waitFor({ timeout: 10000 });
+    await card4.getByRole("button", { name: "Switch account" }).click();
+    await page.waitForFunction((short) => document.querySelector("header")?.innerText.includes(short), `${A.outsider.slice(0, 6)}…${A.outsider.slice(-4)}`, { timeout: 10000 });
+    check("wallet: Switch account opens the wallet's chooser (wallet_requestPermissions) and the page follows the new account", (await page.evaluate(() => window.__calls)).includes("wallet_requestPermissions"));
+    await ctx.close();
+
+    // a refused connection
+    ({ ctx, page } = await open(browser, { account: A.funder, rejectConnect: true }));
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    const alert = page.getByRole("alert").filter({ hasText: /declined the connection/ });
+    for (let tries = 0; tries < 8 && (await alert.count()) === 0; tries++) { await page.getByRole("region", { name: "Wallet connection" }).getByRole("button", { name: /^Connect wallet$/ }).click(); await page.waitForTimeout(800); }
+    check("wallet: a refused connection says nothing was shared and offers another try", /nothing was shared/.test(await alert.first().innerText()));
+    await ctx.close();
+  });
+  await safe("Q2: stale account and stale network are caught before anything is sent", async () => {
+    const { ctx, page } = await open(browser, { account: A.funder });
+    await walkToFund(page, { builder: A.builder, roster: [extra[0], extra[1], extra[2]], connectWallet: true });
+    // the wallet switches account and the page has not been told (no accountsChanged)
+    await page.evaluate((a) => { window.__acct = a; }, A.outsider);
+    await page.getByTestId("approve").click();
+    await page.getByText(/is now on 0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}, not 0x/).waitFor({ timeout: 15000 });
+    check("stale account: pressing Approve after the wallet changed account is refused in words and nothing is sent", (await allowanceOf(A.funder)) === 0n && (await allowanceOf(A.outsider)) === 0n);
+    await page.waitForFunction((short) => document.querySelector("header")?.innerText.includes(short), `${A.outsider.slice(0, 6)}…${A.outsider.slice(-4)}`, { timeout: 10000 });
+    check("stale account: the page then follows the wallet to its new account", true);
+    // the wallet changes network without telling the page
+    await page.evaluate(() => { window.__chain = "0x1"; });
+    await page.getByTestId("approve").click();
+    await page.getByText(/is on chain 1, not Local test chain/).waitFor({ timeout: 15000 });
+    check("stale network: pressing Approve after the wallet changed network is refused in words and nothing is sent", (await allowanceOf(A.outsider)) === 0n);
+    await ctx.close();
+  });
+  await safe("Q3: test environments are labelled, and the live configuration is checked", async () => {
+    const { ctx, page } = await open(browser);
+    for (const path of ["/", "/app", `/program/${seed.pilotId}`, `/pay/${seed.pilotId}/${seed.unpaidInvoice}`]) {
+      await page.goto(BASE + path, { waitUntil: "networkidle" });
+      await page.locator("[data-network-banner]").first().waitFor({ timeout: 15000 });
+      check(`network: ${path === "/" ? "the landing page" : path.split("/")[1] === "program" ? "the dashboard" : path.split("/")[1] === "pay" ? "checkout" : path} says this is a test network, not QIE Mainnet`, /not QIE Mainnet/i.test(await page.locator("[data-network-banner]").first().innerText()));
+    }
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    await page.locator("[data-netcheck]").waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelectorAll("[data-netcheck] [data-ok]").length === 5 && ![...document.querySelectorAll("[data-netcheck] [data-ok]")].some((e) => e.getAttribute("data-ok") === "unknown"), null, { timeout: 20000 });
+    const oks = await page.locator("[data-netcheck] [data-check]").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-check")}:${e.getAttribute("data-ok")}`));
+    check("security: the live configuration check passes its five checks (RPC chain, contract code, token, decimals, environment)", oks.join(",") === "rpc-chain:yes,contract-code:yes,token:yes,decimals:yes,environment:yes", oks.join(","));
+    check("security: the check says when it ran and how long it took", /Checked .* in \d+ ms/.test(await page.locator("[data-netcheck]").innerText()));
+    await axe(page, "security (configuration check)");
+    await ctx.close();
+  });
+  await safe("Q4: merchant consent evidence, signed by a wallet and checked against the exact terms", async () => {
+    const funder = await open(browser, { account: A.funder });
+    await walkToFund(funder.page, { builder: A.builder, roster: [extra[0], extra[1], extra[2]], connectWallet: true, stopAtReview: true });
+    await funder.page.locator("[data-consent-links] [data-consent-link]").first().waitFor({ timeout: 15000 });
+    const links = await funder.page.locator("[data-consent-links] [data-consent-link]").evaluateAll((els) => els.map((e) => e.getAttribute("data-consent-link")));
+    check("consent: one link per merchant, carried in the fragment so it is never sent to a server", links.length === 3 && links.every((l) => /\/consent#[A-Za-z0-9_-]+$/.test(l)));
+    check("consent: the panel says it is optional and off-chain evidence that the contract does not check", /off-chain evidence/.test(await funder.page.locator("[data-consent-panel]").innerText()) && /does not verify it/.test(await funder.page.locator("[data-consent-panel]").innerText()));
+    // the merchant opens its link with the wrong wallet first, then the right one
+    const wrong = await open(browser, { account: extra[1] });
+    await wrong.page.goto(links[0], { waitUntil: "networkidle" });
+    await wrong.page.getByTestId("consent-connect").click();
+    await wrong.page.getByText(/This request is for .*, but you are connected with/).waitFor({ timeout: 10000 });
+    check("consent: a different wallet is told the request is not for it and cannot sign", (await wrong.page.getByTestId("consent-sign").count()) === 0);
+    await wrong.ctx.close();
+    const merchant = await open(browser, { account: extra[0] });
+    await merchant.page.goto(links[0], { waitUntil: "networkidle" });
+    const terms = await merchant.page.locator("[data-consent-terms]").innerText();
+    check("consent: the merchant sees every term the signature binds (contract, funder, builder, window, rule, rewards, roster size, identifier, expiry)", /Footfall contract/.test(terms) && /Funder/.test(terms) && /Builder/.test(terms) && /Window/.test(terms) && /activates when/.test(terms) && /Rewards/.test(terms) && /3 wallets/.test(terms) && /Proposal identifier/.test(terms) && /Valid until/.test(terms));
+    check("consent: it says signing moves no money, is off-chain, and proves nothing about who the signer is", /moves no money/.test(await text(merchant.page)) && /off-chain/.test(await text(merchant.page)) && /does not prove you are a particular business/.test(await text(merchant.page)));
+    await merchant.page.getByTestId("consent-connect").click();
+    await merchant.page.getByTestId("consent-sign").click();
+    await merchant.page.locator("[data-consent-text]").waitFor({ timeout: 20000 });
+    const response = (await merchant.page.locator("[data-consent-text]").innerText()).trim();
+    check("consent: signing yields a response and says nothing was sent anywhere", /^\{"merchant":"0x[0-9a-fA-F]{40}","nonce":"0x[0-9a-f]{64}","expiry":\d+,"signature":"0x[0-9a-f]{130}"\}$/.test(response) && /Nothing has been sent anywhere/.test(await text(merchant.page)));
+    await merchant.ctx.close();
+    // the funder checks it, a tampered copy and a response for a wallet no request was made for
+    const tampered = response.replace(/"expiry":(\d+)/, (_, n) => `"expiry":${Number(n) + 1}`);
+    await funder.page.getByTestId("consent-paste").fill([response, tampered, "not json"].join("\n"));
+    await funder.page.getByTestId("consent-check").click();
+    await funder.page.locator("[data-consent-results]").waitFor({ timeout: 15000 });
+    const rows = await funder.page.locator("[data-consent-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-consent-row")));
+    check("consent: the genuine response is valid, the tampered one is not matched, and a line that is not a response is named", JSON.stringify(rows) === JSON.stringify(["valid", "unmatched", "bad-signature"]), rows.join(","));
+    check("consent: the count says how many merchants signed these exact terms", /1 of 3 merchants have signed these exact terms/.test(await funder.page.locator("[data-consent-results]").innerText()));
+    await axe(funder.page, "wizard review with consent panel");
+    await funder.ctx.close();
+  });
+  await safe("Q5: optional services down: the core mechanism keeps working", async () => {
+    const errorsBefore = consoleErrors.length;
+    const { ctx, page } = await open(browser);
+    await page.route(`http://127.0.0.1:${QIE_ID_PORT}/**`, (r) => r.abort("failed")); // the name service is unreachable
+    await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+    await page.getByTestId("builder").fill(A.builder);
+    await nextStage(page);
+    await addBulk(page, [extra[0], extra[1], "demo-shop.qie", extra[2]]);
+    await page.waitForFunction(() => !/looking up/i.test(document.querySelector("[data-roster-count]")?.textContent ?? ""), null, { timeout: 20000 });
+    const kinds = await page.locator("[data-roster] li").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
+    check("optional services: with the name service down, plain addresses are unaffected and the name line says it could not be looked up", JSON.stringify(kinds) === JSON.stringify(["ok", "ok", "unavailable", "ok"]) && /could not be looked up right now/.test(await text(page)), kinds.join(","));
+    check("optional services: the message does not call the name unregistered, and offers the address instead", !/no wallet address on record/.test(await text(page)) && /enter the wallet address/i.test(await text(page)));
+    await page.getByRole("button", { name: "Remove line 3" }).click();
+    await nextStage(page);
+    check("optional services: removing the name line lets the programme go on", /Activation conditions/.test(await stageTitle(page)));
+    await ctx.close();
+    // The requests were refused on purpose, so the browser's own "Failed to load resource" lines for them are the point of this block, not a finding.
+    for (let i = consoleErrors.length - 1; i >= errorsBefore; i--) if (/net::ERR_FAILED/.test(consoleErrors[i])) consoleErrors.splice(i, 1);
   });
 
   // ============================================================ C. keyboard, focus, motion, layout

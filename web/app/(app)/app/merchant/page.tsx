@@ -51,7 +51,7 @@ export default function MerchantWorkspace() {
       {d.status === "error" && <ErrorPanel title="Could not read the contract" onRetry={d.refresh}>{d.message}</ErrorPanel>}
       {d.status === "loading" && <div aria-busy="true" className="grid gap-3"><Skeleton className="h-32" /><Skeleton className="h-32" /></div>}
       {d.status === "ready" && !w.account && (
-        <EmptyState title="Connect the wallet a funder enrolled" action={<Button onClick={w.connect}>Connect wallet</Button>}>
+        <EmptyState title="Connect the wallet a funder enrolled" action={<Button onClick={() => void w.connect()}>Connect wallet</Button>}>
           A merchant is a wallet on a programme&apos;s roster. Connect it to see your programmes and create invoices. Merchants are enrolled by the funder when the programme is created; if you expect to be in one, ask the funder for the programme link.
         </EmptyState>
       )}

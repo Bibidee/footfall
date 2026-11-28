@@ -12,7 +12,7 @@ export function WalletPill({ className }: { className?: string }) {
   const w = useWallet();
   const qieId = useQieId(w.account);
   if (!w.account) {
-    return <Button variant="quiet" size="sm" className={className} onClick={w.connect}><Wallet aria-hidden /> Connect wallet</Button>;
+    return <Button variant="quiet" size="sm" className={className} onClick={() => void w.connect()}><Wallet aria-hidden /> Connect wallet</Button>;
   }
   if (w.wrongChain) {
     return <Button variant="alarm" size="sm" className={className} onClick={w.switchChain}>Switch to {chain.name}</Button>;
@@ -47,8 +47,19 @@ export function WalletCard({ className }: { className?: string }) {
           <div key={k} className="contents"><dt className="text-mid">{k}</dt><dd translate="no" className="min-w-0 break-words text-right">{v}</dd></div>
         ))}
       </dl>
-      {!w.account && <Button size="sm" onClick={w.connect}>Connect wallet</Button>}
+      {!w.account && (
+        w.wallets.length >= 2
+          ? <div className="flex flex-col gap-2">{w.wallets.map((d) => <Button key={d.id} size="sm" variant={d.kind === "qie" ? "default" : "outline"} onClick={() => void w.connect(d.kind)}>Connect {d.kind === "qie" ? "QIE Wallet" : "browser wallet"}</Button>)}</div>
+          : <Button size="sm" onClick={() => void w.connect()}>Connect wallet</Button>
+      )}
+      {!w.account && w.wallets.length === 0 && <p className="text-xs text-mid" data-no-wallet>No wallet detected. QIE Wallet is the wallet this product is built for; <a className="link" href="https://docs.qie.digital/getting-started-with-qie-blockchain/2.-set-up-a-wallet" target="_blank" rel="noreferrer">QIE&apos;s guide to setting one up</a>. Everything can be read without one.</p>}
       {w.account && w.wrongChain && <Button size="sm" variant="alarm" onClick={w.switchChain}>Switch to {chain.name}</Button>}
+      {w.account && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="quiet" onClick={() => void w.switchAccount()}>Switch account</Button>
+          <Button size="sm" variant="quiet" onClick={() => void w.disconnect()}>Disconnect</Button>
+        </div>
+      )}
     </section>
   );
 }

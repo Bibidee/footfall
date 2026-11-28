@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SolvencyCard } from "@/components/programme/SolvencyCard";
+import { NetCheckCard } from "@/components/shell/NetCheckCard";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { EXPLORER, FOOTFALL_ADDRESS, REPO_URL, chain } from "@/lib/config";
 
@@ -46,6 +47,12 @@ export default function Security() {
           <p className="max-w-[70ch]">
             Footfall has been tested hard by its authors (a differential fuzz test against a reference model, mutation testing, full coverage, static analysis; see the evidence in the repository) but it has <b>not</b> been audited by an independent party, and its settlement token has an issuer who can burn escrowed tokens. Use pilot-sized amounts you can afford to lose.
           </p>
+        </section>
+
+        <section aria-labelledby="config" className="flex flex-col gap-4">
+          <h2 id="config" className="heading text-3xl">This build, checked live</h2>
+          <p className="max-w-[70ch] text-sm text-mid">Whether the RPC, the contract and the settlement token this page uses are the ones it says they are, read from the chain just now. A mismatch is shown as a failure on every page.</p>
+          <NetCheckCard />
         </section>
 
         <section aria-labelledby="live" className="flex flex-col gap-4">

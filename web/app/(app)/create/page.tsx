@@ -201,7 +201,7 @@ export default function Create() {
           {stage === 1 && <StageCohort entries={draft.entries} ev={ev.cohort} resolutions={resolutions} showErrors={showErrors} onChange={(entries) => patch({ entries })} />}
           {stage === 2 && <StageConditions draft={draft} c={ev.conditions} showErrors={showErrors} chainNow={now || Date.now()} onChange={patch} />}
           {stage === 3 && <StageMilestones draft={draft} m={ev.milestones} rosterSize={ev.cohort.ok} showErrors={showErrors} onChange={patch} />}
-          {stage === 4 && <StageReview draft={{ ...draft, ack }} ev={ev} readiness={readiness} balance={token.balance} allowance={allowance} onAck={(id, on) => setAckState({ key: termsKey, ack: { ...ack, [id]: on } })} />}
+          {stage === 4 && <StageReview draft={{ ...draft, ack }} ev={ev} readiness={readiness} balance={token.balance} allowance={allowance} termsKey={termsKey} onAck={(id, on) => setAckState({ key: termsKey, ack: { ...ack, [id]: on } })} />}
           {stage === 5 && (
             <StageFund ev={ev} approve={approveTx} create={createTx} revoke={revokeTx} approved={approved} approvedHere={approvedHere} balance={token.balance} lacksFunds={lacksFunds} canFund={canFund}
               onApprove={approve} onCreate={createProgramme} onRevoke={revoke} onRecheckCreate={recheckCreate} created={created} onRestart={restart} />

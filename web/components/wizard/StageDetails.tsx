@@ -75,7 +75,7 @@ export function StageDetails({ draft, builder, resolution, showErrors, onChange,
             ) : (
               <>
                 <p className="text-sm text-mid">The funder is the wallet that pays for the programme and receives any refund. You can design the programme now and connect when it is time to fund.</p>
-                <Button size="sm" variant="outline" onClick={w.connect}><Wallet aria-hidden /> Connect wallet</Button>
+                <Button size="sm" variant="outline" onClick={() => void w.connect()}><Wallet aria-hidden /> Connect wallet</Button>
               </>
             )}
           </div>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, unstable_ViewTransition as ViewTransition, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/Mark";
-import { SkipLink, WalletErrorBanner } from "@/components/shell/common";
+import { NetworkBanner, SkipLink, WalletErrorBanner } from "@/components/shell/common";
 import { MARKETING_NAV } from "@/components/shell/nav";
 import { Button } from "@/components/ui/button";
 import { EXPLORER, FOOTFALL_ADDRESS, QIE_DOCS_URL, REPO_URL, chain } from "@/lib/config";
@@ -44,6 +44,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[80rem] flex-col px-[max(1rem,env(safe-area-inset-left))] pt-[env(safe-area-inset-top)] sm:px-6 lg:px-10">
       <SkipLink />
+      <NetworkBanner />
       <header className="border-b border-rule">
         <div className="flex items-center justify-between gap-4 py-3">
           <Link href="/" aria-label="Footfall home" className="-ml-1 p-1"><Wordmark /></Link>

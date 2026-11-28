@@ -100,7 +100,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
         <TabList tabs={TABS} active={tab} onChange={setTab} label="Programme sections" />
         <TabPanel id="overview" active={tab}><OverviewTab v={v} /></TabPanel>
         <TabPanel id="milestones" active={tab}>
-          <MilestonesTab v={v} tx={tx.state} wallet={wallet} onConnect={w.connect} onSwitch={w.switchChain} activeTier={activeTier} onClaim={(n) => act("claim", n)} onRefund={(n) => act("refund", n)} onRecheck={() => void tx.recheck(() => p.refresh())} onSendAgain={tx.reset} />
+          <MilestonesTab v={v} tx={tx.state} wallet={wallet} onConnect={() => void w.connect()} onSwitch={w.switchChain} activeTier={activeTier} onClaim={(n) => act("claim", n)} onRefund={(n) => act("refund", n)} onRecheck={() => void tx.recheck(() => p.refresh())} onSendAgain={tx.reset} />
         </TabPanel>
         <TabPanel id="cohort" active={tab}><CohortTab v={v} /></TabPanel>
         <TabPanel id="activity" active={tab}>

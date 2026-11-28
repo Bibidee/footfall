@@ -56,7 +56,7 @@ export default function AppOverview() {
         {d.status === "loading" && <div aria-busy="true" className="grid gap-4 sm:grid-cols-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div>}
 
         {d.status === "ready" && !w.account && (
-          <EmptyState title="Connect a wallet to see your programmes" action={<><Button onClick={w.connect}>Connect wallet</Button><Button asChild variant="outline"><Link href="/programmes">Explore without a wallet</Link></Button></>}>
+          <EmptyState title="Connect a wallet to see your programmes" action={<><Button onClick={() => void w.connect()}>Connect wallet</Button><Button asChild variant="outline"><Link href="/programmes">Explore without a wallet</Link></Button></>}>
             Footfall finds your programmes by reading the contract: where your wallet is the funder, the builder paid when milestones are earned, or an enrolled merchant. Nothing is signed to connect.
           </EmptyState>
         )}

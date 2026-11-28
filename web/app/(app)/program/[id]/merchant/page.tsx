@@ -151,7 +151,7 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
       {!w.account && (
         <div className="flex flex-wrap items-center gap-4 plate rounded-xl p-5">
           <p className="min-w-60 flex-1">{invited ? <>This invitation was prepared for <Addr a={invited} />. Connect that wallet to continue.</> : "Connect the wallet that is enrolled in this programme."}</p>
-          <Button onClick={w.connect} data-testid="connect-merchant">Connect wallet</Button>
+          <Button onClick={() => void w.connect()} data-testid="connect-merchant">Connect wallet</Button>
         </div>
       )}
       {w.account && w.wrongChain && <Note tone="warn" >Your wallet is on another network. <button className="link" onClick={w.switchChain}>Switch to {chain.name}</button> to create invoices.</Note>}

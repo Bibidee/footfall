@@ -5,6 +5,8 @@ import { SolvencyCard } from "@/components/programme/SolvencyCard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Note } from "@/components/ui/states";
+import { ConsentPanel } from "./ConsentPanel";
+import { GetQusdc } from "./GetQusdc";
 import { chain, EXPLORER, FOOTFALL_ADDRESS, TOKEN_SYMBOL } from "@/lib/config";
 import { fmtAmount, fmtDuration, fmtNative, short } from "@/lib/format";
 import { lookupFailed, lookupQieId } from "@/lib/qieid";
@@ -39,8 +41,8 @@ function Check({ row }: { row: Row }) {
   );
 }
 
-export function StageReview({ draft, ev, readiness, balance, allowance, onAck }: {
-  draft: Draft; ev: Evaluation; readiness: ReturnType<typeof useFundingReadiness>; balance?: bigint; allowance?: bigint; onAck: (id: AckId, on: boolean) => void;
+export function StageReview({ draft, ev, readiness, balance, allowance, termsKey, onAck }: {
+  draft: Draft; ev: Evaluation; readiness: ReturnType<typeof useFundingReadiness>; balance?: bigint; allowance?: bigint; termsKey: string; onAck: (id: AckId, on: boolean) => void;
 }) {
   const w = useWallet();
   const call = ev.call;
@@ -110,6 +112,7 @@ export function StageReview({ draft, ev, readiness, balance, allowance, onAck }:
             );
           })}
         </ol>
+        <ConsentPanel ev={ev} termsKey={termsKey} />
         {stamp && <p className="text-xs text-mid" data-lookup-stamp>QIE IDs looked up at {new Date(stamp.at).toLocaleTimeString()}, {stamp.ms} ms. A wallet shown without a name either has none or the service could not say; neither is a finding.</p>}
       </section>
 
@@ -140,6 +143,7 @@ export function StageReview({ draft, ev, readiness, balance, allowance, onAck }:
       <section aria-labelledby="r-ready" className="flex flex-col gap-3">
         <h3 id="r-ready" className="heading text-3xl">5. Your wallet and the escrow</h3>
         <ul className="plate flex flex-col divide-y divide-rule rounded-xl px-5" data-readiness>{rows.map((r) => <Check key={r.label} row={r} />)}</ul>
+        {balance !== undefined && balance < total && <GetQusdc className="plate rounded-xl p-4" />}
         <SolvencyCard />
         <p className="text-sm text-mid">Funding adds {fmtAmount(total)} to what the contract holds and the same amount to what it records as owed; the contract checks that the exact amount arrived or refuses the programme.</p>
       </section>

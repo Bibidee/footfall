@@ -5,6 +5,7 @@ import { TxButton } from "@/components/tx/TxButton";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Note } from "@/components/ui/states";
+import { GetQusdc } from "./GetQusdc";
 import { chain, EXPLORER, FOOTFALL_ADDRESS, TOKEN_SYMBOL, txUrl } from "@/lib/config";
 import { fmtAmount, short } from "@/lib/format";
 import type { PolicyCheck } from "@/lib/policy";
@@ -45,9 +46,9 @@ export function StageFund({ ev, approve, create, revoke, approved, approvedHere,
         <p className="text-sm text-mid">Nothing is repeated automatically. If a transaction fails, the page says what is known and waits for you.</p>
       </section>
 
-      {!w.account && <Note tone="warn"><p>Connect the wallet that will fund the programme.</p><Button size="sm" className="mt-2" onClick={w.connect} data-testid="connect-fund">Connect wallet</Button></Note>}
+      {!w.account && <Note tone="warn"><p>Connect the wallet that will fund the programme.</p><Button size="sm" className="mt-2" onClick={() => void w.connect()} data-testid="connect-fund">Connect wallet</Button></Note>}
       {w.account && w.wrongChain && <Note tone="warn">Your wallet is on another network. <button type="button" className="link" onClick={w.switchChain}>Switch to {chain.name}</button> to continue.</Note>}
-      {lacksFunds && balance !== undefined && <Note tone="warn" ><b>Your wallet holds {fmtAmount(balance)}, which is less than the {fmtAmount(total)} deposit.</b> Add {TOKEN_SYMBOL} to the funder wallet, then come back; nothing here has been sent.</Note>}
+      {lacksFunds && balance !== undefined && <Note tone="warn" ><b>Your wallet holds {fmtAmount(balance)}, which is less than the {fmtAmount(total)} deposit.</b> Add {TOKEN_SYMBOL} to the funder wallet, then come back; nothing here has been sent.<GetQusdc className="mt-3" /></Note>}
 
       <div className="flex max-w-xl flex-col gap-4" data-fund-actions>
         <TxButton variant="outline" size="lg" state={approve.state} disabled={!canFund || approved || total === 0n} onClick={onApprove} doneLabel="Approved" onRecheck={() => void approve.recheck()} onSendAgain={approve.reset} data-testid="approve">

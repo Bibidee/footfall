@@ -36,7 +36,7 @@ export default function MyProgrammes() {
       {d.status === "error" && <ErrorPanel title="Could not read the contract" onRetry={d.refresh}>{d.message}</ErrorPanel>}
       {d.status === "loading" && <div aria-busy="true" className="grid gap-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>}
       {d.status === "ready" && !w.account && (
-        <EmptyState title="Connect a wallet to see your programmes" action={<><Button onClick={w.connect}>Connect wallet</Button><Button asChild variant="outline"><Link href="/programmes">Explore without a wallet</Link></Button></>}>
+        <EmptyState title="Connect a wallet to see your programmes" action={<><Button onClick={() => void w.connect()}>Connect wallet</Button><Button asChild variant="outline"><Link href="/programmes">Explore without a wallet</Link></Button></>}>
           Your programmes are found by reading the contract for your address, so a wallet connection is needed. Nothing is signed to connect.
         </EmptyState>
       )}
