@@ -17,13 +17,14 @@ These images are screenshots of the live site, taken by the verification scripts
 | Item | Value |
 | --- | --- |
 | Production URL | `https://footfall-dusky.vercel.app` (the project's only domain; no custom domain) |
-| Source | `Bibidee/footfall`, commit `bdbfff80bfe6dea19c87e07f5aa93b45855a8b61` on the development branch (not merged into `main`) |
-| Created | 27 Nov 2026 19:01:38 UTC; ready 19:02:47 UTC (69 s including a 1 min build) |
+| Source | `Bibidee/footfall`, commit `00a0e1a367adf2fc9dabf52943733eb435183840` on the development branch (not merged into `main`) |
+| Created | 28 Nov 2026 06:11:20 UTC; ready 06:12:14 UTC (54 s including a 46 s build) |
+| History | first deployed on 27 Nov 2026 from `bdbfff8`; redeployed twice after the review of the shipped build (`docs/PROGRESS.md`): `7e296cd`, then `00a0e1a` (current). Every check below was re-run on the current deployment |
 | Where it runs | Vercel, built in Washington D.C. (`iad1`, 2 cores, 8 GB); server-rendered routes run in `iad1` |
 | Routes | `/`, `/create`, `/integrate` and `/icon.svg` are static; `/program/[id]`, `/program/[id]/merchant` and `/pay/[programId]/[invoiceId]` are server-rendered shells (the data is read in the browser from the QIE RPC) |
-| Build output | identical to a local build: first-load JavaScript 211 kB (landing), 191 kB (create), 132 kB (integrate), 185 kB (checkout), 215 kB (programme), 214 kB (merchant console) |
+| Build output | identical to a local build: first-load JavaScript 212 kB (landing), 191 kB (create), 132 kB (integrate), 186 kB (checkout), 215 kB (programme), 215 kB (merchant console) |
 
-Later commits on the branch change only documentation, scripts and screenshots. To confirm that for any later commit: `git diff bdbfff8 HEAD --stat -- web helper package.json package-lock.json` prints nothing while the deployed app is current.
+Later commits on the branch change only documentation, scripts and screenshots. To confirm that for any later commit: `git diff 00a0e1a HEAD --stat -- web helper package.json package-lock.json` prints nothing while the deployed app is current.
 
 ## 2. Project settings
 
@@ -64,7 +65,7 @@ NEXT_PUBLIC_FEATURED_PROGRAM_ID=1
 * To publish a newer commit the same way, repeat that call with the new `ref` and `sha`; the production domain then moves to it. Merging to `main` and letting the integration build it is the ordinary route. Promoting a ready preview and rolling back to an earlier deployment are Vercel dashboard actions (Deployments); those two were not exercised here.
 * Re-run the checks in section 5 after every production deployment.
 
-## 4. What was verified on the live site (27 Nov 2026)
+## 4. What was verified on the live site (current deployment, 28 Nov 2026)
 
 All checks are read-only (no key, nothing spent) and ran in a real Chromium browser against the public URL, anonymously.
 
@@ -75,7 +76,7 @@ The landing page names 24 content-hashed build files (JavaScript, CSS, fonts). A
 ```bash
 curl -s https://footfall-dusky.vercel.app/ | grep -oE '/_next/static/[A-Za-z0-9_./%-]+\.(js|css|woff2)' | sort -u > /tmp/live-assets.txt
 git init /vercel/path0 && cd /vercel/path0          # Vercel's build path; needs permission to create /vercel
-git fetch --depth 1 https://github.com/Bibidee/footfall bdbfff80bfe6dea19c87e07f5aa93b45855a8b61 && git checkout FETCH_HEAD
+git fetch --depth 1 https://github.com/Bibidee/footfall 00a0e1a367adf2fc9dabf52943733eb435183840 && git checkout FETCH_HEAD
 cd web && npm ci --ignore-scripts
 set -a && . ./.env.example && set +a && npm run build
 grep -oE '/_next/static/[A-Za-z0-9_./%-]+\.(js|css|woff2)' .next/server/app/index.html | sort -u | diff - /tmp/live-assets.txt && echo identical
@@ -102,7 +103,7 @@ Pointed at the live site with `BASE`. It first reads programme #1 straight from 
 
 ### 4.4 Vercel's own records
 
-* Build log: install 12 s, compile 20 s, 7 static pages generated, route table and sizes equal to the local build, no warnings or errors.
+* Build log: install about 13 s (135 packages, 0 vulnerabilities), 7 static pages generated, route table and sizes equal to the local build, no warnings or errors. The build also runs the settings check of section 2.
 * Runtime logs for the deployment over the 30 minutes covering the checks: no entries, errors or otherwise.
 * The page contains no Vercel analytics or insights script (no `/_vercel/` reference).
 
@@ -123,6 +124,7 @@ npm run compile                         # verify-mainnet-ui.js reads the ABI fro
 npx playwright install chromium         # if no Chromium is installed
 BASE=https://footfall-dusky.vercel.app OUT=/tmp/live node scripts/verify-live.js
 BASE=https://footfall-dusky.vercel.app OUT=/tmp/live node scripts/verify-mainnet-ui.js
+node scripts/verify-bytecode.js         # the contract on mainnet is this repository's compiled source (no BASE)
 ```
 
 Behind an HTTPS proxy, run the second command with `NODE_USE_ENV_PROXY=1` (Node's built-in `fetch`, which the script uses to read the chain directly, ignores `HTTPS_PROXY` otherwise). `verify-live.js` expects the mainnet configuration above; for another configuration, change `CHAIN_HOSTS` at the top of the script.
