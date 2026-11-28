@@ -34,3 +34,5 @@ transitions between routes; press scale .97; nothing on keyboard actions; full r
 **Deliberate deviations from the skills.** Taste Skill wants photography; Footfall has none, the live ledger is the
 visual. Impeccable bans the big-number hero, so the count lives inside the ledger and the headline is a sentence.
 shadcn is re-skinned, not used as shipped.
+
+**Update (28 Nov 2026).** The landing page and the programme header were redesigned: the page is now white, signal green marks an activated wallet, yellow means money earned (paid or claimable), and the first screen is a live stage that replays the featured programme. `DESIGN.md` is the current system; this file records the original direction.

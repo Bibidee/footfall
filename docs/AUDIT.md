@@ -111,7 +111,7 @@ Thirty single-line bugs were injected into a copy of the contract (activation ga
 
 ```bash
 npm ci
-npx hardhat test                                  # 129 tests (+1 skipped live check): unit, web data layer, QIE ID, ids, 30-seed fuzz
+npx hardhat test                                  # 137 tests (+1 skipped live check): unit, web data layer, QIE ID, ids, replay, 30-seed fuzz
 FUZZ_SEEDS=6 npx hardhat test test/Fuzz.test.ts   # a quicker fuzz run
 npx hardhat coverage --testfiles "test/Footfall.test.ts"
 REPORT_GAS=1 npx hardhat test test/Footfall.test.ts

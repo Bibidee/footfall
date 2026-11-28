@@ -6,8 +6,8 @@ For maintainers. The tokens live in `web/app/globals.css`; this file explains th
 
 1. **The product's idea is the layout.** A merchant paid twice, a set time apart, is drawn as marks on a time axis. Do not replace the ledger with a card grid.
 2. **Evidence before summary.** Every number links to a receipt or a transaction.
-3. **Spend boldness once.** The ledger is the memorable element; everything around it is quiet.
-4. **Scarce colour with a meaning.** Hi-vis = earned money. Blue = the chain. Red = a fault.
+3. **The ledger is the memorable element, and the landing page turns it up.** The stage (the ledger replaying a programme) and the money strip are drawn at poster scale; the type around them is condensed display over a plain text face.
+4. **Every colour has one job.** Yellow (hi-vis) = money the builder has earned. Green = a wallet that has activated. Blue = evidence on the chain. Red = a fault. Yellow, green and blue may own whole bands; none is decoration.
 5. **Truth in labels.** "Activated wallets", never "users". Rehearsals are labelled as rehearsals.
 
 ## 2. Tokens
@@ -15,16 +15,17 @@ For maintainers. The tokens live in `web/app/globals.css`; this file explains th
 ### Colour (CSS variables, `:root`, bound in `@theme inline`)
 | Token | Value | Use | Contrast |
 |---|---|---|---|
-| `--concrete` | #dedfda | page | ink 13.7:1 |
+| `--concrete` | #ffffff | page (white since the landing redesign; the token kept its name) | ink 18.4:1 |
 | `--paper` | #f4f3ee | raised evidence: ledger, receipts, forms | ink 16.5:1 |
 | `--sunk` | #e9e8e2 | inset: inputs, open evidence | ink 14.9:1 |
 | `--ink` | #121515 | text and marks | |
-| `--mid` | #565955 | secondary text | 5.3:1 on concrete, 6.4:1 on paper |
+| `--mid` | #565955 | secondary text | 7.1:1 on the page, 6.4:1 on paper |
 | `--rule` | #bfc1ba | soft dividers | decorative |
 | `--edge` | #7d8077 | control borders | 3.2:1 on paper |
-| `--hivis` | #f2c200 | earned, claimable money; fill only | ink on it 10.9:1 |
-| `--stamp` | #1b3fd0 | links to the chain | 5.9:1 on concrete |
-| `--alarm` | #b42a17 | faults | 4.8:1 on concrete |
+| `--hivis` | #f2c200 | money earned, paid or claimable; fill only | ink on it 10.9:1 |
+| `--go` | #0a7d3a | a wallet that has activated (the activated mark keeps its ring) | 5.2:1 on the page, 4.7:1 on paper, 3.1:1 on hi-vis |
+| `--stamp` | #1b3fd0 | evidence on the chain: links, the proof band | 7.9:1 on the page, 7.1:1 with paper text on it |
+| `--alarm` | #b42a17 | faults | 6.4:1 on the page |
 
 shadcn semantic aliases (`--background`, `--foreground`, `--card`, `--primary`, `--muted-foreground`, `--destructive`, `--border`, `--input`, `--ring`...) point at these. Components are bound to tokens, never to raw hex. There is no dark theme: `color-scheme: light` is deliberate (see `DESIGN.md`).
 
@@ -48,7 +49,7 @@ Fonts are self-hosted from `web/app/fonts` (OFL, copied from `@fontsource`), loa
 `sm` 640, `md` 768, `lg` 1024, `xl` 1280. Designed and tested at 375, 768 and 1280.
 
 ### Radius, borders, elevation
-One radius (2px). `--radius-*` and `--shadow-*` are reset in `@theme`, so shadow utilities do not exist. Depth is tonal (concrete < paper; sunk inset) plus 1px rules: ink for structure, `rule` for dividers, `edge` for controls.
+One radius (2px). `--radius-*` and `--shadow-*` are reset in `@theme`, so shadow utilities do not exist. Depth is tonal (the white page < paper; sunk inset) plus 1px rules: ink for structure, `rule` for dividers, `edge` for controls.
 
 ### Motion tokens
 | Token | Value |

@@ -167,9 +167,24 @@ Performance, same seed and machine, Phase 2 build against the final build (`docs
 
 ## Review additions (27 Nov 2026)
 
-The browser suite grew from 86 to 105 checks on the production build (103 in dev mode). Each new check pins a defect that was reproduced on the deployed site before it was fixed (`docs/PROGRESS.md`, "Review of the shipped build"). The injected wallet shim now records the listeners the page registers and the calls it makes, can start already authorised, and can answer a network switch with a chosen error code.
+The browser suite grew from 86 to 105 checks on the production build (103 in dev mode), and to 126 (124) with the landing redesign below. Each new check pins a defect that was reproduced on the deployed site before it was fixed (`docs/PROGRESS.md`, "Review of the shipped build"). The injected wallet shim now records the listeners the page registers and the calls it makes, can start already authorised, and can answer a network switch with a chosen error code.
 
 * **A5 (18 checks):** a decimal in a tier threshold and a fractional interval are refused in words (they crashed the page); a wallet that was already authorised is reconnected without a prompt, the page listens for account and network changes, a network switch made in the wallet shows the switch control, switching account updates the page and disconnecting clears it; declining a network switch does not open an "add network" prompt while an unknown network is offered for adding; a mistyped payment link with a wallet connected says so, and so does an invoice id beyond uint64; a programme id beyond uint256 says it does not exist and a 78-digit id does not stretch a 390 px page, and the merchant console says the same and offers no pointless retry; with no wallet installed Connect says so, the message can be dismissed and the page's own Connect control reports the same way. The last check of the group is structural: the HTML must carry a Suspense boundary around the providers and another around the page content and footer, which is what stops React falling back to client rendering when script files arrive unevenly (`docs/KNOWN_LIMITS.md`); it fails on the build without them, and `scripts/hydration-stress.js` measures the failure itself.
 * **B4 (1 check):** the checkout is paid with the device clock set five hours behind, and the receipt's "Paid at" still equals the block time read from the chain.
 * `test/Ids.test.ts` (5): ids are accepted up to uint256 (programme) and uint64 (invoice), refused one past the maximum and for anything that is not plain ASCII digits, a huge string never reaches `BigInt`, and only an id too long for a heading is shortened.
 * `scripts/verify-bytecode.js` and `scripts/verify-live.js` are read-only checks of the deployed contract and the deployed site (`docs/AUDIT.md`, `docs/DEPLOYMENT.md`).
+
+## Landing redesign (28 Nov 2026)
+
+21 more browser checks (group A6, in both the production and dev-mode runs), plus `test/Replay.test.ts` (8). Production-mode run: **126 of 126**; dev mode: **124 of 124**; `npm run verify`: 137 tests passing (1 pending live check), production build compiled.
+
+* **Stage (6):** after the replay the rows show the chain's state (activated wallets equal the summary); the money strip says in words where the deposit went; Replay plays the programme again from the start and ends on the chain's state; Skip stops the animation at once and shows the finished programme; an activated wallet is drawn in the green signal and keeps its ring; the page itself is white.
+* **Ticker (3):** it lists the programme's recorded events with their transactions and slides past; Pause stops it and the button says Play; the second copy of the list is hidden from assistive technology and cannot be tabbed to.
+* **Landing sections (2):** the proof band links to the contract on the explorer; the four roles each have a band.
+* **Explainer (2):** scrolling moves through Commit, Settle and Release, and at the end of the scroll the stage is at the chain's final state.
+* **Reduced motion (3):** the stage shows the finished programme at once and offers no replay; the ticker does not move and the list scrolls by hand; the explainer is stepped by hand, not by the scroll.
+* **Phone (2):** the explainer is a stepper and each step says what the programme did; no horizontal overflow (an earlier build overflowed by 37 px at 375 px because an annotation could not wrap; fixed and guarded).
+* **Share (1):** the page names a 1200 x 630 PNG for link previews and a large-image card.
+* **Programme page (2):** a score strip slides in when the header scrolls away and is hidden from assistive technology; the header and the escrow section both show the deposit divided up.
+
+The mechanical design detector reported advisories only (documented colour and type steps), now covered by `DESIGN.md`. Performance (`scripts/perf-ui.js`, production build): landing LCP 364 ms, FCP 112 ms, layout shift 0.013 on desktop; 196 ms and 0 with the CPU slowed 4x; programme layout shift 0 on both.

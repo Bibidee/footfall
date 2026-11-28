@@ -87,6 +87,10 @@ Where the remaining weight is, so the next person does not have to rediscover it
 
 What is left to gain is small relative to the effort: `tailwind-merge` could be replaced by plain `clsx` if every component's class overrides were audited, and the ledger tooltips could be loaded on first hover. Neither was done.
 
+### Landing redesign (28 Nov 2026)
+
+The landing page no longer loads the interactive ledger, so its first-load JavaScript fell from 212 kB to **195 kB** (programme 217 kB, merchant console 215 kB, create 191 kB, checkout 186 kB, integrate 132 kB). Measured with `scripts/perf-ui.js` on the production build: desktop LCP 364 ms, FCP 112 ms, layout shift 0.013, no long tasks; with the CPU slowed 4x, LCP 196 ms, layout shift 0, 343 ms of long-task time. The stage and the money strip are plain DOM moved with CSS transitions; the replay changes state about ten times, not per frame.
+
 ## 5. How to repeat
 
 ```bash

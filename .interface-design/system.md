@@ -7,12 +7,12 @@ A counting register and a thermal receipt: exact, plain, a little industrial. Li
 
 ## Domain, colour world, signature, rejected defaults
 - Domain: tally, ledger, receipt, interval, turnstile counter, escrow, activation, cohort, window, claim, refund.
-- Colour world: pavement concrete, receipt paper, tally ink, transit-signage yellow, stamp-pad blue.
+- Colour world: a white page, receipt paper, tally ink, transit-signage yellow, signal green, stamp-pad blue.
 - Signature (five places it appears): the ledger rows with the four-mark alphabet; the dashed repeat-interval bar; the tier line and hi-vis band on the axis; the torn-edge receipt; the dashed bar that marches on a pending transaction.
 - Rejected defaults: cream page + serif + terracotta; dark mode + acid accent; rounded card grid with pill badges and glow; big-number hero tiles; eyebrow labels; unmodified shadcn.
 
 ## Depth, spacing, density
-- Depth: borders only. Tonal steps concrete < paper, sunk for inset controls. No shadows, no blur, no gradients.
+- Depth: borders only. Tonal steps white page < paper, sunk for inset controls. No shadows, no blur, no gradients.
 - Radius: one value, 2px.
 - Spacing: 4px base. Control height 44px touch / 40px fine pointer. Section gaps 56-112px; tight groups 8-16px.
 - Density: moderate. Rows 52px (desktop) / two-line (phone). Reading measure 62-68ch.
@@ -23,7 +23,7 @@ A counting register and a thermal receipt: exact, plain, a little industrial. Li
 - Scale (about 1.25): 12 / 14 / 16 / 18 for text; Big Shoulders 24 / 30 / 36 / 48 for headings; display clamp(3rem, 7.2vw, 5.75rem).
 
 ## Colour rules
-- Hi-vis only for earned, claimable money. Stamp blue only for chain links. Alarm only for faults.
+- Hi-vis only for money the builder has earned (paid or claimable). Go green only for an activated wallet. Stamp blue only for evidence on the chain. Alarm only for faults.
 - State is a mark plus a word. Never colour alone.
 
 ## Key component patterns (values)
