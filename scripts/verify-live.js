@@ -53,8 +53,9 @@ function headerProblems(h) {
   const browser = await chromium.launch({ proxy });
   const errors = [], hydration = [], hosts = new Set(), failedRequests = [];
   let loads = 0;
-  // React falls back to client rendering when script files arrive unevenly (see docs/KNOWN_LIMITS.md). It is counted apart from real
-  // errors and judged by how often it happens, so a rare framework race cannot fail an audit while a broken page (every load) still does.
+  // A hydration error means React threw away the HTML the server sent and rendered the page again in the browser. Before the two Suspense
+  // boundaries (docs/KNOWN_LIMITS.md) it happened on about 1 to 3% of loads; with them none did in 1,650 test loads. It is counted apart
+  // from other errors so the report says which kind it was, and any occurrence fails the console check below.
   const HYDRATION = /Minified React error #(418|419|423|425)\b|Hydration failed|hydrated but some attributes|didn't match the client/i;
   async function open(vp = { width: 1280, height: 900 }) {
     const ctx = await browser.newContext({ viewport: vp, ignoreHTTPSErrors: !!proxy, deviceScaleFactor: 1 });
@@ -211,10 +212,9 @@ function headerProblems(h) {
   const outside = [...hosts].filter((h) => h !== APP_HOST && !CHAIN_HOSTS.includes(h));
   check("network: the browser contacted only the app and the three QIE origins", outside.length === 0, `hosts=${[...hosts].join(",")}`);
   check("network: no request failed", failedRequests.length === 0, failedRequests.slice(0, 3).join(" | "));
-  check("console: no errors or page exceptions across every visit, and React fell back to client rendering on at most 1 page load in 5",
-    errors.length === 0 && hydration.length * 5 <= loads,
-    errors.slice(0, 3).join(" | ") || `${hydration.length} React hydration fallback(s) in ${loads} page loads`);
-  if (hydration.length) note("react: hydration fallbacks (a rare framework race; see docs/KNOWN_LIMITS.md)", `${hydration.length} in ${loads} page loads`);
+  check("console: no errors or page exceptions across every visit, and React never fell back to client rendering",
+    errors.length === 0 && hydration.length === 0,
+    errors.slice(0, 3).join(" | ") || `${hydration.length} React hydration fallback(s) in ${loads} page loads${hydration.length ? ": " + hydration.slice(0, 2).join(" | ") : ""}`);
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(path.join(OUT, "live-report.json"), JSON.stringify({ base: BASE, at: new Date().toISOString(), results, notes }, null, 2));
   console.log(`\n${results.length - failed.length}/${results.length} checks passed${failed.length ? `, ${failed.length} FAILED` : ""}`);

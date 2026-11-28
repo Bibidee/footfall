@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import { Providers } from "./providers";
 import { display, mono, text } from "@/lib/fonts";
@@ -24,7 +24,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {indexOrigin && indexOrigin !== rpcOrigin && <link rel="preconnect" href={indexOrigin} />}
       </head>
       <body>
-        <Providers>{children}</Providers>
+        {/* A Suspense boundary above the providers lets React wait for their script files; the one around the page content is in components/shell/Shell.tsx (see docs/KNOWN_LIMITS.md). */}
+        <Suspense fallback={null}>
+          <Providers>{children}</Providers>
+        </Suspense>
       </body>
     </html>
   );

@@ -9,10 +9,11 @@
  * change the page. A load fails if React reports a hydration error, which means it threw away the server's HTML and rendered everything
  * again in the browser. Takes about three seconds per load.
  *
- * Measured on 28 Nov 2026 (Next 15.5.29): about 1 to 3% of loads on every route, on a local production build and on the deployed
- * site; none on a local build without the delays and none in a bare-minimum Next app. Delaying only stylesheets or only fonts never
- * triggered it. React recovers, so nothing breaks for a visitor, but the page is built twice. What is known, and the fix that removed it in
- * tests, is in docs/KNOWN_LIMITS.md.
+ * Measured on 28 Nov 2026 (Next 15.5.29): before the two Suspense boundaries were added, about 1 load in 100 failed on every route (3 of
+ * 400 on a local production build, 1 to 2 of 100 on the deployed site); none failed on a local build without the delays, and none in a
+ * bare-minimum Next app. Delaying only stylesheets or only fonts never triggered it. React recovers, so nothing broke for a visitor, but
+ * the page was built twice. With the boundaries none of 1,650 local loads failed. The cause, the fix and what it costs are in
+ * docs/KNOWN_LIMITS.md.
  */
 const { chromium } = require("playwright");
 

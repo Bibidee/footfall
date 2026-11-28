@@ -375,6 +375,18 @@ const qieServer = require("http").createServer((req, res) => {
     await ctx.close();
   }
 
+  {
+    // A5g: the providers and the page content each sit inside a Suspense boundary. Without them React could not wait for late script
+    // files and fell back to client rendering on about 1 to 3% of loads (docs/KNOWN_LIMITS.md). That failure is statistical, so
+    // scripts/hydration-stress.js measures it; this check guards the structure that prevents it. React marks a boundary with
+    // <!--$--> (or <!--$?--> while it is still pending). The first opens right before the page shell; the second opens right after the
+    // header, around <main> and the footer, and holds either <main> itself or, when the content is larger than React's inline limit,
+    // a <template id="B:n"> that the hidden block with the content later replaces.
+    const html = await (await fetch(`${BASE}/`)).text();
+    check("layout: the providers and the page content each sit inside a Suspense boundary (React needs them to wait for late scripts)",
+      /<!--\$\??--><div class="mx-auto flex min-h-dvh/.test(html) && /<\/header><!--\$\??-->(?:<template id="B:\d+"><\/template>|<main id="main")/.test(html));
+  }
+
   // B1: connect and claim tier 1 (anyone may trigger it)
   {
     const { ctx, page } = await open(browser, { account: A.outsider });

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { unstable_ViewTransition as ViewTransition, type ReactNode } from "react";
+import { Suspense, unstable_ViewTransition as ViewTransition, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/Mark";
 import { Button } from "@/components/ui/button";
 import { FOOTFALL_ADDRESS, EXPLORER, chain } from "@/lib/config";
@@ -98,32 +98,44 @@ export function Shell({ children }: { children: ReactNode }) {
           <button type="button" className="link inline-flex min-h-10 shrink-0 items-center" onClick={w.dismissError}>Dismiss</button>
         </div>
       )}
-      <main id="main" className="flex-1 py-8 md:py-12">
-        {/* Route changes cross-fade quickly: lateral navigation, so no directional slide (react-view-transitions skill). */}
-        <ViewTransition default="none" update="page-fade">
-          <div>{children}</div>
-        </ViewTransition>
-      </main>
-      <footer className="grid gap-6 border-t border-ink pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-mid md:grid-cols-[1fr_auto] md:gap-16">
-        <p className="max-w-[60ch]">
-          Footfall proves that enrolled wallets followed an agreed payment policy. It does not prove a wallet is a unique person or business,
-          that a sale was real, or that demand is organic. Not audited.
-        </p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt>Network</dt>
-          <dd className="text-ink">{chain.name}</dd>
-          {FOOTFALL_ADDRESS && (
-            <>
-              <dt>Contract</dt>
-              <dd>
-                <a className="link font-mono text-xs break-all" href={`${EXPLORER}/address/${FOOTFALL_ADDRESS}?tab=contract`} target="_blank" rel="noreferrer">
-                  {short(FOOTFALL_ADDRESS)} (verified source)
-                </a>
-              </dd>
-            </>
-          )}
-        </dl>
-      </footer>
+      {/*
+        React needs somewhere to wait while the page's script files arrive. Without a Suspense boundary around the page, a late file
+        could make hydration fail on about 1 load in 100: React's hydration cursor ended up inside the page's root element when it
+        retried, it reported error #418, threw the server's HTML away and rendered the page again in the browser. With this boundary (and
+        the one around the providers in the root layout) none failed in 1,650 test loads, in which every script file is delayed by up
+        to 1.2 s. React sends the page content in a hidden block and reveals it with a small inline script, so there is no page content
+        without JavaScript (only the header stays in the HTML), which this app needs anyway. The footer is inside the boundary on purpose:
+        outside it, the footer is painted first and then pushed down when the content appears (layout shift). Measure with
+        scripts/hydration-stress.js; background in docs/KNOWN_LIMITS.md.
+      */}
+      <Suspense fallback={null}>
+        <main id="main" className="flex-1 py-8 md:py-12">
+          {/* Route changes cross-fade quickly: lateral navigation, so no directional slide (react-view-transitions skill). */}
+          <ViewTransition default="none" update="page-fade">
+            <div>{children}</div>
+          </ViewTransition>
+        </main>
+        <footer className="grid gap-6 border-t border-ink pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-mid md:grid-cols-[1fr_auto] md:gap-16">
+          <p className="max-w-[60ch]">
+            Footfall proves that enrolled wallets followed an agreed payment policy. It does not prove a wallet is a unique person or business,
+            that a sale was real, or that demand is organic. Not audited.
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt>Network</dt>
+            <dd className="text-ink">{chain.name}</dd>
+            {FOOTFALL_ADDRESS && (
+              <>
+                <dt>Contract</dt>
+                <dd>
+                  <a className="link font-mono text-xs break-all" href={`${EXPLORER}/address/${FOOTFALL_ADDRESS}?tab=contract`} target="_blank" rel="noreferrer">
+                    {short(FOOTFALL_ADDRESS)} (verified source)
+                  </a>
+                </dd>
+              </>
+            )}
+          </dl>
+        </footer>
+      </Suspense>
     </div>
   );
 }
