@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowRight, RotateCcw, SkipForward } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { useFeatured } from "@/components/landing/FeaturedProvider";
 import { ReadStamp } from "@/components/programme/ReadStamp";
@@ -82,8 +82,16 @@ export function HeroStage() {
               {extraRows > 0 && <> {extraRows} more enrolled wallet{extraRows > 1 ? "s are" : " is"} on the full dashboard.</>}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="quiet" size="sm" onClick={r.replay} disabled={!r.canReplay} className={r.canReplay ? undefined : "invisible"} aria-hidden={!r.canReplay} tabIndex={r.canReplay ? 0 : -1}>
-                <RotateCcw aria-hidden /> Replay
+              {/* One control that is first a way to stop the animation (skip to the end) and then a way to watch it again; hidden, not removed, when neither applies, so nothing moves */}
+              <Button
+                variant="quiet" size="sm"
+                onClick={r.playing ? r.skip : r.replay}
+                disabled={!r.playing && !r.canReplay}
+                className={r.playing || r.canReplay ? undefined : "invisible"}
+                aria-hidden={!r.playing && !r.canReplay}
+                tabIndex={r.playing || r.canReplay ? 0 : -1}
+              >
+                {r.playing ? <><SkipForward aria-hidden /> Skip</> : <><RotateCcw aria-hidden /> Replay</>}
               </Button>
               <Button asChild variant="quiet" size="sm">
                 <Link href={`/program/${FEATURED_PROGRAM_ID}`}>Open the full dashboard <ArrowRight aria-hidden /></Link>

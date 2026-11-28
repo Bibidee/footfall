@@ -47,6 +47,8 @@ export function useReplay({ times, delays, armed }: { times: readonly number[]; 
   latest.current = { times, delays, count };
 
   const stop = useCallback(() => { if (timer.current) clearTimeout(timer.current); timer.current = undefined; }, []);
+  /** Stops the replay and shows the finished programme at once. */
+  const skip = useCallback(() => { stop(); setPlayMs(0); setStatus("done"); }, [stop]);
 
   const run = useCallback(() => {
     stop();
@@ -81,5 +83,6 @@ export function useReplay({ times, delays, armed }: { times: readonly number[]; 
     playing: status === "playing" && !reduced,
     canReplay: !reduced && status === "done",
     replay: run,
+    skip,
   };
 }

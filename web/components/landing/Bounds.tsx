@@ -19,13 +19,13 @@ export function Bounds() {
     <section aria-labelledby="bounds" className="flex flex-col gap-6">
       <h2 id="bounds" className="heading text-4xl md:text-5xl">What the contract proves, and what it does not</h2>
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="border-2 border-ink bg-paper p-6 md:p-8">
+        <div className="reveal border-2 border-ink bg-paper p-6 md:p-8">
           <h3 className="heading mb-5 text-3xl md:text-4xl">Proves</h3>
           <ul className="flex flex-col gap-4">
             {PROVES.map((t) => <li key={t} className="flex gap-3"><Mark kind="payment" className="mt-1.5" /><span>{t}</span></li>)}
           </ul>
         </div>
-        <div className="border-2 border-dashed border-mid bg-sunk p-6 md:p-8">
+        <div className="reveal border-2 border-dashed border-mid bg-sunk p-6 md:p-8">
           <h3 className="heading mb-5 text-3xl text-mid md:text-4xl">Does not prove</h3>
           <ul className="flex flex-col gap-4">
             {DOES_NOT.map((t) => <li key={t} className="flex gap-3"><Mark kind="enrolled" className="mt-1.5" /><span className="text-mid">{t}</span></li>)}

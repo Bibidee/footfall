@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FeaturedProvider } from "@/components/landing/FeaturedProvider";
+import { ActivityTicker } from "@/components/landing/ActivityTicker";
 import { Bounds } from "@/components/landing/Bounds";
 import { Explainer } from "@/components/landing/Explainer";
 import { HeroStage } from "@/components/landing/HeroStage";
@@ -30,6 +31,7 @@ export default function Home() {
         <HeroStage />
       </section>
 
+      <ActivityTicker />
       <ProofBand />
       <Explainer />
       <Bounds />

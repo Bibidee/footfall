@@ -407,8 +407,29 @@ const qieServer = require("http").createServer((req, res) => {
     await page.locator('[data-replay="done"]').waitFor({ timeout: 30000 });
     const endStep = await page.locator("[data-replay] [data-stage]").getAttribute("data-step");
     check("stage: Replay plays the programme again from the start and ends where the chain is", Number(midStep) < Number(endStep), `mid=${midStep} end=${endStep}`);
-    check("proof band: links to the contract on the explorer", (await page.locator('#proof a[href*="/address/"]').count()) >= 1);
-    const roles = await page.locator("#paths li h3").allInnerTexts();
+    // skip is the way to stop the animation: play again, then skip to the end
+    await page.getByRole("button", { name: /Replay/ }).click();
+    await page.locator('[data-replay="playing"]').waitFor({ timeout: 5000 });
+    const t0 = Date.now();
+    await page.getByRole("button", { name: /^Skip$/ }).click();
+    await page.locator('[data-replay="done"]').waitFor({ timeout: 3000 });
+    check("stage: Skip stops the animation at once and shows the finished programme", Date.now() - t0 < 2500 && Number(await page.locator("[data-replay] [data-stage]").getAttribute("data-step")) > 0, `${Date.now() - t0} ms`);
+    check("colour: the page itself is white", (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === "rgb(255, 255, 255)");
+    // ticker: the chain's recorded events, newest first, each with its transaction, sliding past and pausable
+    const tickerLinks = await page.locator("[data-ticker] ul:first-child a[href*='/tx/']").count();
+    const x1 = await page.locator("[data-ticker] .ticker-track").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+    await page.waitForTimeout(1200);
+    const x2 = await page.locator("[data-ticker] .ticker-track").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+    check("ticker: lists the programme's recorded events with their transactions and slides past", tickerLinks >= 3 && x2 < x1, `links=${tickerLinks} dx=${Math.round(x2 - x1)}`);
+    await page.getByRole("button", { name: /Pause/ }).click();
+    await page.waitForTimeout(300);
+    const p1 = await page.locator("[data-ticker] .ticker-track").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+    await page.waitForTimeout(1000);
+    const p2 = await page.locator("[data-ticker] .ticker-track").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+    check("ticker: Pause stops it and the button says Play", p1 === p2 && (await page.getByRole("button", { name: /Play/ }).getAttribute("aria-pressed")) === "true");
+    check("ticker: the second copy of the list is hidden from assistive technology and cannot be tabbed to", (await page.locator("[data-ticker] ul[aria-hidden][inert] a").count()) >= 3 && (await page.locator("[data-ticker] ul[aria-hidden][inert]").count()) === 1);
+    check("proof band: links to the contract on the explorer", (await page.locator('section[aria-labelledby="proof"] a[href*="/address/"]').count()) >= 1);
+    const roles = await page.locator('section[aria-labelledby="paths"] li h3').allInnerTexts();
     check("roles: funder, merchant, builder and reviewer each have a band", roles.join(",") === "Funder,Merchant,Builder,Reviewer", roles.join(","));
 
     // scroll-driven explainer (a wide screen): Commit at the top of the track, Release at the bottom, and the stage follows
@@ -429,6 +450,8 @@ const qieServer = require("http").createServer((req, res) => {
     const step = await page.locator("[data-replay] [data-stage]").getAttribute("data-step");
     const replayVisible = await page.getByRole("button", { name: /Replay/ }).isVisible();
     check("reduced motion: the stage shows the finished programme at once and offers no replay", Number(step) > 0 && !replayVisible, `step=${step} replayVisible=${replayVisible}`);
+    const tickerAnim = await page.locator("[data-ticker] .ticker-track").evaluate((el) => getComputedStyle(el).animationName);
+    check("reduced motion: the ticker does not move and the list scrolls by hand", tickerAnim === "none" && (await page.locator('[data-ticker] [role="region"]').count()) === 1, tickerAnim);
     check("reduced motion: the explainer is stepped by hand, not by the scroll", (await page.locator('[data-explainer="steps"]').count()) === 1 && (await page.locator('[data-explainer="scroll"]').count()) === 0);
     await ctx.close();
   }

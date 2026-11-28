@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Footfall", title, description },
   twitter: { card: "summary_large_image", title, description },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#dedfda" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#ffffff" };
 
 const originOf = (u?: string) => { try { return u ? new URL(u).origin : undefined; } catch { return undefined; } };
 // Both are opened right after first paint (state from the RPC, then event history from the explorer index).

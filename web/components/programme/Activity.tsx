@@ -6,7 +6,7 @@ import { TOKEN_SYMBOL, txUrl } from "@/lib/config";
 import type { EventRow, HistoryInfo } from "@/lib/data";
 import { fmtStamp, fmtToken, short, fmtAmount } from "@/lib/format";
 
-function describe(e: EventRow): string {
+export function describe(e: EventRow): string {
   const a = e.args as Record<string, any>;
   const amt = (x: unknown) => `${fmtAmount(x as bigint)}`;
   switch (e.name) {

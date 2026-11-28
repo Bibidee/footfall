@@ -21,7 +21,7 @@ export function ProofBand() {
     { filled: false, text: "Not independently audited. Keep deposits small." },
   ];
   return (
-    <section aria-labelledby="proof" className="border-2 border-ink bg-stamp p-6 text-paper md:p-10">
+    <section aria-labelledby="proof" className="reveal border-2 border-ink bg-stamp p-6 text-paper md:p-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
         <h2 id="proof" className="heading text-4xl md:text-6xl">Every figure on this page can be checked on the chain.</h2>
         <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">

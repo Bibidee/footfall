@@ -1,0 +1,79 @@
+"use client";
+import { ArrowUpRight, Pause, Play } from "lucide-react";
+import { useMemo, useState, type CSSProperties } from "react";
+import { useFeatured } from "@/components/landing/FeaturedProvider";
+import { describe } from "@/components/programme/Activity";
+import { usePrefersReducedMotion } from "@/components/stage/useReplay";
+import { FEATURED_PROGRAM_ID, txUrl } from "@/lib/config";
+import type { EventRow } from "@/lib/data";
+import { fmtStamp } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+/** Each kind of event keeps the mark it has everywhere else: ink payments, green activations, yellow earned money, dashed what went back. */
+function EventMark({ name }: { name: string }) {
+  const cls =
+    name === "InvoicePaid" ? "bg-ink"
+    : name === "MerchantActivated" ? "bg-go outline outline-[1.5px] outline-offset-[2px] outline-ink"
+    : name === "TierEarned" || name === "Claimed" ? "bg-hivis border-[1.5px] border-ink"
+    : name === "Refunded" ? "border-[1.5px] border-dashed border-mid bg-sunk"
+    : "border-[1.5px] border-ink";
+  return <span aria-hidden className={cn("mx-[3px] inline-block size-2.5 shrink-0", cls)} />;
+}
+
+function Item({ e }: { e: EventRow }) {
+  return (
+    <li className="flex shrink-0 items-center gap-3 px-6 py-3 font-mono text-[0.8125rem] whitespace-nowrap">
+      <EventMark name={e.name} />
+      {e.time !== undefined && <time className="text-mid">{fmtStamp(e.time)}</time>}
+      <span>{describe(e)}</span>
+      <a className="link inline-flex items-center gap-1" href={txUrl(e.tx)} target="_blank" rel="noreferrer">
+        Transaction <ArrowUpRight className="size-3.5" aria-hidden /><span className="sr-only"> for {e.name}</span>
+      </a>
+    </li>
+  );
+}
+
+/**
+ * The featured programme's recorded events, newest first, sliding past on a loop. Every item is a real event with a link to its
+ * transaction. It can be paused (and stops on hover and focus); with reduced motion it is a list that scrolls by hand.
+ */
+export function ActivityTicker() {
+  const p = useFeatured();
+  const reduced = usePrefersReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const events = p.status === "ready" ? p.view.events : undefined;
+  const items = useMemo(() => (events ?? []).slice().reverse(), [events]);
+  const loading = p.status === "loading" || (p.status === "ready" && p.view.history.status === "loading");
+  if (!loading && items.length === 0) return null;
+  const label = `Events the chain recorded for programme #${FEATURED_PROGRAM_ID}, newest first`;
+  return (
+    <section aria-label={label} className="flex min-h-[3.75rem] border-y-2 border-ink" data-ticker>
+      {loading ? (
+        <p className="flex items-center px-6 font-mono text-[0.8125rem] text-mid" aria-busy="true">Reading the programme's events…</p>
+      ) : (
+        <>
+          {!reduced && (
+            <button
+              type="button"
+              aria-pressed={paused}
+              onClick={() => setPaused((x) => !x)}
+              className="flex shrink-0 items-center gap-2 border-r-2 border-ink px-4 text-sm font-semibold transition-colors duration-[var(--dur-press)] hover:bg-sunk"
+            >
+              {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+              <span>{paused ? "Play" : "Pause"}</span><span className="sr-only"> the ticker</span>
+            </button>
+          )}
+          <div
+            className={cn("ticker-viewport min-w-0 flex-1", reduced ? "overflow-x-auto" : "overflow-hidden")}
+            {...(reduced ? { tabIndex: 0, role: "region", "aria-label": label } : {})}
+          >
+            <div className="ticker-track flex w-max" data-paused={paused} style={{ "--ticker-dur": `${Math.max(50, items.length * 9)}s` } as CSSProperties}>
+              <ul className="flex">{items.map((e) => <Item key={`${e.tx}-${e.logIndex}`} e={e} />)}</ul>
+              {!reduced && <ul className="flex" aria-hidden inert>{items.map((e) => <Item key={`${e.tx}-${e.logIndex}`} e={e} />)}</ul>}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
