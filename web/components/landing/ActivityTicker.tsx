@@ -64,7 +64,10 @@ export function ActivityTicker() {
             </button>
           )}
           <div
-            className={cn("ticker-viewport min-w-0 flex-1", reduced ? "overflow-x-auto" : "overflow-hidden")}
+            // `relative`: the screen-reader text inside each item is absolutely positioned. While the track animates, its transform is what contains that text;
+            // with reduced motion there is no animation, so without a positioned scroller the hidden text sits at its natural place thousands of pixels to the
+            // right and widens the whole page.
+            className={cn("ticker-viewport relative min-w-0 flex-1", reduced ? "overflow-x-auto" : "overflow-hidden")}
             {...(reduced ? { tabIndex: 0, role: "region", "aria-label": label } : {})}
           >
             <div className="ticker-track flex w-max" data-paused={paused} style={{ "--ticker-dur": `${Math.max(50, items.length * 9)}s` } as CSSProperties}>

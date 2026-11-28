@@ -651,6 +651,11 @@ const qieServer = require("http").createServer((req, res) => {
     const tickerAnim = await page.locator("[data-ticker] .ticker-track").evaluate((el) => getComputedStyle(el).animationName);
     check("reduced motion: the ticker does not move and the list scrolls by hand", tickerAnim === "none" && (await page.locator('[data-ticker] [role="region"]').count()) === 1, tickerAnim);
     check("reduced motion: the explainer is stepped by hand, not by the scroll", (await page.locator('[data-explainer="steps"]').count()) === 1 && (await page.locator('[data-explainer="scroll"]').count()) === 0);
+    // Regression: with reduced motion the ticker stops animating, and its hidden screen-reader text then escaped the scroller and widened the whole page by thousands of pixels.
+    check("reduced motion: the landing page does not overflow sideways at 1280 px", (await overflow(page)) <= 0, `overflow ${await overflow(page)} px`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    check("reduced motion: the landing page does not overflow sideways at 390 px", (await overflow(page)) <= 0, `overflow ${await overflow(page)} px`);
     await ctx.close();
   });
   await safe("block 16", async () => {
