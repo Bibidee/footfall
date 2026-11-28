@@ -178,6 +178,138 @@ describe("QIE ID names", function () {
     });
   });
 
+  describe("resolving a typed QIE ID, then checking it the other way", () => {
+    const resolveAnswer = (name: string, address: string | null, reason?: string) =>
+      answer({ network: "mainnet", chainId: 1990, status: "ok", name, address, registry: address ? "wallet" : null, ...(reason ? { reason } : {}) });
+    /** A stand-in server: `forward` answers qie_resolve_name, `reverse` answers qie_reverse_lookup. */
+    const server = (forward: (name: string) => Reply, reverse: (address: string) => Reply) =>
+      startMcp((args, raw) => (raw.params.name === "qie_resolve_name" ? forward((args as any).name) : reverse(args.address)));
+
+    it("asks for the name, then for the address it got, and reports that the two directions agree", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, A(7)) }), (a) => ({ body: ok(a, "shop.qie") }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        const r = await q.resolveQieName("  Shop.QIE ");
+        expect(r).to.deep.include({ status: "resolved", name: "shop.qie", address: A(7) });
+        expect((r as any).reverse).to.deep.equal({ kind: "same" });
+        expect(typeof r.checkedAt).to.equal("number");
+        expect(r.ms).to.be.at.least(0);
+        expect(mcp.requests.map((x) => x.raw.params.name)).to.deep.equal(["qie_resolve_name", "qie_reverse_lookup"]);
+        expect(mcp.requests[0].raw.params.arguments).to.deep.equal({ name: "shop.qie", network: "mainnet" });
+        expect(mcp.requests[1].raw.params.arguments).to.deep.equal({ address: A(7), network: "mainnet" });
+      } finally { await mcp.close(); }
+    });
+
+    it("says so when the address's own default name is a different one", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, A(8)) }), (a) => ({ body: ok(a, "other.qie") }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        const r = await q.resolveQieName("shop.qie");
+        expect(r.status).to.equal("resolved");
+        expect((r as any).reverse).to.deep.equal({ kind: "different", name: "other.qie" });
+      } finally { await mcp.close(); }
+    });
+
+    it("says so when the address has no name pointing back", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, A(9)) }), (a) => ({ body: ok(a, null) }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        expect(((await q.resolveQieName("shop.qie")) as any).reverse).to.deep.equal({ kind: "none" });
+      } finally { await mcp.close(); }
+    });
+
+    it("reports a name with no record as unregistered and asks nothing more", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, null, "QIE ID not found: no record maps this name to an address on mainnet.") }), (a) => ({ body: ok(a, null) }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        const r = await q.resolveQieName("nobody.qie");
+        expect(r.status).to.equal("unregistered");
+        expect((r as any).reason).to.match(/not found/);
+        expect(mcp.requests).to.have.length(1);
+      } finally { await mcp.close(); }
+    });
+
+    for (const [label, reply] of [
+      ["a server error", { status: 500, body: "boom" }],
+      ["an answer that is not JSON", { body: "event: message\ndata: nope\n\n" }],
+      ["a tool error", { body: answer({ error: "x" }, true) }],
+      ["an answer about a different name", { body: resolveAnswer("someone-else.qie", A(3)) }],
+      ["the zero address", { body: resolveAnswer("shop.qie", "0x" + "0".repeat(40)) }],
+      ["something that is not an address", { body: resolveAnswer("shop.qie", "0x1234") }],
+      ["an unfamiliar status", { body: answer({ status: "unresolved", name: "shop.qie", address: null }) }],
+    ] as [string, Reply][]) {
+      it(`reports ${label} as unavailable, never as a missing name and never as an address`, async () => {
+        const mcp = await server(() => reply, (a) => ({ body: ok(a, null) }));
+        try {
+          const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+          const r = await q.resolveQieName("shop.qie");
+          expect(r.status).to.equal("unavailable");
+          expect((r as any).address).to.equal(undefined);
+        } finally { await mcp.close(); }
+      });
+    }
+
+    it("asks once per name, in any letter case", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, A(10)) }), (a) => ({ body: ok(a, "shop.qie") }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        await Promise.all([q.resolveQieName("shop.qie"), q.resolveQieName("SHOP.qie"), q.resolveQieName(" shop.qie")]);
+        expect(mcp.requests.filter((x) => x.raw.params.name === "qie_resolve_name")).to.have.length(1);
+      } finally { await mcp.close(); }
+    });
+
+    it("never sends text that is not a plain QIE ID, and never completes a bare label", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, A(11)) }), (a) => ({ body: ok(a, null) }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        for (const bad of ["", "shop", "a b.qie", "x..qie", "тест.qie", "0x" + "1".repeat(40), "shop.qie; drop", "a".repeat(100) + ".qie"]) {
+          expect((await q.resolveQieName(bad)).status, JSON.stringify(bad)).to.equal("unavailable");
+        }
+        expect(mcp.requests).to.have.length(0);
+      } finally { await mcp.close(); }
+    });
+
+    it("with lookups off it makes no request and says why", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, A(12)) }), (a) => ({ body: ok(a, null) }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: "" });
+        const r = await q.resolveQieName("shop.qie");
+        expect(r.status).to.equal("unavailable");
+        expect((r as any).reason).to.match(/switched off/);
+        expect(mcp.requests).to.have.length(0);
+      } finally { await mcp.close(); }
+    });
+
+    it("keeps forward lookups inside the three-at-a-time limit", async () => {
+      const mcp = await server((n) => ({ body: resolveAnswer(n, A(13)), delayMs: 40 }), (a) => ({ body: ok(a, "x.qie"), delayMs: 10 }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        await Promise.all(Array.from({ length: 12 }, (_, i) => q.resolveQieName(`shop${i}.qie`)));
+        expect(mcp.maxLive()).to.be.at.most(3);
+      } finally { await mcp.close(); }
+    });
+
+    it("reads the forward answer strictly", () => {
+      const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: "http://127.0.0.1:1/mcp" });
+      expect(q.parseResolveName(resolveAnswer("a.qie", A(1)), "a.qie")).to.deep.equal({ address: A(1) });
+      expect(q.parseResolveName(resolveAnswer("a.qie", null, "No record."), "a.qie")).to.deep.equal({ address: null, reason: "No record." });
+      expect(q.parseResolveName(resolveAnswer("A.QIE", A(1)), "a.qie")).to.deep.equal({ address: A(1) });
+      expect(q.parseResolveName(resolveAnswer("b.qie", A(1)), "a.qie")).to.equal(null);
+      expect(q.parseResolveName("garbage", "a.qie")).to.equal(null);
+      expect(q.parseResolveName(answer({ status: "ok", address: A(1) }), "a.qie")).to.deep.equal({ address: A(1) }); // a body with no name field is accepted: the request named it
+    });
+
+    it("remembers which reverse lookups failed, so a missing name is not confused with an unreachable service", async () => {
+      const mcp = await startMcp(() => ({ status: 503, body: "down" }));
+      try {
+        const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: mcp.url });
+        expect(await q.lookupQieId(A(20))).to.equal(null);
+        expect(q.lookupFailed(A(20))).to.equal(true);
+        expect(q.lookupFailed(A(21))).to.equal(false);
+      } finally { await mcp.close(); }
+    });
+  });
+
   (process.env.LIVE === "1" ? describe : describe.skip)("the live QIE service (LIVE=1)", () => {
     it("returns qie.qie for the holder of that name and no name for an address that has none", async () => {
       const q = load({ NEXT_PUBLIC_CHAIN_ID: "1990", NEXT_PUBLIC_QIE_ID_URL: undefined });

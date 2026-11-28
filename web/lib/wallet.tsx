@@ -27,6 +27,8 @@ type Ctx = {
   write?: Footfall;
   walletKind?: string;
   wrongChain: boolean;
+  /** The chain id the wallet reports, once known. */
+  walletChainId?: number;
   connect: () => Promise<void>;
   switchChain: () => Promise<void>;
   /** The last wallet problem in plain words (no wallet, refused connection, network could not be added). Shown once, in the shell. */
@@ -162,7 +164,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <WalletCtx.Provider value={{ publicClient, read, account, write, walletKind, wrongChain: !!walletChain && walletChain !== chain.id, connect, switchChain, error, dismissError }}>
+    <WalletCtx.Provider value={{ publicClient, read, account, write, walletKind, walletChainId: walletChain, wrongChain: !!walletChain && walletChain !== chain.id, connect, switchChain, error, dismissError }}>
       {children}
     </WalletCtx.Provider>
   );

@@ -9,21 +9,27 @@ import { buildReplay, stateAt, type ReplayEvent } from "@/lib/replay";
 import { cn } from "@/lib/utils";
 
 const BEATS = [
-  { title: "Commit", body: "The funder names the builder, 3 to 50 merchant wallets, the programme window, the minimum payment, the repeat interval and two reward tiers. Terms freeze at funding." },
-  { title: "Deposit", body: "The funder approves QUSDC, then creates the programme. The whole grant moves into the contract in that one transaction." },
-  { title: "Settle", body: "Enrolled merchants create invoices. Customers pay through the contract, which checks the payer, the window and that the merchant received exactly the invoice amount." },
-  { title: "Release", body: "When enough merchants have been paid twice, a set time apart, a tier is earned and anyone can send it to the builder. After the end, tiers that were not earned go back to the funder." },
+  { title: "Define", body: "The funder names the builder, 3 to 50 merchant wallets, the programme window, the minimum payment, the repeat interval and two reward tiers. That is the outcome being bought." },
+  { title: "Commit", body: "The funder approves QUSDC and creates the programme. The whole grant moves into the contract in that one transaction, and the terms freeze." },
+  { title: "Observe", body: "Enrolled merchants create invoices. Customers pay through the contract, which checks the payer, the window and that the merchant received exactly the invoice amount." },
+  { title: "Unlock", body: "When enough merchants have been paid twice, a set time apart, a tier is earned and anyone can send it to the builder." },
+  { title: "Recover", body: "After the end, tiers that were not earned go back to the funder. Nothing is left locked." },
 ] as const;
 
-const EDGES = [0, 0.16, 0.32, 0.68, 1] as const;
+/** Where the scroll (0 to 1) switches from one beat to the next. */
+const EDGES = [0, 0.12, 0.26, 0.56, 0.8, 1] as const;
 
-/** Where the replay stands at the end of each beat, and how many moments belong to Settle (everything up to the last activation). */
-function settleEndOf(events: readonly ReplayEvent[]) {
-  let lastAct = -1, lastMark = -1;
-  events.forEach((e, i) => { if (e.kind === "mark") { lastMark = i; if (e.role === "activation") lastAct = i; } });
-  return (lastAct >= 0 ? lastAct : lastMark) + 1;
+/** The replay step at the end of each beat: before anything exists, the funded programme, the last activation, the last tier or claim, everything. */
+function endsOf(events: readonly ReplayEvent[]) {
+  let lastAct = -1, lastMark = -1, lastMoney = -1;
+  events.forEach((e, i) => {
+    if (e.kind === "mark") { lastMark = i; if (e.role === "activation") lastAct = i; }
+    else if (e.kind === "tier" || e.kind === "claim") lastMoney = i;
+  });
+  const settle = (lastAct >= 0 ? lastAct : lastMark) + 1;
+  const unlock = Math.max(settle, lastMoney + 1);
+  return [-1, 0, settle, unlock, events.length] as const;
 }
-const endStep = (beat: number, n: number, settleEnd: number) => (beat === 0 ? -1 : beat === 1 ? 0 : beat === 2 ? settleEnd : n);
 
 /** Scroll position (0 to 1) through a tall track whose sticky frame stays on screen. */
 function useScrollProgress(track: RefObject<HTMLElement | null>, frame: RefObject<HTMLElement | null>, on: boolean) {
@@ -70,7 +76,8 @@ function facts(beat: number, v: ProgramView, events: readonly ReplayEvent[], ste
   if (beat === 1) return `${fmtAmount(v.escrow.deposited)} deposited and locked.`;
   if (beat === 2) return `${s.activated.size} of ${v.program.rosterSize} wallets activated so far.`;
   const word = (n: 0 | 1) => (s.refunded[n] ? WORD[3] : s.claimed[n] ? WORD[2] : s.tierEarned[n] ? WORD[1] : WORD[0]);
-  return `Tier 1 ${word(0)} (${fmtAmount(t.amount1)}), tier 2 ${word(1)} (${fmtAmount(t.amount2)}).`;
+  if (beat === 3) return `Tier 1 ${word(0)} (${fmtAmount(t.amount1)}), tier 2 ${word(1)} (${fmtAmount(t.amount2)}).`;
+  return `${fmtAmount(s.money.paid)} paid to the builder, ${fmtAmount(s.money.returned)} returned to the funder, ${fmtAmount(s.money.locked)} still locked.`;
 }
 
 function Caption({ i, active, v, events, step, onPick }: { i: number; active: boolean; v?: ProgramView; events: readonly ReplayEvent[]; step: number; onPick?: () => void }) {
@@ -104,7 +111,7 @@ export function Explainer() {
   const v = p.status === "ready" ? p.view : undefined;
   const events = useMemo(() => (v ? buildReplay(v) : []), [v]);
   const n = events.length;
-  const settleEnd = useMemo(() => settleEndOf(events), [events]);
+  const ends = useMemo(() => endsOf(events), [events]);
   const reduced = usePrefersReducedMotion();
   const wide = useWide();
   const scrolly = !!v && wide && !reduced;
@@ -112,16 +119,20 @@ export function Explainer() {
   const track = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const progress = useScrollProgress(track, frame, scrolly);
-  const [picked, setPicked] = useState(3);
+  const [picked, setPicked] = useState(BEATS.length - 1);
 
-  let beat = picked;
-  let step = endStep(picked, n, settleEnd);
+  let beat: number = picked;
+  let step: number = ends[picked];
   if (scrolly) {
-    beat = progress < EDGES[1] ? 0 : progress < EDGES[2] ? 1 : progress < EDGES[3] ? 2 : 3;
+    beat = EDGES.findIndex((e, i) => i > 0 && progress < e) - 1;
+    if (beat < 0) beat = BEATS.length - 1;
     const f = (progress - EDGES[beat]) / (EDGES[beat + 1] - EDGES[beat]);
-    if (beat <= 1) step = beat === 0 ? -1 : 0;
-    else if (beat === 2) step = settleEnd <= 0 ? 0 : 1 + Math.min(settleEnd - 1, Math.floor(f * settleEnd));
-    else { const rest = n - settleEnd; step = rest <= 0 ? n : settleEnd + 1 + Math.min(rest - 1, Math.floor(f * rest)); }
+    if (beat <= 1) step = ends[beat];
+    else {
+      // inside a beat the programme moves through the recorded moments that belong to it
+      const from = ends[beat - 1], span = ends[beat] - from;
+      step = span <= 0 ? ends[beat] : from + 1 + Math.min(span - 1, Math.floor(f * span));
+    }
   }
 
   const heading = <h2 id="how" className="heading text-4xl md:text-5xl">How a grant resolves</h2>;
@@ -141,7 +152,7 @@ export function Explainer() {
     return (
       <section aria-labelledby="how" className="flex flex-col gap-6">
         {heading}
-        <div ref={track} className="min-h-[380vh]" data-explainer="scroll">
+        <div ref={track} className="min-h-[440vh]" data-explainer="scroll">
           <div ref={frame} className="sticky top-4 grid items-start gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
             <ol>{BEATS.map((_, i) => <Caption key={i} i={i} active={i === beat} v={v} events={events} step={step} />)}</ol>
             {stage}
@@ -155,7 +166,7 @@ export function Explainer() {
     <section aria-labelledby="how" className="flex flex-col gap-6" data-explainer="steps">
       {heading}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-12">
-        <div role="tablist" aria-label="Steps of a grant" className="grid grid-cols-4 gap-1 lg:hidden">
+        <div role="tablist" aria-label="Steps of a grant" className="grid grid-cols-5 gap-1 lg:hidden">
           {BEATS.map((b, i) => (
             <button
               key={b.title}
@@ -164,13 +175,13 @@ export function Explainer() {
               aria-selected={picked === i}
               aria-controls="explainer-panel-mobile"
               onClick={() => setPicked(i)}
-              className={cn("min-h-11 rounded-full border-2 px-1 text-sm font-semibold transition-colors duration-[var(--dur-press)]", picked === i ? "border-ink bg-ink text-primary-foreground" : "border-edge text-ink hover:border-ink hover:bg-sunk")}
+              className={cn("min-h-11 rounded-full border-2 px-0.5 text-[0.8125rem] font-semibold transition-colors duration-[var(--dur-press)] sm:px-1 sm:text-sm", picked === i ? "border-ink bg-ink text-primary-foreground" : "border-edge text-ink hover:border-ink hover:bg-sunk")}
             >
-              <span aria-hidden className="mr-1 text-xs opacity-70">{i + 1}</span>{b.title}
+              <span aria-hidden className="mr-0.5 hidden text-xs opacity-70 sm:mr-1 sm:inline">{i + 1}</span>{b.title}
             </button>
           ))}
         </div>
-        <ol className="max-lg:hidden">{BEATS.map((_, i) => <Caption key={i} i={i} active={i === picked} v={v} events={events} step={endStep(i, n, settleEnd)} onPick={() => setPicked(i)} />)}</ol>
+        <ol className="max-lg:hidden">{BEATS.map((_, i) => <Caption key={i} i={i} active={i === picked} v={v} events={events} step={ends[i]} onPick={() => setPicked(i)} />)}</ol>
         <div className="lg:hidden" role="tabpanel" id="explainer-panel-mobile" aria-live="polite">
           <p className="max-w-[56ch]">{BEATS[picked].body}</p>
           <p className="mt-2 max-w-[56ch] font-mono text-xs">{facts(picked, v, events, step)}</p>

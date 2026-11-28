@@ -54,6 +54,7 @@ export const REVERT_MESSAGES: Record<string, string> = {
 
 /** Extracts a human-readable reason from a viem error thrown by simulateContract/writeContract. */
 export function explainError(err: unknown): string {
+  if (err instanceof TransactionReverted) return "The transaction was mined but failed, so nothing moved. Gas was spent. Check the transaction on the explorer for the reason.";
   if (err instanceof BaseError) {
     const reverted = err.walk((e) => e instanceof ContractFunctionRevertedError);
     if (reverted instanceof ContractFunctionRevertedError) {
@@ -68,6 +69,17 @@ export function explainError(err: unknown): string {
 
 /** Called with the transaction hash as soon as it is broadcast (before confirmation). */
 export type WriteOpts = { onHash?: (hash: Hash) => void };
+
+/**
+ * The transaction was mined and its receipt says it failed. That is a definite outcome: the hash is known, gas was spent and no
+ * tokens moved. It is different from not knowing whether a broadcast transaction was mined (a receipt query that fails or times out).
+ */
+export class TransactionReverted extends Error {
+  constructor(readonly hash: Hash) {
+    super(`transaction ${hash} reverted`);
+    this.name = "TransactionReverted";
+  }
+}
 
 /**
  * QIE's public RPC under-estimates gas: a QUSDC transfer and Footfall.createProgram both ran out of gas on
@@ -122,7 +134,7 @@ export class Footfall {
     const hash = await w.writeContract({ ...(request as object), gas: gasLimitFor(functionName, est, functionName === "createProgram" ? (args[1] as unknown[]).length : 0) } as never);
     opts?.onHash?.(hash);
     const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
-    if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
+    if (receipt.status !== "success") throw new TransactionReverted(hash);
     return { hash, receipt };
   }
 
@@ -142,7 +154,29 @@ export class Footfall {
     });
     const hash = await w.writeContract({ ...request, gas: gasLimitFor("approve", est) });
     opts?.onHash?.(hash);
-    await this.publicClient.waitForTransactionReceipt({ hash });
+    const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
+    if (receipt.status !== "success") throw new TransactionReverted(hash);
+    return hash;
+  }
+
+  /**
+   * Sets this contract's allowance on the settlement token back to zero. Use it after an approval that was not followed by the
+   * action it was for (for example a programme that could not be created). Footfall has no authority over the allowance: it is the
+   * token's own approve(), so this is the standard way to withdraw a permission and works for any ERC-20.
+   */
+  async revokeAllowance(opts?: WriteOpts): Promise<Hash> {
+    const token = await this.token();
+    const w = this.wallet();
+    const { request } = await this.publicClient.simulateContract({
+      address: token, abi: erc20Abi, functionName: "approve", args: [this.address, 0n], account: w.account,
+    });
+    const est = await this.publicClient.estimateContractGas({
+      address: token, abi: erc20Abi, functionName: "approve", args: [this.address, 0n], account: w.account,
+    });
+    const hash = await w.writeContract({ ...request, gas: gasLimitFor("approve", est) });
+    opts?.onHash?.(hash);
+    const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
+    if (receipt.status !== "success") throw new TransactionReverted(hash);
     return hash;
   }
 
@@ -201,6 +235,9 @@ export class Footfall {
       payer: inv.payer,
       paidAt: inv.paidAt,
       expiresAt: prog.terms.end, // invoice expiry == programme end
+      /** When the programme opens, and the chain's clock when this was read: they say whether an unpayable invoice is early or expired. */
+      startsAt: prog.terms.start,
+      now,
       payable: exists && !inv.paid && now >= prog.terms.start && now < prog.terms.end,
     };
   }

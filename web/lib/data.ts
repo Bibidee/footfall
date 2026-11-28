@@ -53,6 +53,8 @@ export type ProgramView = {
   minGap: number;
   /** Latest block timestamp at read time, and the wall clock when it was read (to keep "now" moving). */
   chainNow: number;
+  /** Number of the block the chain time above was read from: the snapshot the analysis is taken at. */
+  chainBlock: bigint;
   fetchedAt: number;
   timelines: Timeline[];
   /** When each tier was earned: the activation time of the Nth activated merchant (derived from contract state). */
@@ -75,6 +77,7 @@ export type ChainState = {
   escrow: ProgramView["escrow"];
   tiers: [number, number];
   chainNow: number;
+  chainBlock: bigint;
   fetchedAt: number;
 };
 
@@ -115,7 +118,7 @@ export async function loadState(read: Footfall, id: bigint): Promise<ChainState>
     id, program, roster, merchants, essential,
     escrow: { deposited: esc[0], earned: esc[1], locked: esc[2], claimed: esc[3], refunded: esc[4], remaining: esc[5] },
     tiers: [t1, t2],
-    chainNow: Number(block.timestamp), fetchedAt: Date.now(),
+    chainNow: Number(block.timestamp), chainBlock: block.number, fetchedAt: Date.now(),
   };
 }
 
@@ -182,7 +185,7 @@ export function buildView(s: ChainState, h?: History, historyFailed = false): Pr
     id: s.id, program, roster: s.roster, merchants,
     escrow: s.escrow, tiers: s.tiers,
     start: Number(program.terms.start), end: Number(program.terms.end), minGap,
-    chainNow: s.chainNow, fetchedAt: s.fetchedAt,
+    chainNow: s.chainNow, chainBlock: s.chainBlock, fetchedAt: s.fetchedAt,
     timelines,
     tierEarnedAt: [earnedAt(program.terms.threshold1), earnedAt(program.terms.threshold2)],
     events,

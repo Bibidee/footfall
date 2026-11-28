@@ -21,6 +21,14 @@ export const parseToken = (s: string): bigint | undefined => {
   if (!/^\d+(\.\d{1,6})?$/.test(s.trim())) return undefined;
   return parseUnits(s.trim(), 6);
 };
+/** A native-token (gas) amount for reading: up to 5 decimals, "<0.00001" for dust, "0" for none. */
+export const fmtNative = (wei: bigint, decimals = 18, places = 5) => {
+  if (wei === 0n) return "0";
+  const [i, f = ""] = formatUnits(wei, decimals).split(".");
+  const frac = f.slice(0, places).replace(/0+$/, "");
+  if (i === "0" && frac === "") return `<0.${"0".repeat(places - 1)}1`;
+  return frac ? `${NF.format(BigInt(i))}.${frac}` : NF.format(BigInt(i));
+};
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const fmtTime = (t: bigint | number) =>
   new Date(Number(t) * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });

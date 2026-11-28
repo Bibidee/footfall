@@ -22,3 +22,17 @@ export function Note({ tone = "plain", children, className }: { tone?: "plain" |
     </div>
   );
 }
+
+/** Nothing here yet: says so, says why it matters, and offers the next step. */
+export function EmptyState({ title, children, action, className }: { title: string; children?: ReactNode; action?: ReactNode; className?: string }) {
+  return (
+    <div className={cn("plate flex flex-col items-start gap-3 rounded-xl p-6 md:p-8", className)}>
+      <div aria-hidden className="flex gap-1.5">
+        <span className="mark" data-mark="enrolled" /><span className="mark" data-mark="enrolled" /><span className="mark" data-mark="enrolled" />
+      </div>
+      <h2 className="heading text-3xl">{title}</h2>
+      {children && <div className="max-w-[60ch] text-mid">{children}</div>}
+      {action && <div className="mt-1 flex flex-wrap gap-3">{action}</div>}
+    </div>
+  );
+}

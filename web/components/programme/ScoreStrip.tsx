@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * The programme's score, kept on screen once the page header has scrolled away: activated wallets and where the money is.
  * It repeats figures that are in the header, so it is hidden from assistive technology and holds nothing to click.
  */
-export function ScoreStrip({ v, watch }: { v: ProgramView; watch: RefObject<HTMLElement | null> }) {
+export function ScoreStrip({ v, watch, className }: { v: ProgramView; watch: RefObject<HTMLElement | null>; /** Extra classes for the fixed bar, for example an offset that clears a sidebar. */ className?: string }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const el = watch.current;
@@ -32,6 +32,7 @@ export function ScoreStrip({ v, watch }: { v: ProgramView; watch: RefObject<HTML
       className={cn(
         "pointer-events-none fixed inset-x-0 top-0 z-30 border-b border-rule bg-white/95 shadow-[0_10px_24px_-18px_rgba(40,30,10,0.35)] backdrop-blur transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none",
         show ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0",
+        className,
       )}
     >
       <div className="mx-auto flex max-w-[80rem] flex-wrap items-center gap-x-6 gap-y-1 px-[max(1rem,env(safe-area-inset-left))] py-2 sm:px-6 lg:px-10">

@@ -23,10 +23,13 @@ type TierProps = {
   onRefund: (tier: 1 | 2) => void;
   /** Which tier the shared transaction state belongs to. */
   activeTier?: 1 | 2;
+  /** From "sent but not confirmed": look the transaction up again, or (once the person has checked) allow sending it again. */
+  onRecheck?: () => void;
+  onSendAgain?: () => void;
 };
 
 /** Two tiers as two plates: the amount on the same display the landing page uses, what it needs drawn as pads, and the one action that is valid. */
-export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, activeTier }: TierProps) {
+export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, activeTier, onRecheck, onSendAgain }: TierProps) {
   const t = v.program.terms;
   const ended = v.end <= v.chainNow + Math.floor((Date.now() - v.fetchedAt) / 1000);
   const tiers = [
@@ -52,12 +55,12 @@ export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, a
                 ))}
               </div>
               <p className="mt-2 text-sm text-mid">
-                Needs {x.threshold} activated wallet{x.threshold === 1 ? "" : "s"}. Cheapest way to force it: {fmtAmount(2n * t.minAmount * BigInt(x.threshold))} paid to the merchants.
+                Needs {x.threshold} activated wallet{x.threshold === 1 ? "" : "s"}, which takes at least {fmtAmount(2n * t.minAmount * BigInt(x.threshold))} in payments to the cohort.
               </p>
             </div>
             <div className="mt-auto">
               {x.state === 1 && (wallet === "ready" ? (
-                <TxButton variant="hivis" state={mine} onClick={() => onClaim(x.n)}>
+                <TxButton variant="hivis" state={mine} onClick={() => onClaim(x.n)} onRecheck={onRecheck} onSendAgain={onSendAgain}>
                   Claim {fmtAmount(x.amount)} for the builder
                 </TxButton>
               ) : (
@@ -66,7 +69,7 @@ export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, a
                 </Button>
               ))}
               {x.state === 0 && ended && (wallet === "ready" ? (
-                <TxButton variant="outline" state={mine} onClick={() => onRefund(x.n)}>
+                <TxButton variant="outline" state={mine} onClick={() => onRefund(x.n)} onRecheck={onRecheck} onSendAgain={onSendAgain}>
                   Refund to funder
                 </TxButton>
               ) : (

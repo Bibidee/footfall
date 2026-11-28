@@ -6,7 +6,7 @@ import type { ProgramView } from "@/lib/data";
 import { fmtDuration, fmtStamp, fmtToken, fmtAmount } from "@/lib/format";
 
 /** The immutable terms, exactly as stored on-chain. The hash identifies them; the stored terms are authoritative. */
-export function FixedPolicy({ v }: { v: ProgramView }) {
+export function FixedPolicy({ v, hash = true }: { v: ProgramView; /** Show the policy hash and the line about recomputing it (the dashboard's policy tab shows both with a real check instead). */ hash?: boolean }) {
   const t = v.program.terms;
   const rows: [string, ReactNode][] = [
     ["Funder", <Addr key="f" a={t.funder} />],
@@ -28,14 +28,14 @@ export function FixedPolicy({ v }: { v: ProgramView }) {
           </div>
         ))}
       </dl>
-      <div className="flex flex-wrap items-center gap-3">
+      {hash && <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-sm">
           <span className="text-mid">Policy hash </span>
           <span className="font-mono text-xs break-all">{v.program.policyHash}</span>
         </p>
         <CopyButton value={v.program.policyHash} label="Copy hash" />
-      </div>
-      {FOOTFALL_ADDRESS && (
+      </div>}
+      {hash && FOOTFALL_ADDRESS && (
         <p className="text-sm text-mid">
           Recompute it from the stored terms and roster with the encoding in the repository docs, or read the verified contract on the{" "}
           <a className="link" href={`${EXPLORER}/address/${FOOTFALL_ADDRESS}?tab=contract`} target="_blank" rel="noreferrer">explorer</a>.

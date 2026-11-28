@@ -41,3 +41,8 @@ export const FEATURED_PROGRAM_ID = (() => { const v = digits(process.env.NEXT_PU
 
 export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;
+
+/** The public source repository (linked from the footer and the security page). */
+export const REPO_URL = "https://github.com/Bibidee/footfall";
+/** QIE's documentation, for people who need the network details. */
+export const QIE_DOCS_URL = "https://docs.qie.digital/";

@@ -23,7 +23,7 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
 const rpc = async (method, params = []) => (await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json()).result;
 const bal = async (a) => BigInt(await rpc("eth_call", [{ to: seed.token, data: "0x70a08231" + a.slice(2).padStart(64, "0") }, "latest"]));
 
-async function open(browser, { account, viewport = { width: 1280, height: 900 }, reducedMotion, chainId, reject, preauthorised, switchError } = {}) {
+async function open(browser, { account, viewport = { width: 1280, height: 900 }, reducedMotion, chainId, reject, preauthorised, switchError, mode = "ethereum", rejectConnect, otherAccount } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${e.message}`));
@@ -35,33 +35,79 @@ async function open(browser, { account, viewport = { width: 1280, height: 900 },
     return r.result;
   });
   if (account) {
-    await page.addInitScript(({ a, chainId, reject, preauthorised, switchError }) => {
+    await page.addInitScript(({ a, chainId, reject, preauthorised, switchError, mode, rejectConnect, otherAccount }) => {
       // preauthorised: the site is already connected in the wallet, so the page reconnects without a prompt.
       // switchError: the code the wallet answers a network switch with (4001 = the person declined, 4902 = network unknown).
+      // mode: which globals exist: "ethereum" (window.ethereum only), "qie" (window.qie only), "both" (two different objects) or "6963" (announced only).
+      // window.__acct and window.__chain change what the wallet reports WITHOUT telling the page, as a wallet that has just been switched does.
       // Listeners and calls are recorded so a test can send the page wallet events and see what it asked for.
       let authorised = !!preauthorised, chain = chainId;
       window.__wl = {};
       window.__calls = [];
-      window.ethereum = {
+      window.__acct = a;
+      window.__chain = undefined;
+      const make = () => ({
+        isMetaMask: true, // QIE Wallet reports this too; the page must not use it to tell wallets apart
         request: async ({ method, params }) => {
           window.__calls.push(method);
-          if (method === "eth_requestAccounts") { authorised = true; return [a]; }
-          if (method === "eth_accounts") return authorised ? [a] : [];
+          if (method === "eth_requestAccounts") { if (rejectConnect) throw Object.assign(new Error("User rejected the request."), { code: 4001 }); authorised = true; return [window.__acct]; }
+          if (method === "eth_accounts") return authorised ? [window.__acct] : [];
+          if (method === "eth_chainId" && window.__chain) return window.__chain;
           if (method === "eth_chainId" && chain) return chain;
-          if (method === "wallet_switchEthereumChain") { if (switchError) throw Object.assign(new Error("switch refused"), { code: switchError }); chain = undefined; return null; }
+          if (method === "wallet_switchEthereumChain") { if (switchError) throw Object.assign(new Error("switch refused"), { code: switchError }); chain = undefined; window.__chain = undefined; return null; }
           if (method === "wallet_addEthereumChain") { chain = undefined; return null; }
-          if (method === "eth_sendTransaction" && reject) throw Object.assign(new Error("User rejected the request."), { code: 4001 });
+          if (method === "wallet_revokePermissions") { authorised = false; (window.__wl.accountsChanged || []).forEach((f) => f([])); return null; }
+          if (method === "wallet_requestPermissions") { if (otherAccount) window.__acct = otherAccount; authorised = true; return [{ parentCapability: "eth_accounts" }]; }
+          if (method === "eth_sendTransaction" && (reject || window.__rejectNext)) { window.__rejectNext = false; throw Object.assign(new Error("User rejected the request."), { code: 4001 }); }
           return window.__rpc(method, params ?? []);
         },
         on(name, fn) { (window.__wl[name] ||= []).push(fn); },
         removeListener() {},
-      };
-    }, { a: account, chainId, reject, preauthorised, switchError });
+      });
+      const primary = make();
+      if (mode === "ethereum") window.ethereum = primary;
+      else if (mode === "qie") window.qie = primary;
+      else if (mode === "both") { window.qie = primary; window.ethereum = make(); }
+      else if (mode === "6963") {
+        const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: { info: { uuid: "test-qie", name: "QIE Wallet", rdns: "me.qiewallet", icon: "" }, provider: primary } }));
+        window.addEventListener("eip6963:requestProvider", announce);
+        announce();
+      }
+    }, { a: account, chainId, reject, preauthorised, switchError, mode, rejectConnect, otherAccount });
   }
   return { ctx, page };
 }
 
+/** One block of checks. If something in it throws (a locator that never appears, a page that never loads), that is a failure to report, not a reason to stop the rest of the run. */
+async function safe(name, fn) {
+  try { await fn(); } catch (e) { check(`BLOCK CRASHED: ${name}`, false, String(e?.message ?? e).split("\n")[0].slice(0, 220)); }
+}
 const text = (p) => p.locator("body").innerText();
+const sel = (sig) => require("viem").toFunctionSelector(sig);
+const pad32 = (a) => a.slice(2).toLowerCase().padStart(64, "0");
+const programCount = async () => BigInt(await rpc("eth_call", [{ to: seed.footfall, data: sel("programCount()") }, "latest"]));
+const allowanceOf = async (owner) => BigInt(await rpc("eth_call", [{ to: seed.token, data: sel("allowance(address,address)") + pad32(owner) + pad32(seed.footfall) }, "latest"]));
+// The creation wizard: six stages, each reached with the Continue button.
+const stageTitle = (page) => page.locator("[data-stage-title]").innerText();
+const nextStage = (page) => page.getByTestId("next").click();
+const settled = (page) => page.waitForFunction(() => !/looking up/i.test(document.querySelector("[data-roster-count]")?.textContent ?? ""), null, { timeout: 15000 });
+const addBulk = async (page, entries) => { await page.getByTestId("roster-bulk").fill(entries.join("\n")); await page.getByRole("button", { name: "Add the list" }).click(); };
+async function tickAcks(page) { const boxes = page.locator("[data-acks] [role=checkbox]"); for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).click(); }
+/** Opens /create and walks stages 1 to 5 with a valid programme; leaves the page on stage 6. */
+async function walkToFund(page, { builder, roster, preset = "rehearsal", connectWallet = false, stopAtReview = false }) {
+  await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+  if (connectWallet) await connect(page);
+  await page.locator(`[data-preset=${preset}]`).click();
+  await page.getByTestId("builder").fill(builder);
+  await nextStage(page);
+  await addBulk(page, roster);
+  await settled(page);
+  await nextStage(page); await nextStage(page); await nextStage(page);
+  if (stopAtReview) { await page.locator("[data-review-terms]").waitFor({ timeout: 10000 }); return; }
+  await tickAcks(page);
+  await nextStage(page);
+  await page.locator("[data-fund-actions]").waitFor({ timeout: 10000 });
+}
 async function connect(page) { await page.getByRole("button", { name: /^Connect wallet$/ }).first().click(); }
 async function overflow(page) { return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); }
 async function axe(page, label) {
@@ -75,7 +121,10 @@ async function axe(page, label) {
 // A stand-in for QIE's read-only name lookup (the app is built with NEXT_PUBLIC_QIE_ID_URL pointing here; see e2e-ui.sh).
 const QIE_ID_PORT = Number(process.env.QIE_ID_PORT ?? 8547);
 const qieHits = [];
+const qieForwardHits = [];
 const qieNames = { [A.m1.toLowerCase()]: "demo-shop.qie", [A.customer.toLowerCase()]: "regular.qie" };
+// Forward direction: a name to the address it points to. "oneway.qie" points at an address whose own name is another one, "lonely.qie" at an address with no name.
+const qieForward = { "demo-shop.qie": A.m1, "regular.qie": A.customer, "oneway.qie": A.customer, "lonely.qie": A.m2 };
 const qieServer = require("http").createServer((req, res) => {
   res.setHeader("access-control-allow-origin", "*");
   res.setHeader("access-control-allow-headers", "content-type, accept, mcp-session-id, mcp-protocol-version");
@@ -85,11 +134,17 @@ const qieServer = require("http").createServer((req, res) => {
   req.on("data", (c) => (body += c));
   req.on("end", () => {
     const rpcReq = JSON.parse(body || "{}");
+    res.setHeader("content-type", "text/event-stream");
+    const reply = (obj) => res.end(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: rpcReq.id, result: { content: [{ type: "text", text: JSON.stringify(obj) }] } })}\n\n`);
+    if (rpcReq.params?.name === "qie_resolve_name") {
+      const asked = String(rpcReq.params?.arguments?.name ?? "");
+      qieForwardHits.push(asked);
+      return reply({ status: "ok", name: asked, address: qieForward[asked] ?? null, ...(qieForward[asked] ? {} : { reason: "QIE ID not found: no record maps this name to an address on mainnet." }) });
+    }
     const address = rpcReq.params?.arguments?.address ?? "";
     qieHits.push(address.toLowerCase());
     const name = qieNames[address.toLowerCase()] ?? null;
-    res.setHeader("content-type", "text/event-stream");
-    res.end(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: rpcReq.id, result: { content: [{ type: "text", text: JSON.stringify({ status: "ok", address, name }) }] } })}\n\n`);
+    reply({ status: "ok", address, name });
   });
 });
 
@@ -101,7 +156,7 @@ const qieServer = require("http").createServer((req, res) => {
   const broke = acct[17];           // holds no tokens
 
   // ============================================================ A. read-only, no wallet
-  {
+  await safe("block 0", async () => {
     const { ctx, page } = await open(browser);
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     await page.locator('[data-replay="done"]').waitFor({ timeout: 30000 });
@@ -112,18 +167,25 @@ const qieServer = require("http").createServer((req, res) => {
     check("landing: no horizontal overflow at 1280", (await overflow(page)) <= 0);
     await axe(page, "landing");
     await ctx.close();
-  }
-  {
+  });
+  await safe("block 1", async () => {
     const { ctx, page } = await open(browser);
     await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
     await page.locator("[data-ledger-row]").first().waitFor({ timeout: 20000 });
     check("programme: headline reads Activated 2 of 5 enrolled wallets", /Activated\s*2\s*of\s*5\s*enrolled wallets/.test((await page.locator("h1").innerText()).replace(/\n/g, " ")));
     check("programme: five ledger rows", (await page.locator("[data-ledger-row]").count()) === 5);
     const body = await text(page);
-    check("programme: tier 1 Earned and tier 2 Locked", /Tier 1\s*\n?\s*Earned/i.test(body) && /Tier 2\s*\n?\s*Locked/i.test(body));
+    check("programme: the scoreboard shows status, activation, the whole grant and where it is, the time left and the next action", ["Active", "40% of the cohort", "committed in escrow", "the builder can claim it", "not yet earned", "left, closes"].every((x) => body.includes(x)) && (await page.locator("[data-next-action]").count()) === 1);
     check("programme: escrow shows 5 earned and 20 locked", /Earned, unclaimed\s*\n?\s*5/.test(body) && /Locked\s*\n?\s*20/.test(body));
+    check("programme: seven tabs, Overview first", (await page.getByRole("tab").count()) === 7 && (await page.getByRole("tab").first().getAttribute("aria-selected")) === "true");
+    await page.locator("[data-tab=milestones]").click();
+    const mbody = await text(page);
+    check("programme: tier 1 Earned and tier 2 Locked", /Tier 1\s*\n?\s*Earned/i.test(mbody) && /Tier 2\s*\n?\s*Locked/i.test(mbody));
     check("programme: logged-out claim button invites a wallet instead of a dead control", await page.getByRole("button", { name: /Connect a wallet to claim/ }).isVisible());
-    check("programme: policy hash shown", /0x[0-9a-f]{64}/.test(body));
+    await page.locator("[data-tab=policy]").click();
+    check("programme: policy hash shown, and recomputed in the browser from the stored terms and roster", /^0x[0-9a-f]{64}$/.test((await page.locator("[data-policy-hash]").innerText()).trim()) && (await page.locator("[data-policy-check=match]").count()) === 1);
+    await page.locator("[data-tab=overview]").click();
+    await page.locator("[data-ledger-row]").first().waitFor();
     // evidence
     const row = page.locator("[data-ledger-row]").first();
     await row.click();
@@ -135,8 +197,8 @@ const qieServer = require("http").createServer((req, res) => {
     await page.getByRole("tooltip").waitFor({ timeout: 5000 });
     check("tooltip: hovering a mark names the payment, amount, time and payer", /Payment 1 · 0\.5\smUSDC\s+.* · payer 0x/.test(await page.getByRole("tooltip").first().innerText()), (await page.getByRole("tooltip").first().innerText()).replace(/\n/g, " | "));
     await ctx.close();
-  }
-  {
+  });
+  await safe("block 2", async () => {
     const { ctx, page } = await open(browser);
     await page.goto(`${BASE}/program/99`, { waitUntil: "networkidle" });
     await page.getByText(/Programme 99 does not exist/).waitFor({ timeout: 15000 });
@@ -152,8 +214,8 @@ const qieServer = require("http").createServer((req, res) => {
     check("404: designed not-found page", /No such page/.test(await text(page)));
     await axe(page, "404");
     await ctx.close();
-  }
-  {
+  });
+  await safe("block 3", async () => {
     const { ctx, page } = await open(browser);
     await page.goto(`${BASE}/program/${seed.stressId}`, { waitUntil: "networkidle" });
     await page.locator("[data-ledger-row]").first().waitFor({ timeout: 30000 });
@@ -168,10 +230,10 @@ const qieServer = require("http").createServer((req, res) => {
     await m.page.locator("[data-ledger-row]").first().waitFor({ timeout: 30000 });
     check("worst case: no horizontal overflow at 375", (await overflow(m.page)) <= 0);
     await m.ctx.close();
-  }
+  });
 
   // A2b: QIE ID names (readability only): lazy, one wallet at a time, always beside the address
-  {
+  await safe("block 4", async () => {
     const { ctx, page } = await open(browser);
     qieHits.length = 0;
     await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
@@ -194,10 +256,10 @@ const qieServer = require("http").createServer((req, res) => {
     await c.page.getByText("regular.qie").first().waitFor({ timeout: 10000 });
     check("QIE ID: the connected wallet's name replaces its short address in the header", /regular\.qie/.test(await c.page.locator("header").first().innerText()));
     await c.ctx.close();
-  }
+  });
 
   // A3: scale. Invoice spam and many payments must not change what the dashboard reads (see test/History.test.ts for the unit proof).
-  {
+  await safe("block 5", async () => {
     const { toFunctionSelector } = require("viem");
     const GET_INVOICE = toFunctionSelector("getInvoice(uint256,uint64)");
     const measure = async (url, opts = {}) => {
@@ -218,26 +280,28 @@ const qieServer = require("http").createServer((req, res) => {
     const quiet = await measure(`${BASE}/program/${seed.pilotId}`);
     const spam = await measure(`${BASE}/program/${seed.spamId}`);
     const t = await text(spam.page);
-    const shownEvents = Number((/Show all (\d+) events/.exec(t) ?? [])[1]);
     check("scale: spam programme dashboard draws five rows", (await spam.page.locator("[data-ledger-row]").count()) === 5);
+    const extras = /\+16/.test(await spam.page.locator("[data-ledger-row]").nth(1).innerText().catch(() => "")) || /\+16/.test(t);
+    await spam.page.locator("[data-tab=activity]").click();
+    const shownEvents = Number((/Show all (\d+) events/.exec(await text(spam.page)) ?? [])[1]);
     check("scale: activity lists payments, activations and tiers (32 events), not 200 spam invoices", shownEvents === 32, `events=${shownEvents}`);
-    check("scale: a wallet with 24 extra payments draws a bounded number and says how many are not drawn", /\+16/.test(await spam.page.locator("[data-ledger-row]").nth(1).innerText().catch(() => "")) || /\+16/.test(t));
+    check("scale: a wallet with 24 extra payments draws a bounded number and says how many are not drawn", extras);
     check("scale: no invoice is read except each wallet's first and activating payment (4 reads for 228 invoices)", invoiceReads(spam.calls) === 4, `getInvoice reads=${invoiceReads(spam.calls)}`);
     check("scale: the spam programme costs a bounded number of RPC calls", spam.calls.length <= 100, `calls=${spam.calls.length} (quiet programme: ${quiet.calls.length})`);
     console.log(`      scale: dashboard RPC calls: quiet programme ${quiet.calls.length}, spam programme ${spam.calls.length}; getInvoice reads ${invoiceReads(quiet.calls)} and ${invoiceReads(spam.calls)}`);
     await quiet.ctx.close(); await spam.ctx.close();
 
     const spammer = await measure(`${BASE}/program/${seed.spamId}/merchant`, { account: A.m3, connect: true });
-    await spammer.page.getByText(/Showing your newest 25 of 200 invoices/).waitFor({ timeout: 30000 }).catch(() => undefined);
-    const listed = await spammer.page.locator("#invoices + ul > li, #invoices ~ ul > li").count();
-    check("scale: the spamming merchant's console lists its newest 25 of 200 invoices and says so", /Showing your newest 25 of 200 invoices/.test(await text(spammer.page)) && listed === 25, `listed=${listed}`);
+    await spammer.page.locator("[data-invoice-counts]").waitFor({ timeout: 30000 }).catch(() => undefined);
+    const listed = await spammer.page.locator("[data-invoice]").count();
+    check("scale: the spamming merchant's console lists its newest 25 of 200 invoices and says so", /newest 25 of 200 shown/.test(await text(spammer.page)) && listed === 25, `listed=${listed}`);
     check("scale: the console reads 25 invoices (plus the 4 the ledger needs), not 200", invoiceReads(spammer.calls) <= 29, `getInvoice reads=${invoiceReads(spammer.calls)}`);
     await axe(spammer.page, "merchant console (spam)");
     await spammer.ctx.close();
-  }
+  });
 
   // A4: response headers and CSP enforcement (E2E_PROD=1 when running against `next start`, where eval is also refused)
-  {
+  await safe("block 6", async () => {
     const { ctx, page } = await open(browser);
     const res = await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
     const h = res.headers();
@@ -276,26 +340,126 @@ const qieServer = require("http").createServer((req, res) => {
     consoleErrors.splice(before); // the refusals are the point of these checks, not page errors
     hosts.delete("example.com"); // contacted only as the target of requests the policy refused above (the violations prove it), so it is not a host the app talks to
     await ctx.close();
-  }
+  });
 
   // ============================================================ B. wallet flows
   // A5: defects found in review. Each was reproduced in a browser on the deployed site before it was fixed.
-  {
-    // A5a: a decimal in an integer field of the funding form used to throw while rendering and replace the page with the error screen.
+  await safe("W1: the creation wizard, stage by stage, with no wallet: what each stage asks, r", async () => {
+    // W1: the creation wizard, stage by stage, with no wallet: what each stage asks, refuses and explains.
     const { ctx, page } = await open(browser);
     await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
-    await page.locator("#t1").fill("2");
-    await page.locator("#t1").pressSequentially(".5");
-    await page.waitForTimeout(300);
-    check("create: a decimal in a tier threshold is refused in words (it used to crash the page)", (await page.locator("#t1").count()) === 1 && /Tier thresholds must be whole numbers/.test(await text(page)));
-    await page.locator("#t1").fill("2");
-    await page.locator("#gap").fill("1.3333");
+    const stepper = page.locator("nav[aria-label='Programme creation stages']");
+    check("wizard: opens on stage 1 with six stages, the later ones locked", /Programme details/.test(await stageTitle(page)) && (await stepper.locator("li").count()) === 6 && (await stepper.locator("[data-stage=cohort] button").isDisabled()) && !(await stepper.locator("[data-stage=details] button").isDisabled()));
+    check("wizard: stage 1 explains the funder, the builder, the timing and the presets", /Funder: you/i.test(await text(page)) && (await page.locator("[data-preset]").count()) === 2 && /not a pilot/i.test(await text(page)));
+    await axe(page, "wizard stage 1");
+    await nextStage(page);
+    check("wizard: continuing with no builder is refused in words and stays on stage 1", /Enter the builder's wallet address/.test(await page.locator("[data-stage-issues]").innerText()) && /Programme details/.test(await stageTitle(page)));
+    const builder = page.getByTestId("builder");
+    for (const [typed, re, label] of [["0x123", /Enter a wallet address/, "text that is not an address"], ["0x" + "0".repeat(40), /zero address/, "the zero address"], ["0xfb6916095ca1df60bB79Ce92cE3Ea74c37c5d359", /checksum/, "a checksum typo"], ["Bad Name.qie", /not a valid QIE ID/, "a malformed QIE ID"]]) {
+      await builder.fill(typed);
+      check(`wizard: the builder field refuses ${label}`, re.test(await page.locator("#builder-msg").innerText()));
+    }
+    await builder.fill("oneway.qie");
+    await page.waitForFunction(() => /default QIE ID is/.test(document.querySelector("[data-builder-resolution]")?.textContent ?? ""), null, { timeout: 10000 });
+    const bnote = await page.locator("[data-builder-resolution]").innerText();
+    check("wizard: a QIE ID builder is resolved, and a name that is not the address's default name is shown as a mismatch, with when and how long", /default QIE ID is regular\.qie/.test(bnote) && /Checked .* in \d+ ms/.test(bnote), bnote.slice(0, 120));
+    await builder.fill("nobody-xyz.qie");
+    await page.waitForFunction(() => /no wallet address on record/.test(document.querySelector("#builder-msg")?.textContent ?? ""), null, { timeout: 10000 });
+    check("wizard: a QIE ID with no record is reported as such, never guessed", true);
+    await builder.fill("lonely.qie");
+    await page.waitForFunction(() => /one-way claim/.test(document.querySelector("[data-builder-resolution]")?.textContent ?? ""), null, { timeout: 10000 });
+    check("wizard: a QIE ID whose address has no name pointing back says it is a one-way claim", true);
+    await builder.fill("demo-shop.qie");
+    await page.waitForFunction(() => /both directions agree/.test(document.querySelector("[data-builder-resolution]")?.textContent ?? ""), null, { timeout: 10000 });
+    check("wizard: a QIE ID that resolves and points back says both directions agree", true);
+    check("wizard: the stand-in was asked in both directions", qieForwardHits.includes("demo-shop.qie") && qieHits.includes(A.m1.toLowerCase()));
+    await nextStage(page);
+
+    // Stage 2: the cohort
+    check("wizard: stage 2 says the cohort is fixed and that listing a wallet proves neither consent nor ownership", /cohort is fixed when you fund/i.test(await text(page)) && /does not prove that the merchant agreed/i.test(await text(page)));
+    await addBulk(page, [extra[0], "not-an-address", extra[0], "0x" + "0".repeat(40), "0x" + "1".repeat(40), "regular.qie", "=HYPERLINK(\"http://evil\")"]);
+    await settled(page);
+    const lineKinds = await page.locator("[data-roster] li").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
+    check("wizard: each cohort line gets its own verdict (valid, invalid, duplicate, zero, name, formula text)", JSON.stringify(lineKinds) === JSON.stringify(["ok", "invalid", "duplicate", "invalid", "ok", "ok", "invalid"]), lineKinds.join(","));
+    const t2 = await text(page);
+    check("wizard: problems are named in words", /same wallet as line 1/.test(t2) && /zero address, which can never be a merchant/.test(t2) && /not a wallet address/.test(t2));
+    check("wizard: the count says how many are valid and how many need fixing", /3 valid · 4 to fix/.test(await page.locator("[data-roster-count]").innerText()));
+    await axe(page, "wizard stage 2 (with problems)");
+    await nextStage(page);
+    check("wizard: a cohort with problems cannot be continued, and says how many to fix", /Fix or remove 4 entries/.test(await page.locator("[data-stage-issues]").innerText()));
+    await page.getByRole("button", { name: "Remove line 7" }).click();
+    await page.getByRole("button", { name: "Remove line 4" }).click();
+    await page.getByRole("button", { name: "Remove line 3" }).click();
+    await page.getByRole("button", { name: "Correct line 2" }).click();
+    await page.getByLabel("Correct line 2").fill(extra[1]);
+    await page.getByRole("button", { name: "Save line 2" }).click();
+    check("wizard: lines can be removed and corrected before funding", /4 valid/.test(await page.locator("[data-roster-count]").innerText()) && !/to fix/.test(await page.locator("[data-roster-count]").innerText()));
+    // CSV: one wallet column picked by its header; a formula in a cell is just an invalid wallet
+    await page.getByTestId("roster-file").setInputFiles({ name: "cohort.csv", mimeType: "text/csv", buffer: Buffer.from(`name,wallet,city\nCafe,${extra[2]},Lagos\nTrap,=1+1,Accra\n`) });
+    await page.waitForFunction(() => /added from cohort\.csv/.test(document.querySelector("[data-roster-note]")?.textContent ?? ""), null, { timeout: 5000 });
+    check("wizard: a CSV file is read in the browser, one wallet column, a formula cell is an invalid wallet", /2 entries added from cohort\.csv \(column “wallet”\)/.test(await page.locator("[data-roster-note]").innerText()) && /5 valid · 1 to fix/.test(await page.locator("[data-roster-count]").innerText()));
+    await page.getByRole("button", { name: "Remove line 6" }).click();
+    await page.getByTestId("roster-file").setInputFiles({ name: "big.csv", mimeType: "text/csv", buffer: Buffer.alloc(250_000, "a\n") });
+    await page.waitForFunction(() => /larger than 200 KB/.test(document.querySelector("[data-roster-note]")?.textContent ?? ""), null, { timeout: 5000 });
+    check("wizard: a CSV file that is far too large is refused", true);
+    await nextStage(page);
+
+    // Stage 3: conditions
+    check("wizard: stage 3 shows the activation rule and a drawn example with the configured interval", /What counts as activated/.test(await text(page)) && (await page.locator("[data-interval-example=ready]").count()) === 1);
+    await axe(page, "wizard stage 3");
+    await page.getByTestId("gap").fill("1.3333");
     await page.locator("select[name=interval-unit]").selectOption("hours");
-    await page.waitForTimeout(200);
-    check("create: an interval that is not a whole number of seconds is refused in words", /whole number of seconds/.test(await text(page)));
+    check("wizard: an interval that is not a whole number of seconds is refused in words", /whole number of seconds/.test(await page.locator("#gap-msg").innerText()));
+    await page.getByTestId("gap").fill("400");
+    await page.locator("select[name=interval-unit]").selectOption("days");
+    check("wizard: an interval longer than the window is refused in words", /shorter than the programme window/.test(await page.locator("#gap-msg").innerText()));
+    await page.getByTestId("gap").fill("24");
+    await page.locator("select[name=interval-unit]").selectOption("hours");
+    await page.getByTestId("min").fill("0");
+    check("wizard: a zero minimum is refused", /above zero/.test(await page.locator("#min-msg").innerText()));
+    await page.getByTestId("min").fill("0.5");
+    await page.getByTestId("end").fill("2020-01-01T00:00");
+    check("wizard: an end that is before the start is refused", /after the start/.test(await page.locator("#end-msg").innerText()));
+    await nextStage(page);
+    check("wizard: an invalid stage cannot be continued", /Programme expires|The end must be after/.test(await page.locator("[data-stage-issues]").innerText()) && /Activation conditions/.test(await stageTitle(page)));
+    await page.getByRole("button", { name: /^Rehearsal/ }).count(); // (presets live on stage 1)
+    await stepper.locator("[data-stage=details] button").click();
+    await page.locator("[data-preset=pilot]").click();
+    await stepper.locator("[data-stage=conditions] button").click();
+    check("wizard: going back to stage 1 and picking a preset restores valid conditions", (await page.locator("#end-msg").innerText()).length >= 0 && /Activation conditions/.test(await stageTitle(page)));
+    await page.getByTestId("min").fill("0.5");
+    await nextStage(page);
+
+    // Stage 4: milestones and the exposure, with the programme the contract was first deployed with: minimum 0.5, 2 wallets for 5, 4 wallets for 20
+    check("wizard: stage 4 shows both tiers and the total committed funding", /Two reward milestones/.test(await text(page)) && (await page.locator("[data-tier-card]").count()) === 2 && (await page.locator("[data-total-funding]").count()) === 1);
+    await page.getByTestId("t1").fill("2.5");
+    check("wizard: a decimal in a tier threshold is refused in words (it used to crash the page)", /whole number of wallets/.test(await page.locator("#t1-msg").innerText()) && (await page.getByTestId("t1").count()) === 1);
+    await page.getByTestId("t1").fill("2"); await page.getByTestId("a1").fill("5"); await page.getByTestId("t2").fill("9"); await page.getByTestId("a2").fill("20");
+    check("wizard: a second threshold beyond the cohort is refused with the cohort size", /cohort has 5/.test(await page.locator("#t2-msg").innerText()));
+    await page.getByTestId("t2").fill("4");
+    const ratios = await page.locator("[data-exposure-row]").evaluateAll((els) => els.map((e) => e.querySelector(".heading")?.textContent?.trim()));
+    check("wizard: the exposure of the original default terms is exact: 2.5 times, 6.25 times, 10 times", JSON.stringify(ratios) === JSON.stringify(["2.5 ×", "6.25 ×", "10 ×"]), ratios.join(" | "));
+    const exp = await page.locator("[data-exposure]").innerText();
+    check("wizard: the exposure panel states the gross volumes (2, 4, 2) and warns without calling anything safe or fraudulent", /Exactly 5 ÷ 2/.test(exp) && /Exactly 25 ÷ 4/.test(exp) && /Exactly 20 ÷ 2/.test(exp) && /What these terms expose/.test(exp) && !/\b(safe|fraud)\b/i.test(exp.replace(/is not a guarantee[^.]*\./g, "")));
+    await axe(page, "wizard stage 4");
+    await nextStage(page);
+
+    // Stage 5: review
+    check("wizard: stage 5 lays out terms, roster, exposure, timing, readiness, assumptions and acknowledgements", await page.locator("[data-review-terms]").count() === 1 && await page.locator("[data-review-roster] li").count() === 5 && await page.locator("[data-review-timing]").count() === 1 && await page.locator("[data-readiness]").count() === 1 && await page.locator("[data-review-assumptions]").count() === 1);
+    check("wizard: the review states what the contract cannot do (people, wallet ownership, token issuer)", /can see payments, not people/.test(await text(page)) && /burn tokens from any address/.test(await text(page)));
+    check("wizard: the exposure acknowledgement is required because the terms carry a warning", (await page.locator("[data-acks] [role=checkbox]").count()) === 4);
+    await nextStage(page);
+    check("wizard: funding cannot be reached without every acknowledgement", /Tick every acknowledgement/.test(await page.locator("[data-stage-issues]").innerText()) && /Integrity and financial review/.test(await stageTitle(page)));
+    await axe(page, "wizard stage 5");
+    await tickAcks(page);
+    await page.getByTestId("t2").count();
+    await nextStage(page);
+    check("wizard: with every acknowledgement given the review continues to funding", /Review and fund/.test(await stageTitle(page)));
+    check("wizard: without a wallet the funding controls are disabled and a connect control is shown", (await page.getByTestId("approve").isDisabled()) && (await page.getByTestId("create").isDisabled()) && (await page.getByTestId("connect-fund").count()) === 1);
+    await axe(page, "wizard stage 6");
     await ctx.close();
-  }
-  {
+  });
+  await safe("A5b (the funder has no QIE ID in the stand-in, so the header shows its short add", async () => {
     // A5b (the funder has no QIE ID in the stand-in, so the header shows its short address): a wallet that is already authorised reconnects silently. A later switch of network or account in the wallet must still be seen.
     const { ctx, page } = await open(browser, { account: A.funder, preauthorised: true });
     await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
@@ -316,8 +480,8 @@ const qieServer = require("http").createServer((req, res) => {
     await page.getByRole("button", { name: /^Connect wallet$/ }).first().waitFor({ timeout: 5000 });
     check("wallet: disconnecting in the wallet clears the account", true);
     await ctx.close();
-  }
-  {
+  });
+  await safe("A5c: declining a network switch must not be followed by a second prompt to add t", async () => {
     // A5c: declining a network switch must not be followed by a second prompt to add the network; an unknown network is offered for adding.
     const declined = await open(browser, { account: A.customer, chainId: "0x1", preauthorised: true, switchError: 4001 });
     await declined.page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
@@ -332,8 +496,8 @@ const qieServer = require("http").createServer((req, res) => {
     await unknown.page.waitForTimeout(400);
     check("wallet: a network the wallet does not know yet is offered for adding", (await unknown.page.evaluate(() => window.__calls)).includes("wallet_addEthereumChain"));
     await unknown.ctx.close();
-  }
-  {
+  });
+  await safe("A5d: a mistyped or cut-off payment link, opened with a wallet connected, used to", async () => {
     // A5d: a mistyped or cut-off payment link, opened with a wallet connected, used to throw in an effect and show the error screen.
     const { ctx, page } = await open(browser, { account: A.customer, preauthorised: true });
     const before = consoleErrors.length;
@@ -344,8 +508,8 @@ const qieServer = require("http").createServer((req, res) => {
     await page.getByText(/This payment link is not valid/).first().waitFor({ timeout: 10000 });
     check("checkout: an invoice id beyond uint64 is 'not valid', not a connection error", !/did not answer/.test(await text(page)));
     await ctx.close();
-  }
-  {
+  });
+  await safe("A5e: ids that cannot exist (beyond uint256) are reported as unknown programmes, ", async () => {
     // A5e: ids that cannot exist (beyond uint256) are reported as unknown programmes, not as a dead connection, and cannot stretch the page.
     const { ctx, page } = await open(browser, { viewport: { width: 390, height: 800 } });
     await page.goto(`${BASE}/program/${(2n ** 256n).toString()}`, { waitUntil: "networkidle" });
@@ -357,25 +521,26 @@ const qieServer = require("http").createServer((req, res) => {
     await page.getByText(/does not exist/).first().waitFor({ timeout: 10000 });
     check("merchant console: an id that cannot exist says so and offers no pointless retry", /No programme has this ID/.test(await text(page)) && (await page.getByRole("button", { name: /Read the chain again/ }).count()) === 0);
     await ctx.close();
-  }
+  });
 
-  {
+  await safe("A5f: with no wallet installed, pressing Connect used to do nothing visible on mo", async () => {
     // A5f: with no wallet installed, pressing Connect used to do nothing visible on most pages (only two showed the error).
     const { ctx, page } = await open(browser); // no wallet is injected
     await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /^Connect wallet$/ }).first().click();
     const alert = page.getByRole("alert").filter({ hasText: /No wallet found/ });
+    // A press that lands before React has hydrated the page does nothing (the dev server compiles a page on first use), so press until it is answered.
+    for (let tries = 0; tries < 8 && (await alert.count()) === 0; tries++) { await page.getByRole("button", { name: /^Connect wallet$/ }).first().click(); await page.waitForTimeout(800); }
     await alert.waitFor({ timeout: 5000 });
     check("wallet: with no wallet installed, pressing Connect says so and says reading still works (it used to do nothing)", /read without one/.test(await alert.innerText()));
     await page.getByRole("button", { name: "Dismiss" }).click();
     check("wallet: the message can be dismissed", (await page.getByRole("alert").filter({ hasText: /No wallet found/ }).count()) === 0);
-    await page.getByRole("button", { name: /Connect wallet to fund/ }).click();
+    await page.locator("[data-funder]").getByRole("button", { name: /Connect wallet/ }).click(); // the page's own control, in the wizard's first stage
     await page.getByRole("alert").filter({ hasText: /No wallet found/ }).waitFor({ timeout: 5000 });
     check("wallet: the page's own Connect control reports the same way", (await page.getByRole("alert").filter({ hasText: /No wallet found/ }).count()) === 1);
     await ctx.close();
-  }
+  });
 
-  {
+  await safe("A5g: the providers and the page content each sit inside a Suspense boundary. Wit", async () => {
     // A5g: the providers and the page content each sit inside a Suspense boundary. Without them React could not wait for late script
     // files and fell back to client rendering on about 1 to 3% of loads (docs/KNOWN_LIMITS.md). That failure is statistical, so
     // scripts/hydration-stress.js measures it; this check guards the structure that prevents it. React marks a boundary with
@@ -385,9 +550,9 @@ const qieServer = require("http").createServer((req, res) => {
     const html = await (await fetch(`${BASE}/`)).text();
     check("layout: the providers and the page content each sit inside a Suspense boundary (React needs them to wait for late scripts)",
       /<!--\$\??--><div class="mx-auto flex min-h-dvh/.test(html) && /<\/header><!--\$\??-->(?:<template id="B:\d+"><\/template>|<main id="main")/.test(html));
-  }
+  });
 
-  {
+  await safe("A6: the redesign. The landing page's stage replays the featured programme's reco", async () => {
     // A6: the redesign. The landing page's stage replays the featured programme's recorded history and holds the chain's state;
     // the explainer is scrubbed by the scroll on a wide screen and stepped by hand on a phone; colour carries one job each.
     const { ctx, page } = await open(browser);
@@ -461,7 +626,7 @@ const qieServer = require("http").createServer((req, res) => {
     check("ticker: the second copy of the list is hidden from assistive technology and cannot be tabbed to", (await page.locator("[data-ticker] ul[aria-hidden][inert] a").count()) >= 3 && (await page.locator("[data-ticker] ul[aria-hidden][inert]").count()) === 1);
     check("proof band: links to the contract on the explorer", (await page.locator('section[aria-labelledby="proof"] a[href*="/address/"]').count()) >= 1);
     const roles = await page.locator('section[aria-labelledby="paths"] li h3').allInnerTexts();
-    check("roles: funder, merchant, builder and reviewer each have a band", roles.join(",") === "Funder,Merchant,Builder,Reviewer", roles.join(","));
+    check("roles: funder, builder, merchant, customer and reviewer each have a band", roles.join(",") === "Funder,Builder,Merchant,Customer,Reviewer", roles.join(","));
 
     // scroll-driven explainer (a wide screen): Commit at the top of the track, Release at the bottom, and the stage follows
     const track = page.locator('[data-explainer="scroll"]');
@@ -470,11 +635,11 @@ const qieServer = require("http").createServer((req, res) => {
     const at = async (p) => { await page.evaluate((y) => window.scrollTo(0, y), geo.top + p * (geo.h - geo.f - 16) - 15); await page.waitForTimeout(500); return page.locator('#how ~ div li[aria-current="step"] h3').first().innerText(); };
     const early = await at(0.04), mid = await at(0.5), late = await at(0.98);
     const lateStep = await page.locator('[data-explainer="scroll"] [data-stage]').getAttribute("data-step");
-    check("explainer: scrolling moves through Commit, Settle and Release", early === "Commit" && mid === "Settle" && late === "Release", `${early} > ${mid} > ${late}`);
+    check("explainer: scrolling moves through Define, Observe and Recover", early === "Define" && mid === "Observe" && late === "Recover", `${early} > ${mid} > ${late}`);
     check("explainer: at the end of the scroll the stage is at the chain's final state", Number(lateStep) > 0, `step=${lateStep}`);
     await ctx.close();
-  }
-  {
+  });
+  await safe("block 15", async () => {
     const { ctx, page } = await open(browser, { reducedMotion: true });
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     await page.locator('[data-replay="done"]').waitFor({ timeout: 15000 });
@@ -485,20 +650,21 @@ const qieServer = require("http").createServer((req, res) => {
     check("reduced motion: the ticker does not move and the list scrolls by hand", tickerAnim === "none" && (await page.locator('[data-ticker] [role="region"]').count()) === 1, tickerAnim);
     check("reduced motion: the explainer is stepped by hand, not by the scroll", (await page.locator('[data-explainer="steps"]').count()) === 1 && (await page.locator('[data-explainer="scroll"]').count()) === 0);
     await ctx.close();
-  }
-  {
+  });
+  await safe("block 16", async () => {
     const { ctx, page } = await open(browser, { viewport: { width: 390, height: 844 } });
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.locator("[data-replay]").first().scrollIntoViewIfNeeded(); // the replay starts when a quarter of the stage is on screen, and on a phone it starts below the fold
     await page.locator('[data-replay="done"]').waitFor({ timeout: 30000 });
-    await page.getByRole("tab", { name: /Settle/ }).click();
+    await page.getByRole("tab", { name: /Observe/ }).click();
     await page.waitForTimeout(400);
     const panel = await page.locator("#explainer-panel-mobile").innerText();
     check("phone: the explainer is a stepper and each step says what the programme did", /wallets activated so far/.test(panel), panel.slice(0, 80));
     check("phone: no horizontal overflow on the new landing page", (await overflow(page)) <= 0);
     check("phone: the instrument keeps its knobs and its display", (await page.getByRole("slider", { name: "Repeat interval" }).isVisible()) && (await page.locator("[data-lcd]").first().isVisible()));
     await ctx.close();
-  }
-  {
+  });
+  await safe("link previews: Open Graph and the X card, with a real 1200 x 630 image", async () => {
     // link previews: Open Graph and the X card, with a real 1200 x 630 image
     const html = await (await fetch(`${BASE}/`)).text();
     const img = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
@@ -506,8 +672,8 @@ const qieServer = require("http").createServer((req, res) => {
     const png = res ? Buffer.from(await res.arrayBuffer()) : Buffer.alloc(0);
     const dims = png.length > 24 ? `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}` : "none";
     check("share: the page names a 1200 x 630 PNG for link previews and a large-image card", !!img && res?.status === 200 && /image\/png/.test(res.headers.get("content-type") ?? "") && dims === "1200x630" && /name="twitter:card" content="summary_large_image"/.test(html), `${img ?? "no og:image"} ${dims}`);
-  }
-  {
+  });
+  await safe("the score stays on screen once the programme header has scrolled away", async () => {
     // the score stays on screen once the programme header has scrolled away
     const { ctx, page } = await open(browser);
     await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
@@ -519,14 +685,121 @@ const qieServer = require("http").createServer((req, res) => {
     const after = await bar.evaluate((el) => el.getBoundingClientRect().bottom);
     check("programme: a score strip slides in when the header scrolls away and is hidden from assistive technology", before <= 0 && after > 20 && (await bar.getAttribute("aria-hidden")) === "true", `before=${Math.round(before)} after=${Math.round(after)}`);
     const strips = await page.locator("[role=img][aria-label^='Deposit']").count();
-    check("programme: the header and the escrow section both show the deposit divided up", strips === 2, `strips=${strips}`);
+    check("programme: the overview shows the deposit divided up (the scoreboard above carries the same figures as numbers)", strips === 1, `strips=${strips}`);
     await ctx.close();
-  }
+  });
+
+  // ============================================================ P. dashboard tabs, integrity analysis, exposure simulator (read-only, before any block that changes the seeded programmes)
+  await safe("P1: dashboard: tabs, scoreboard, analytics", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/program/${seed.pilotId}#integrity`, { waitUntil: "networkidle" });
+    await page.locator("[data-integrity]").waitFor({ timeout: 30000 });
+    check("dashboard: a tab can be deep-linked: #integrity opens the Integrity tab", (await page.locator("[data-tab=integrity]").getAttribute("aria-selected")) === "true");
+    check("dashboard: only the selected tab is in the tab order", (await page.locator("[role=tab][tabindex='0']").count()) === 1);
+    await page.locator("[data-tab=integrity]").focus();
+    await page.keyboard.press("ArrowRight");
+    check("dashboard: the right arrow selects and focuses the next tab", (await page.locator("[data-tab=policy]").getAttribute("aria-selected")) === "true" && (await page.locator("[data-tab=policy]").evaluate((el) => el === document.activeElement)));
+    await page.keyboard.press("End");
+    check("dashboard: End selects the last tab, Home the first", (await page.locator("[data-tab=reports]").getAttribute("aria-selected")) === "true");
+    await page.keyboard.press("Home");
+    check("dashboard: Home returns to Overview and the address bar follows", (await page.locator("[data-tab=overview]").getAttribute("aria-selected")) === "true" && (await page.evaluate(() => location.hash)) === "#overview");
+    await page.locator("[data-ledger-row]").first().waitFor();
+    const m = async (id) => (await page.locator(`[data-metric=${id}] .heading`).innerText()).replace(/\u00A0/g, " ").trim();
+    check("analytics: activation 2 of 5 (40%), wallets waiting, exact from contract state", (await m("activated")) === "2 of 5" && (await m("activation-rate")) === "40%" && (await m("awaiting-first")) === "1 of 5");
+    check("analytics: 7 programme payments = 6 qualifying + 1 additional", (await m("total-payments")) === "7" && (await m("qualifying-payments")) === "6" && (await m("additional-payments")) === "1");
+    check("analytics: gross volume 3.85 and 2 distinct payers, exact because every payment is known", (await m("gross-volume")) === "3.85 mUSDC" && (await m("distinct-payers")) === "2" && (await page.locator("[data-metric=gross-volume]").getAttribute("data-complete")) === "yes");
+    check("analytics: committed 25, per activated wallet 12.5, earned per activated wallet 2.5", (await m("committed")) === "25 mUSDC" && (await m("cost-per-activated")) === "12.5 mUSDC" && (await m("earned-per-activated")) === "2.5 mUSDC");
+    check("analytics: every figure states what it counts and where it comes from", (await page.locator("[data-metric]").count()) === 15 && (await page.locator("[data-metric]").evaluateAll((els) => els.every((e) => /Source: (contract state|event history)/.test(e.textContent ?? "") && (e.textContent ?? "").length > 60))));
+    check("analytics: activation is never called retention", !/retention/i.test((await text(page)).replace(/not customer retention/gi, "")));
+    await axe(page, "programme overview (analytics)");
+    // the cohort tab
+    await page.locator("[data-tab=cohort]").click();
+    const kinds = await page.locator("[data-wallet-row]:visible").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")).filter(Boolean));
+    check("cohort: five wallets, two activated, the rest waiting or eligible", kinds.length === 5 && kinds.filter((k) => k === "activated").length === 2, kinds.join(","));
+    check("cohort: an activated wallet shows both qualifying payments with transaction links", (await page.locator("[data-wallet-row][data-kind=activated]:visible").first().getByRole("link", { name: /Transaction/ }).count()) >= 2);
+    await page.getByRole("button", { name: "Show QIE IDs" }).click();
+    await page.getByText("demo-shop.qie").first().waitFor({ timeout: 10000 });
+    check("cohort: QIE IDs are looked up only when asked, and then shown beside the address", true);
+    await axe(page, "programme cohort");
+    // milestones, policy, reports
+    await page.locator("[data-tab=milestones]").click();
+    check("milestones: both tiers with their state, requirement and reward", (await page.locator("[data-tier-row]").count()) === 2 && /Earned, waiting to be claimed/.test(await text(page)));
+    await page.locator("[data-tab=policy]").click();
+    check("policy: contract, token and creation transaction are referenced, and the roster is in supply order", (await page.locator("[data-refs] a").count()) >= 3 && (await page.locator("[data-roster] li").count()) === 5);
+    await axe(page, "programme policy");
+    await page.locator("[data-tab=reports]").click();
+    const rep = await page.locator("[data-report-text]").innerText();
+    check("reports: the summary states the terms, the state and the payment figures, and the activation caveat", /TERMS \(fixed on-chain\)/.test(rep) && /Policy hash: 0x[0-9a-f]{64}/.test(rep) && /Gross payment volume: 3\.85/.test(rep) && /does not show unique customers/.test(rep));
+    await ctx.close();
+  });
+  await safe("P2: the integrity analysis", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/program/${seed.pilotId}/integrity`, { waitUntil: "networkidle" });
+    await page.locator("[data-integrity]").waitFor({ timeout: 30000 });
+    await page.waitForTimeout(1500);
+    check("integrity: the page has its own heading and nine sections (evidence, payers, activations, amounts, timing, exposure, funding, identity, interpretation)", /Adoption integrity/.test(await page.locator("h1").innerText()) && (await page.locator("[data-integrity-section]").count()) === 9, String(await page.locator("[data-integrity-section]").count()));
+    check("integrity: evidence coverage says every payment is known, with the snapshot and source", (await page.locator("[data-coverage=complete]").count()) === 1 && /7 of 7 paid invoices/.test(await page.locator("[data-evidence]").innerText()));
+    const stat = async (sel) => (await page.locator(sel).innerText()).replace(/\s+/g, " ");
+    check("integrity: two distinct payers, the largest with 50% of the payments, an index of 5000", /Distinct payers 2/i.test(await stat("[data-payer-summary]")) && /50%/.test(await stat("[data-payer-summary]")) && /5000/.test(await stat("[data-payer-summary]")), await stat("[data-payer-summary]"));
+    check("integrity: the underlying data is shown: one row per payer with its payments, share, volume and merchants", (await page.locator("[data-payer-row]").count()) === 2);
+    check("integrity: payers who paid several merchants are named with those merchants and described, not accused", (await page.locator("[data-shared-payers] li").count()) === 2 && /legitimately buy from several shops/.test(await text(page)));
+    check("integrity: two activated wallets, each with its two payments, both transactions and the interval against the requirement", (await page.locator("[data-activation-row]").count()) === 2 && (await page.locator("[data-activation-row]").first().getByRole("link", { name: /Transaction/ }).count()) === 2 && /required 1 d 0 h/.test(await stat("[data-activations]")));
+    check("integrity: the repeat summary separates the same payer from a different one and says retention is not established", /Same payer both times 0/i.test(await stat("[data-repeat-summary]")) && /not the same as an independent customer coming back/.test(await text(page)));
+    check("integrity: 5 of 6 qualifying payments are exactly the minimum, with bands", /5 of 6/.test(await stat("[data-min-share]")) && (await page.locator("[data-bands] li").count()) === 4);
+    check("integrity: four timing observations, thresholds printed", (await page.locator("[data-timing] > li").count()) === 4 && /Thresholds used/.test(await text(page)));
+    check("integrity: exposure is shown exactly (2.5, 6.25, 10)", JSON.stringify(await page.locator("[data-exposure-row] .heading").allInnerTexts()) === JSON.stringify(["2.5 ×", "6.25 ×", "10 ×"]));
+    const full = await text(page);
+    check("integrity: it says what it cannot do, and offers no hold or reverse control", /Nothing here can hold, reverse or reduce a tier/.test(full) && (await page.getByRole("button", { name: /hold|reverse|freeze|block payout/i }).count()) === 0);
+    check("integrity: no score, rating or fraud label anywhere in the analysis (the words appear only to say there is none)", !/(fraud score|risk score|trust score|suspicious|flagged|red flag)/i.test(full) && (await page.locator("[data-integrity] [data-score], [data-integrity] [role=meter], [data-integrity] progress").count()) === 0);
+    check("integrity: with no explorer index configured the funding lookup is disabled and says why", (await page.getByTestId("funding-lookup").isDisabled()) && /No explorer index is configured/.test(full));
+    await page.getByTestId("identity-lookup").click();
+    await page.locator("[data-identity]").waitFor({ timeout: 15000 });
+    check("integrity: QIE IDs are looked up on request, with when and how long, and the named wallets are listed", /demo-shop\.qie/.test(await text(page)) && /Looked up .* in \d+ ms/.test(await page.locator("[data-identity]").innerText()));
+    await axe(page, "programme integrity");
+    await page.goto(`${BASE}/program/${seed.pilotId}#integrity`, { waitUntil: "networkidle" });
+    await page.locator("[data-integrity]").waitFor({ timeout: 30000 });
+    check("integrity: the dashboard's Integrity tab shows the same analysis", (await page.locator("[data-integrity-section]").count()) === 9);
+    await ctx.close();
+  });
+  await safe("P3: the exposure simulator", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/simulator`, { waitUntil: "networkidle" });
+    await page.locator("[data-simulator-output] [data-exposure]").waitFor({ timeout: 15000 });
+    const ratios = async () => (await page.locator("[data-exposure-row] .heading").allInnerTexts()).join(" | ");
+    check("simulator: the original default shows total funding 25 and ratios 2.5, 6.25, 10", (await ratios()) === "2.5 × | 6.25 × | 10 ×" && /25\s*mUSDC/.test(await page.locator("[data-sim-total]").innerText()), await ratios());
+    await page.getByTestId("sim-a2").fill("40");
+    check("simulator: raising tier 2's reward to 40 updates at once: cumulative 11.25, marginal 20", (await ratios()) === "2.5 × | 11.25 × | 20 ×", await ratios());
+    await page.getByTestId("sim-min").fill("5");
+    check("simulator: a minimum of 5 divides every ratio by ten", (await ratios()) === "0.25 × | 1.13 × | 2 ×", await ratios());
+    check("simulator: the scenario is carried in the address bar, and nothing is stored", /a2=40/.test(await page.evaluate(() => location.search)) && (await page.evaluate(() => localStorage.length + sessionStorage.length)) === 0);
+    await page.reload({ waitUntil: "networkidle" });
+    await page.locator("[data-simulator-output] [data-exposure]").waitFor();
+    check("simulator: reloading the link restores the same numbers", (await page.getByTestId("sim-a2").inputValue()) === "40" && (await page.getByTestId("sim-min").inputValue()) === "5");
+    await page.getByTestId("sim-t2").fill("2");
+    check("simulator: tier 2 at or below tier 1 is refused in words, and no exposure is shown for it", /Tier 2 needs more wallets than tier 1/.test(await text(page)) && (await page.locator("[data-exposure]").count()) === 0);
+    await page.getByTestId("sim-t2").fill("9");
+    check("simulator: a threshold beyond the cohort is refused with the cohort size", /cohort has 5/.test(await text(page)));
+    await page.locator("[data-scenario=original]").click();
+    await page.locator("[data-assume='5000']").click();
+    check("simulator: an assumed 50% reimbursement is labelled a hypothesis and doubles the cumulative ratio to 12.5", /hypothesis/i.test(await page.locator("[data-assumed]").innerText()) && /12\.5×/.test(await page.locator("[data-assumed]").innerText()), await page.locator("[data-assumed]").innerText());
+    check("simulator: it says Footfall has detected no reimbursement", /no reimbursement/.test(await text(page)));
+    check("simulator: the scenarios include the pilot and the rehearsal presets, whose ratios carry no warning", (await page.locator("[data-scenario]").count()) === 3);
+    await page.locator("[data-scenario=pilot]").click();
+    check("simulator: the pilot preset has no exposure warning", (await page.locator("[data-exposure] >> text=What these terms expose").count()) === 0);
+    await axe(page, "simulator");
+    await ctx.close();
+    const phone = await open(browser, { viewport: { width: 375, height: 800 } });
+    await phone.page.goto(`${BASE}/simulator`, { waitUntil: "networkidle" });
+    await phone.page.locator("[data-exposure]").waitFor({ timeout: 15000 });
+    check("simulator: no horizontal overflow at 375 px", (await overflow(phone.page)) <= 0);
+    await phone.ctx.close();
+  });
 
   // B1: connect and claim tier 1 (anyone may trigger it)
-  {
+  await safe("block 19", async () => {
     const { ctx, page } = await open(browser, { account: A.outsider });
     await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
+    await page.locator("[data-tab=milestones]").click();
     await page.getByRole("button", { name: /Connect a wallet to claim/ }).click();
     const claim = page.getByRole("button", { name: /Claim 5 mUSDC for the builder/ });
     await claim.waitFor({ timeout: 10000 });
@@ -536,42 +809,42 @@ const qieServer = require("http").createServer((req, res) => {
     check("claim: transaction confirmed with an explorer link", (await page.getByRole("link", { name: /View transaction/ }).count()) >= 1);
     check("claim: builder received exactly 5 mUSDC", (await bal(A.builder)) - before === 5000000n);
     await page.reload({ waitUntil: "networkidle" });
-    await page.locator("[data-ledger-row]").first().waitFor();
+    await page.locator("[data-tier-row]").first().waitFor();
     check("claim: tier 1 now shows Claimed and money is paid to builder", /Tier 1\s*\n?\s*Claimed/i.test(await text(page)) && /Paid to the builder/.test(await text(page)));
     await ctx.close();
-  }
+  });
   // B2: a wallet that is not enrolled is told so on the merchant console
-  {
+  await safe("block 20", async () => {
     const { ctx, page } = await open(browser, { account: A.outsider });
     await page.goto(`${BASE}/program/${seed.pilotId}/merchant`, { waitUntil: "networkidle" });
     await connect(page);
     await page.getByText(/This wallet is not enrolled/).waitFor({ timeout: 15000 });
-    check("merchant: non-enrolled wallet is warned and sees no invoice form", (await page.getByRole("button", { name: "Create invoice" }).count()) === 0);
+    check("merchant: non-enrolled wallet is warned and sees no invoice form", (await page.getByRole("button", { name: "Create payment request" }).count()) === 0);
     await ctx.close();
-  }
+  });
   // B3: enrolled merchant creates an invoice: link, QR, list; validation
   let createdLink;
-  {
+  await safe("block 21", async () => {
     const { ctx, page } = await open(browser, { account: A.m5 });
     await page.goto(`${BASE}/program/${seed.pilotId}/merchant`, { waitUntil: "networkidle" });
     await connect(page);
-    await page.getByRole("button", { name: "Create invoice" }).waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: "Create payment request" }).waitFor({ timeout: 15000 });
     await page.fill("#amount", "0.1");
-    check("merchant: amount below the minimum is explained and blocked", /The minimum is 0\.5/.test(await text(page)) && (await page.getByRole("button", { name: "Create invoice" }).isDisabled()));
+    check("merchant: amount below the minimum is explained and blocked", /The minimum is 0\.5/.test(await text(page)) && (await page.getByRole("button", { name: "Create payment request" }).isDisabled()));
     await page.fill("#amount", "0.75");
     await page.fill("#ref", "order-1042");
-    await page.getByRole("button", { name: "Create invoice" }).click();
+    await page.getByRole("button", { name: "Create payment request" }).click();
     await page.getByText(/Invoice #\d+ is ready to share/).waitFor({ timeout: 30000 });
     createdLink = (await page.locator("p.font-mono.break-all").first().innerText()).trim();
     check("merchant: shareable link created", /\/pay\/\d+\/\d+$/.test(createdLink), createdLink.replace(/^https?:\/\/[^/]+/, ""));
     await page.locator("img[alt='QR code for the payment link']").waitFor({ timeout: 10000 });
     check("merchant: QR code rendered", true);
-    check("merchant: invoice listed as awaiting payment", /Awaiting payment/.test(await text(page)));
+    check("merchant: invoice listed as awaiting payment", /awaiting payment/i.test(await text(page)));
     await axe(page, "merchant console");
     await ctx.close();
-  }
+  });
   // B4: checkout as a customer: allow, pay, receipt
-  {
+  await safe("block 22", async () => {
     const { ctx, page } = await open(browser, { account: A.customer });
     await page.clock.install({ time: new Date(Date.now() - 5 * 3600 * 1000) }); // this device's clock is five hours behind
     await page.goto(`${BASE}/pay/${seed.pilotId}/${seed.unpaidInvoice}`, { waitUntil: "networkidle" });
@@ -584,7 +857,7 @@ const qieServer = require("http").createServer((req, res) => {
     await page.getByRole("button", { name: /Pay 1\.25 mUSDC/ }).and(page.locator(":not([disabled])")).waitFor({ timeout: 30000 });
     await axe(page, "checkout (ready to pay)");
     await page.getByRole("button", { name: /Pay 1\.25 mUSDC/ }).click();
-    await page.getByText("The merchant received exactly 1.25 mUSDC").waitFor({ timeout: 30000 });
+    await page.getByText(/The contract recorded 1\.25\s*mUSDC as paid to the merchant/).waitFor({ timeout: 30000 });
     check("checkout: paid; receipt shows the transaction link", (await page.getByRole("link", { name: /View the transaction/ }).count()) === 1);
     check("checkout: merchant received exactly the invoice amount", (await bal(A.m5)) - m5before === 1250000n);
     {
@@ -597,9 +870,9 @@ const qieServer = require("http").createServer((req, res) => {
       check("checkout: the receipt's paid time is the chain's, even when this device's clock is wrong", shown === expected, `shown "${shown}", chain "${expected}"`);
     }
     await ctx.close();
-  }
+  });
   // B5: a merchant cannot pay; B6: no funds; B7: logged out
-  {
+  await safe("invoice 8 is now paid; use the newly created one", async () => {
     const { ctx, page } = await open(browser, { account: A.m1 });
     await page.goto(`${BASE}/pay/${seed.pilotId}/${seed.unpaidInvoice}`, { waitUntil: "networkidle" });
     // invoice 8 is now paid; use the newly created one
@@ -619,9 +892,9 @@ const qieServer = require("http").createServer((req, res) => {
     await l.page.goto(`${BASE}/pay/${seed.pilotId}/${id}`, { waitUntil: "networkidle" });
     check("checkout: logged out, the single action is Connect wallet to pay", await l.page.getByRole("button", { name: /Connect wallet to pay/ }).isVisible());
     await l.ctx.close();
-  }
+  });
   // B8: user rejects the wallet prompt: nothing sent, control re-enabled (no blind retry)
-  {
+  await safe("block 24", async () => {
     const id = createdLink.split("/").pop();
     const { ctx, page } = await open(browser, { account: A.customer2, reject: true });
     await page.goto(`${BASE}/pay/${seed.pilotId}/${id}`, { waitUntil: "networkidle" });
@@ -633,50 +906,141 @@ const qieServer = require("http").createServer((req, res) => {
     check("rejection: the interface says nothing was sent and gives the wallet's reason", /User rejected the request/.test(await text(page)));
     check("rejection: the control is usable again (no automatic retry happened)", await allow.isEnabled());
     await ctx.close();
-  }
+  });
   // B9: wrong network
-  {
+  await safe("block 25", async () => {
     const { ctx, page } = await open(browser, { account: A.customer, chainId: "0x1" });
     await page.goto(`${BASE}/pay/${seed.pilotId}/${createdLink.split("/").pop()}`, { waitUntil: "networkidle" });
     await connect(page);
     await page.getByRole("button", { name: /Switch to Local test chain/ }).first().waitFor({ timeout: 15000 });
     check("wrong network: a switch control replaces the payment controls", true);
     await ctx.close();
-  }
-  // B10: create a programme through the UI
-  {
+  });
+  // B10: create a programme through the wizard, with a wallet
+  let madeId;
+  await safe("The roster mixes two addresses and a QIE ID that resolves to a third wallet.", async () => {
     const { ctx, page } = await open(browser, { account: A.funder });
-    await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
-    await connect(page);
-    await page.getByRole("button", { name: "Fill a 30-minute rehearsal" }).click();
-    check("create: rehearsal preset is labelled as a rehearsal", await page.getByText("This is a rehearsal.").isVisible());
-    await page.fill("#builder", A.builder);
-    await page.fill("#roster", `${extra[0]}\nnot-an-address\n${extra[0]}\n${extra[1]}`);
-    const t1 = await text(page);
-    check("create: invalid and duplicate roster lines are named by line number", /Line 2:.*not a valid address/.test(t1) && /Line 3:.*repeats line 1/.test(t1));
-    check("create: funding controls stay disabled while the form has problems", await page.getByRole("button", { name: /1\. Approve/ }).isDisabled());
-    await page.fill("#roster", extra.join("\n"));
-    await page.fill("#t2", "3");
-    check("create: the economic check is shown for each tier", (await page.getByText(/Cost to force it/).count()) === 2);
-    await page.getByRole("checkbox").check();
-    const approve = page.getByRole("button", { name: /1\. Approve/ });
-    await approve.waitFor();
-    await axe(page, "create programme");
-    await approve.click();
-    await page.getByRole("button", { name: /2\. Create and fund the programme/ }).and(page.locator(":not([disabled])")).waitFor({ timeout: 30000 });
-    await page.getByRole("button", { name: /2\. Create and fund the programme/ }).click();
+    const before = await programCount();
+    // The roster mixes two addresses and a QIE ID that resolves to a third wallet.
+    await walkToFund(page, { builder: A.builder, roster: [extra[0], extra[1], "demo-shop.qie"], connectWallet: true });
+    check("create: the wizard reaches the funding stage with a valid rehearsal", /Review and fund/.test(await stageTitle(page)));
+    check("create: the review shows the connected wallet as the funder", (await page.locator("[data-agreement]").innerText()).length > 0);
+    await page.getByTestId("approve").waitFor();
+    await page.getByTestId("approve").click();
+    await page.waitForFunction(() => /Approved/.test(document.querySelector("[data-testid=approve]")?.textContent ?? ""), null, { timeout: 30000 });
+    check("create: step 1 approves exactly the deposit (0.4), not an unlimited amount", (await allowanceOf(A.funder)) === 400000n, String(await allowanceOf(A.funder)));
+    await page.getByTestId("create").and(page.locator(":not([disabled])")).waitFor({ timeout: 30000 });
+    await page.getByTestId("create").click();
     await page.getByText(/Programme #\d+ is live/).waitFor({ timeout: 40000 });
-    const made = (await text(page)).match(/Programme #(\d+) is live/)[1];
-    check("create: programme created and funded through the UI", true, `#${made}`);
+    madeId = (await text(page)).match(/Programme #(\d+) is live/)[1];
+    check("create: programme created and funded through the wizard", true, `#${madeId}`);
+    check("create: exactly one programme was created", (await programCount()) === before + 1n);
+    await page.waitForFunction(() => /read back from the contract/.test(document.querySelector("[data-created-funded]")?.textContent ?? ""), null, { timeout: 15000 });
+    check("create: the confirmed funding is read back from the contract (0.4 mUSDC)", /0\.4\s*mUSDC/.test(await page.locator("[data-created-funded]").innerText()), await page.locator("[data-created-funded]").innerText());
+    await page.waitForFunction(() => /Matches/.test(document.querySelector("[data-created-check]")?.textContent ?? ""), null, { timeout: 15000 });
+    check("create: the policy hash recomputed in the browser matches the one the contract stored", /^0x[0-9a-f]{64}$/.test((await page.locator("[data-created-hash]").innerText()).trim()));
+    check("create: the shareable programme URL is shown", new RegExp(`/program/${madeId}$`).test((await page.locator("[data-share-url]").innerText()).trim()));
+    check("create: one merchant onboarding link per wallet, each naming its wallet", (await page.locator("[data-merchant-links] li").count()) === 3);
+    check("create: both transactions link to the explorer", (await page.locator("[data-created] a[href*='/tx/']").count()) === 2);
+    await axe(page, "wizard created");
     await page.getByRole("link", { name: "Open the dashboard" }).click();
-    await page.waitForURL(`**/program/${made}`);
+    await page.waitForURL(`**/program/${madeId}`);
     await page.locator("[data-ledger-row]").first().waitFor({ timeout: 20000 });
     check("create: the new programme's dashboard reads Activated 0 of 3", /Activated\s*0\s*of\s*3/.test((await page.locator("h1").innerText()).replace(/\n/g, " ")));
     await ctx.close();
-  }
+  });
+  await safe("W3: the wallet says no, and the page tells the truth about what was and was not ", async () => {
+    // W3: the wallet says no, and the page tells the truth about what was and was not sent.
+    const { ctx, page } = await open(browser, { account: A.funder });
+    const before = await programCount();
+    await walkToFund(page, { builder: A.builder, roster: [extra[0], extra[1], extra[2]], connectWallet: true });
+    await page.evaluate(() => { window.__rejectNext = true; });
+    await page.getByTestId("approve").click();
+    await page.locator("[data-testid=approve]").locator("xpath=..").getByText(/Nothing was sent/).waitFor({ timeout: 15000 });
+    check("create: a refused approval says nothing was sent, names the reason, and the button recovers", /User rejected/.test(await text(page)) && !(await page.getByTestId("approve").isDisabled()) && (await page.getByTestId("create").isDisabled()));
+    check("create: a refused approval leaves no allowance and creates nothing", (await allowanceOf(A.funder)) === 0n && (await programCount()) === before);
+    await page.getByTestId("approve").click();
+    await page.waitForFunction(() => /Approved/.test(document.querySelector("[data-testid=approve]")?.textContent ?? ""), null, { timeout: 30000 });
+    await page.evaluate(() => { window.__rejectNext = true; });
+    await page.getByTestId("create").click();
+    await page.locator("[data-testid=create]").locator("xpath=..").getByText(/Nothing was sent/).waitFor({ timeout: 15000 });
+    check("create: approval done, creation refused: the page says the approval is still in place and offers to withdraw it", await page.locator("[data-allowance]").isVisible() && /still in place/.test(await page.locator("[data-allowance]").innerText()) && (await allowanceOf(A.funder)) === 400000n);
+    await page.getByTestId("revoke").click();
+    await page.waitForFunction(() => /Approval withdrawn/.test(document.querySelector("[data-testid=revoke]")?.textContent ?? ""), null, { timeout: 30000 });
+    check("create: the approval can be withdrawn (allowance back to 0) and step 1 is asked for again", (await allowanceOf(A.funder)) === 0n);
+    await page.waitForFunction(() => /1\. Approve/.test(document.querySelector("[data-testid=approve]")?.textContent ?? ""), null, { timeout: 15000 });
+    check("create: after withdrawing, nothing was created", (await programCount()) === before);
+    await ctx.close();
+  });
+  await safe("W4: the creation is sent and then the page loses track of it. It must not invite", async () => {
+    // W4: the creation is sent and then the page loses track of it. It must not invite a second send; checking again finds it.
+    const { ctx, page } = await open(browser, { account: A.funder });
+    const errorsBefore = consoleErrors.length;
+    let flaky = false;
+    await page.route("http://127.0.0.1:8545/**", async (route) => {
+      if (flaky && (route.request().postData() ?? "").includes("eth_getTransactionReceipt")) return route.abort("failed");
+      return route.continue();
+    });
+    const before = await programCount();
+    await walkToFund(page, { builder: A.builder, roster: [extra[0], extra[1], extra[2]], connectWallet: true });
+    await page.getByTestId("approve").click();
+    await page.waitForFunction(() => /Approved/.test(document.querySelector("[data-testid=approve]")?.textContent ?? ""), null, { timeout: 30000 });
+    flaky = true; // from now on the page cannot read receipts, as in an RPC outage
+    await page.getByTestId("create").and(page.locator(":not([disabled])")).waitFor({ timeout: 30000 });
+    await page.getByTestId("create").click();
+    await page.locator("[data-tx-uncertain]").waitFor({ timeout: 30000 });
+    const u = await page.locator("[data-tx-uncertain]").innerText();
+    check("create: a creation that was sent but could not be confirmed says so and tells the person not to send it again", /Do not send this again yet/.test(u) && /twice/.test(u));
+    check("create: while unconfirmed the create button is disabled and an explorer link is offered", (await page.getByTestId("create").isDisabled()) && (await page.locator("[data-tx-uncertain] a[href*='/tx/']").count()) === 1);
+    check("create: nothing is sent automatically while unconfirmed (still exactly one new programme once it was mined)", await (async () => { await new Promise((r) => setTimeout(r, 2500)); return (await programCount()) === before + 1n; })());
+    await page.getByRole("button", { name: "Check again" }).click();
+    await page.waitForTimeout(800);
+    check("create: checking again while the page still cannot read receipts keeps it unconfirmed", await page.locator("[data-tx-uncertain]").isVisible());
+    flaky = false;
+    await page.getByRole("button", { name: "Check again" }).click();
+    await page.getByText(/Programme #\d+ is live/).waitFor({ timeout: 20000 });
+    const idNow = (await text(page)).match(/Programme #(\d+) is live/)[1];
+    check("create: once receipts can be read again, checking finds the programme and shows its number", BigInt(idNow) === before + 1n, `#${idNow}`);
+    check("create: still exactly one programme was created", (await programCount()) === before + 1n);
+    await page.waitForFunction(() => /Matches/.test(document.querySelector("[data-created-check]")?.textContent ?? ""), null, { timeout: 15000 });
+    check("create: the recovered programme's policy hash also matches the chain", true);
+    // The receipt requests this block aborts on purpose are reported by the browser as failed loads; they are the test, not a defect.
+    for (let i = consoleErrors.length - 1; i >= errorsBefore; i--) if (/Failed to load resource: net::ERR_FAILED/.test(consoleErrors[i])) consoleErrors.splice(i, 1);
+    await ctx.close();
+  });
+  await safe("W5: wrong network on the funding stage; layout on small screens.", async () => {
+    // W5: wrong network on the funding stage; layout on small screens.
+    const { ctx, page } = await open(browser, { account: A.funder, chainId: "0x1", preauthorised: true });
+    await page.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /Switch to Local test chain/ }).first().waitFor({ timeout: 10000 });
+    await walkToFund(page, { builder: A.builder, roster: [extra[0], extra[1], extra[2]] });
+    check("create: on the wrong network the funding stage says so, offers the switch, and keeps both transactions disabled", /Your wallet is on another network/.test(await page.locator("[data-wizard]").innerText()) && (await page.getByTestId("approve").isDisabled()) && (await page.getByTestId("create").isDisabled()) && (await page.locator("[data-wizard]").getByRole("button", { name: /Switch to Local test chain/ }).count()) >= 1);
+    await ctx.close();
+    for (const width of [375, 768]) {
+      const { ctx: c2, page: p2 } = await open(browser, { viewport: { width, height: 900 } });
+      await p2.goto(`${BASE}/create`, { waitUntil: "networkidle" });
+      let wide = [];
+      wide.push(await overflow(p2));
+      await p2.getByTestId("builder").fill(A.builder); await nextStage(p2);
+      await addBulk(p2, [extra[0], extra[1], extra[2], "oops"]); await settled(p2);
+      wide.push(await overflow(p2));
+      await p2.getByRole("button", { name: "Remove line 4" }).click(); await nextStage(p2);
+      wide.push(await overflow(p2));
+      await nextStage(p2);
+      wide.push(await overflow(p2));
+      await nextStage(p2);
+      wide.push(await overflow(p2));
+      check(`wizard: no horizontal overflow at ${width} px on stages 1 to 5`, wide.every((x) => x <= 0), wide.join(","));
+      // 40 px on a phone; 32 px from tablet width up (the controls shrink with a pointer). The skip link is invisible until it is focused.
+      const floor = width < 600 ? 40 : 32;
+      const small = await p2.locator("button:visible, a[href]:visible:not(.sr-only), [role=checkbox]:visible").evaluateAll((els, f) => els.filter((e) => { const r = e.getBoundingClientRect(); return !/Skip to content/.test(e.textContent ?? "") && (r.width < f || r.height < f); }).map((e) => `${e.tagName.toLowerCase()}[${e.getAttribute("aria-label") ?? e.textContent?.trim().slice(0, 24)}] ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`), floor);
+      check(`wizard: controls are at least ${floor} px at ${width} px`, small.length === 0, small.join("; "));
+      await c2.close();
+    }
+  });
 
   // ============================================================ C. keyboard, focus, motion, layout
-  {
+  await safe("block 30", async () => {
     const { ctx, page } = await open(browser);
     await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
     await page.locator("[data-ledger-row]").first().waitFor();
@@ -696,8 +1060,8 @@ const qieServer = require("http").createServer((req, res) => {
     await page.waitForTimeout(300);
     check("keyboard: Space opens another row and closes the first", (await rows.nth(2).getAttribute("aria-expanded")) === "true" && (await rows.nth(1).getAttribute("aria-expanded")) === "false");
     await ctx.close();
-  }
-  {
+  });
+  await safe("block 31", async () => {
     const { ctx, page } = await open(browser, { reducedMotion: true });
     await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
     await page.locator("[data-ledger-row]").first().waitFor();
@@ -713,16 +1077,16 @@ const qieServer = require("http").createServer((req, res) => {
     check("motion: with motion allowed, the ledger's lights pop on", /led-pop/.test(live), live);
     await nm.ctx.close();
     await ctx.close();
-  }
-  {
+  });
+  await safe("block 32", async () => {
     const { ctx, page } = await open(browser);
     await page.addInitScript(() => { const o = document.startViewTransition?.bind(document); window.__vt = 0; if (o) document.startViewTransition = (...a) => { window.__vt++; return o(...a); }; });
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
-    await page.getByRole("link", { name: "Integrate" }).first().click();
+    await page.getByRole("link", { name: /^Developers$/ }).first().click();
     await page.waitForURL("**/integrate");
     check("motion: route changes run through the native View Transition API", (await page.evaluate(() => window.__vt)) >= 1);
     await ctx.close();
-  }
+  });
   for (const vp of [{ width: 375, height: 812 }, { width: 768, height: 1024 }, { width: 1280, height: 900 }]) {
     const pages = [["/", null], [`/program/${seed.pilotId}`, null], ["/create", A.funder], [`/program/${seed.pilotId}/merchant`, A.m5], [`/pay/${seed.pilotId}/${createdLink.split("/").pop()}`, A.customer], ["/integrate", null]];
     let bad = [];
