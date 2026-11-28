@@ -17,14 +17,14 @@ These images are screenshots of the live site, taken by the verification scripts
 | Item | Value |
 | --- | --- |
 | Production URL | `https://the-footfall.vercel.app`, added on 28 Nov 2026. `https://footfall-dusky.vercel.app`, the name Vercel assigned at creation, serves the same deployment. The plain `footfall.vercel.app` belongs to another Vercel account (Vercel refuses it with `owned-on-other-team`). No custom domain |
-| Source | `Bibidee/footfall`, commit `00a0e1a367adf2fc9dabf52943733eb435183840` on the development branch (not merged into `main`) |
-| Created | 28 Nov 2026 06:11:20 UTC; ready 06:12:14 UTC (54 s including a 46 s build) |
-| History | first deployed on 27 Nov 2026 from `bdbfff8`; redeployed twice after the review of the shipped build (`docs/PROGRESS.md`): `7e296cd`, then `00a0e1a` (current). Every check below was re-run on the current deployment, on `footfall-dusky.vercel.app`, and the content comparison (section 4.3) again on `the-footfall.vercel.app` after it was added |
+| Source | `Bibidee/footfall`, commit `9fc9652d6e98881d6cb7aa743395e737765bb706` on the development branch (not merged into `main`) |
+| Created | 28 Nov 2026 11:42:59 UTC; ready 11:44:05 UTC (66 s including a 58 s build) |
+| History | first deployed on 27 Nov 2026 from `bdbfff8`; redeployed after the review of the shipped build (`docs/PROGRESS.md`): `7e296cd`, then `00a0e1a`; then `9fc9652` (current), which adds the two Suspense boundaries that stop React falling back to client rendering (section 4.6). Every check below was re-run on the current deployment |
 | Where it runs | Vercel, built in Washington D.C. (`iad1`, 2 cores, 8 GB); server-rendered routes run in `iad1` |
 | Routes | `/`, `/create`, `/integrate` and `/icon.svg` are static; `/program/[id]`, `/program/[id]/merchant` and `/pay/[programId]/[invoiceId]` are server-rendered shells (the data is read in the browser from the QIE RPC) |
 | Build output | identical to a local build: first-load JavaScript 212 kB (landing), 191 kB (create), 132 kB (integrate), 186 kB (checkout), 215 kB (programme), 215 kB (merchant console) |
 
-Later commits on the branch change only documentation, scripts and screenshots. To confirm that for any later commit: `git diff 00a0e1a HEAD --stat -- web helper package.json package-lock.json` prints nothing while the deployed app is current.
+Later commits on the branch change only documentation, scripts and screenshots. To confirm that for any later commit: `git diff 9fc9652 HEAD --stat -- web helper package.json package-lock.json` prints nothing while the deployed app is current.
 
 ## 2. Project settings
 
@@ -71,12 +71,12 @@ All checks are read-only (no key, nothing spent) and ran in a real Chromium brow
 
 ### 4.1 The deployed code is the public source
 
-The landing page names 24 content-hashed build files (JavaScript, CSS, fonts). A clean build of the same commit made **at Vercel's own build path** (`/vercel/path0/web`, with the environment above) produced the same 24 file names, so the live bundle is what the public source builds to. A build made in another directory matched 20 of 24; the other four are small entry chunks (`main-app`, `app/layout`, `app/page`, `app/error`) whose contents differ only in webpack's numeric module ids, which Next derives from the build directory. To repeat:
+The landing page names 24 content-hashed build files (JavaScript, CSS, fonts). A clean build of the same commit (`9fc9652`) made **at Vercel's own build path** (`/vercel/path0/web`, with the environment above) produced the same 24 file names, so the live bundle is what the public source builds to. (On the previous commit, `00a0e1a`, a build made in another directory matched 20 of 24; the other four are small entry chunks (`main-app`, `app/layout`, `app/page`, `app/error`) whose contents differ only in webpack's numeric module ids, which Next derives from the build directory.) To repeat:
 
 ```bash
 curl -s https://the-footfall.vercel.app/ | grep -oE '/_next/static/[A-Za-z0-9_./%-]+\.(js|css|woff2)' | sort -u > /tmp/live-assets.txt
 git init /vercel/path0 && cd /vercel/path0          # Vercel's build path; needs permission to create /vercel
-git fetch --depth 1 https://github.com/Bibidee/footfall 00a0e1a367adf2fc9dabf52943733eb435183840 && git checkout FETCH_HEAD
+git fetch --depth 1 https://github.com/Bibidee/footfall 9fc9652d6e98881d6cb7aa743395e737765bb706 && git checkout FETCH_HEAD
 cd web && npm ci --ignore-scripts
 set -a && . ./.env.example && set +a && npm run build
 grep -oE '/_next/static/[A-Za-z0-9_./%-]+\.(js|css|woff2)' .next/server/app/index.html | sort -u | diff - /tmp/live-assets.txt && echo identical
@@ -93,19 +93,21 @@ grep -oE '/_next/static/[A-Za-z0-9_./%-]+\.(js|css|woff2)' .next/server/app/inde
 | Privacy | after loading a programme page there are no cookies, no local or session storage and no service worker |
 | Bad input | `/program/abc` says the programme does not exist and why; an id the contract does not know (read from mainnet) says "No programme has this ID"; `/pay/x/y` says the link is not valid; an unknown address returns the app's own 404 page |
 | Phone | at 390 px none of the six pages scrolls sideways |
-| Network and console | the browser contacted only the app and the QIE origins (`rpc1mainnet.qie.digital`, `mainnet.qie.digital`; `mcp.qie.digital` appears when a wallet row is opened); no request failed; no console error or page exception on any visit. React's rare hydration fallback (below) is counted separately and judged by how often it happens: it must stay under 1 page load in 5, so a broken page still fails and a rare framework race does not |
+| Network and console | the browser contacted only the app and the QIE origins (`rpc1mainnet.qie.digital`, `mainnet.qie.digital`; `mcp.qie.digital` appears when a wallet row is opened); no request failed; no console error or page exception on any visit, and React never fell back to client rendering (0 hydration errors in 28 page loads on this deployment) |
 
 A first run reported one failure that was the script's own: the browser logs a console error for the 404 it is deliberately sent at `/no-such-page`. The script now attributes console errors to the URL that caused them and ignores only that one, so any other failing resource still fails the run.
 
-A second run, on the new address, reported one console error that was not the script's and not the address's: React's hydration error #418 on the landing page (see `docs/KNOWN_LIMITS.md`, "React sometimes builds a page twice"). It happens on about 1 to 3% of page loads on both addresses and on every route. The script now counts it apart from real errors and prints the rate.
+A second run, on the new address and before the fix in section 4.6, reported one console error that was not the script's and not the address's: React's hydration error #418 on the landing page (see `docs/KNOWN_LIMITS.md`, "Page content needs JavaScript to appear"). It happened on about 1 page load in 100, on both addresses and on every route. For a while the script counted it apart and tolerated up to 1 load in 5; since the fix it fails on any occurrence, and the run above is the first on the fixed build.
 
 ### 4.3 The pages say what the chain says: `scripts/verify-mainnet-ui.js`, 16 of 16
 
 Pointed at the live site with `BASE`. It first reads programme #1 straight from the QIE RPC (not through the app), then checks the live pages against it: 2 of 3 enrolled wallets activated, tier 1 claimed (0.2 QUSDC), tier 2 refunded (0.3 QUSDC), the policy hash, 11 of 11 events in the activity list, 7 of 7 settlement transactions linked to the explorer, both qualifying receipts for the first activated wallet, paid invoice #1 linking to its real payment transaction, only the allowed hosts contacted, no console errors.
 
+On the current deployment the first run reported 15 of 16: its one failure was a console error for a request to the explorer's log index, which the browser reported as a CORS error with no response header. That service had answered that one request without the CORS header it sends on every other (how a gateway error from it looks to a page), every content check in the same run passed (the page found the payment transaction anyway), the same URL answered 200 with the header on three direct requests straight afterwards, and the second run passed 16 of 16. The check stays strict, so an explorer outage still shows up in it.
+
 ### 4.4 Vercel's own records
 
-* Build log: install about 13 s (135 packages, 0 vulnerabilities), 7 static pages generated, route table and sizes equal to the local build, no warnings or errors. The build also runs the settings check of section 2.
+* Build log: install 15 s (135 packages, 0 vulnerabilities), compiled in 10 s, 7 static pages generated, route table and sizes equal to the local build, no warnings or errors; the build step took 58 s. The build also runs the settings check of section 2.
 * Runtime logs for the deployment over the 30 minutes covering the checks: no entries, errors or otherwise.
 * The page contains no Vercel analytics or insights script (no `/_vercel/` reference).
 
@@ -113,10 +115,19 @@ Pointed at the live site with `BASE`. It first reads programme #1 straight from 
 
 From the sandbox that ran the checks, one location:
 
-* Whole-response time (headers and body) for each route was 96 to 192 ms in the second run of the script, counting a first and a second request per route. The first request to the three server-rendered routes took 128 to 314 ms across the two runs; no multi-second cold start was seen.
-* On a 390 px phone profile (network and CPU not throttled): time to first byte 112 to 188 ms, DOM content loaded 167 to 296 ms, load 174 to 750 ms (the landing page is slowest because it also reads mainnet).
+* Whole-response time (headers and body) for each route was 91 to 301 ms in the run on the current deployment, counting a first and a second request per route. The first request to the three server-rendered routes took 301, 135 and 140 ms; no multi-second cold start was seen.
+* On a 390 px phone profile (network and CPU not throttled): time to first byte 92 to 267 ms, DOM content loaded 142 to 293 ms, load 144 to 754 ms (the landing page is slowest because it also reads mainnet).
 
 These show the host is fast to answer, not what a particular phone on a particular network will feel; `docs/PERFORMANCE.md` has the page-weight and throttled-CPU measurements.
+
+### 4.6 React no longer falls back to client rendering
+
+Before this deployment, on about 1 page load in 100 (1 to 2 of 100 loads of the deployed site on 28 Nov 2026), on both addresses and every route, React reported hydration error #418, threw away the HTML the host had sent and rendered the page again in the browser. Visitors saw at most a restarted opening animation, but it showed as a console error. Two Suspense boundaries remove it: one around the providers (`web/app/layout.tsx`) and one around the page content and footer (`web/components/shell/Shell.tsx`). The cause, the measurements and the cost are in `docs/KNOWN_LIMITS.md` ("Page content needs JavaScript to appear").
+
+On the current deployment:
+
+* **Both boundaries are in the HTML the host sends**, on both addresses: a boundary opens right before the page shell and another right after the header, and the page content arrives in a hidden block that a small inline script reveals. `scripts/e2e-ui.js` checks the same structure on every build.
+* **The live check fails on any fallback and passes:** `scripts/verify-live.js` counted 0 hydration errors in 28 page loads (section 4.2).
 
 ## 5. Re-running the checks
 
@@ -140,4 +151,5 @@ Behind an HTTPS proxy, run the second command with `NODE_USE_ENV_PROXY=1` (Node'
 * **The host sees request metadata** (IP address, user agent, path) in its own logs, like any host. The app sets no cookies, stores nothing in the browser and loads no analytics (checked above). This is a trust assumption in `docs/SECURITY.md`.
 * **`Access-Control-Allow-Origin: *`** is sent by Vercel on the prerendered landing page. It makes the public HTML readable by other sites; the pages hold no credentials, cookies or private data.
 * **`script-src 'unsafe-inline'`** remains, as documented in `docs/SECURITY.md` section 4.1.
+* **The page content needs JavaScript to appear.** The fix in section 4.6 makes React send the page content in a hidden block that an inline script reveals; with JavaScript off only the header shows. The app needs JavaScript for everything it does (`docs/KNOWN_LIMITS.md`).
 * A custom domain was not added. The policy uses `'self'`, so it follows a new domain, but the checks above should be re-run on it.
