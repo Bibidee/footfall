@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "outDir": "dist"
   },
-  "include": ["./scripts", "./test", "./hardhat.config.ts", "./helper", "./typechain-types"]
+  "include": ["./scripts", "./test", "./hardhat.config.ts", "./helper", "./examples", "./typechain-types"]
 }
