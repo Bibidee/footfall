@@ -63,7 +63,7 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
     const t = await p.locator("body").innerText();
     check("mainnet landing: heading names QIE Mainnet and programme #1", /Programme #1 on QIE Mainnet/.test(t));
     check("mainnet landing: summary matches the chain (tier 1 claimed 0.2 QUSDC, tier 2 refunded 0.3 QUSDC)", /Tier 1 claimed \(0\.2\sQUSDC\)/.test(t) && /tier 2 refunded \(0\.3\sQUSDC\)/.test(t), t.match(/\d of \d enrolled wallets activated[^\n]*/)?.[0]);
-    check("mainnet landing: every enrolled wallet is shown", (await p.locator("[data-stage-row]").count()) === Math.min(chain.roster, 5));
+    check("mainnet landing: every enrolled wallet is shown", (await p.locator("[data-replay] [data-stage-row]").count()) === Math.min(chain.roster, 5));
     check("mainnet landing: rehearsal is labelled", /Rehearsal\./.test(t) && /not traction/.test(t));
     await p.screenshot({ path: `${OUT}/mainnet-landing.png`, fullPage: true });
     await ctx.close();
@@ -76,7 +76,7 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
     await p.waitForTimeout(1500);
     const t = await p.locator("body").innerText();
     check("mainnet programme: headline equals the chain's activated count", new RegExp(`Activated\\s*${chain.activated}\\s*of\\s*${chain.roster}`).test((await p.locator("h1").innerText()).replace(/\n/g, " ")));
-    check("mainnet programme: tier states match the chain (Claimed, Refunded)", /Tier 1\s*\n?\s*Claimed/.test(t) && /Tier 2\s*\n?\s*Refunded/.test(t) && chain.t1 === 2 && chain.t2 === 3);
+    check("mainnet programme: tier states match the chain (Claimed, Refunded)", /Tier 1\s*\n?\s*Claimed/i.test(t) && /Tier 2\s*\n?\s*Refunded/i.test(t) && chain.t1 === 2 && chain.t2 === 3);
     check("mainnet programme: escrow shows the chain's claimed and refunded amounts", t.replace(/ /g, " ").includes(`Paid to builder\n${chain.claimed}`) && t.includes(`Refunded to funder\n${chain.refunded}`), `chain claimed=${chain.claimed} refunded=${chain.refunded}`);
     check("mainnet programme: policy hash equals the chain's", t.includes(chain.hash));
     const showAll = await p.getByRole("button", { name: /Show all \d+ events/ }).innerText().catch(() => "");

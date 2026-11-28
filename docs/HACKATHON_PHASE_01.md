@@ -43,6 +43,7 @@ This was the critical submission-readiness defect named in the directive: the wh
 | Canonical production address | `https://the-footfall.vercel.app` (documented in `docs/DEPLOYMENT.md`); `https://footfall-dusky.vercel.app` is the project's original address. **Executed:** both return byte-identical HTML and the same page chunk, so both serve one deployment |
 | Deployed Git revision | `9fc9652` (from the deployment's Git metadata); the Sequencer was previewed on `footfall-209x6x1cm-bibidees-projects.vercel.app` (`617c604`) but never promoted |
 | Deployment protection | off (previews are public); no password or SSO protection |
+| **Git integration** | `main` is the Vercel production branch: **every push to `main` builds and deploys production** (observed: pushing `d316ba3` created `dpl_Cugh4PrdnmExeJ9M5uv4oeQhpD9i`, `target: production`). Pushes to other branches create public previews. From here on, `main` is pushed only at verified phase boundaries |
 
 ## 4. Architecture
 
@@ -116,3 +117,14 @@ Contract and helper unchanged; `web/lib/data.ts` (programme view), `history.ts` 
 * Work is on `main`, with descriptive commits authored as `Bibidee <85734642+Bibidee@users.noreply.github.com>` and no tool attribution, co-author or generated-by lines.
 * No private key, seed phrase or token is read, printed or committed. No transaction is broadcast and no funds are spent without the owner's explicit authorisation of the wallets, the maximum QUSDC and the maximum gas.
 * Whatever is not implemented or not verified is reported as such, never as passed.
+
+## 13. Result of integrating `main` (executed after the push)
+
+Pushing `main` (`d316ba3`) deployed the Sequencer to production automatically as `dpl_Cugh4PrdnmExeJ9M5uv4oeQhpD9i`; both production addresses then served the same HTML.
+
+| Check against `https://the-footfall.vercel.app` | Result |
+| --- | --- |
+| `scripts/verify-live.js` | **26 of 26**: security headers on every route, immutable assets, CSP refusals proven in a browser, no cookies or storage, bad input, no sideways scroll at 390 px, only the app and the three QIE origins contacted, no console errors, 0 React hydration fallbacks in 28 loads |
+| `scripts/verify-mainnet-ui.js` (reads mainnet and compares the page with it) | **16 of 16** after two stale selectors were fixed: the first run failed 14 of 16 because the check counted wallet rows across both instruments on the landing page (6, not 3) and matched the tier state words case-sensitively although the interface now prints them in capitals; neither was a product defect, both are fixed in the script (`scripts/verify-mainnet-ui.js`) |
+
+Phase 01 status: **passed**, with the limitations in sections 7 and 10.
