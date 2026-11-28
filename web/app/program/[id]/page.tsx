@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 import { Activity } from "@/components/programme/Activity";
 import { EscrowBar } from "@/components/programme/Escrow";
 import { FixedPolicy } from "@/components/programme/FixedPolicy";
 import { PolicySentence } from "@/components/programme/PolicySentence";
 import { ReadStamp } from "@/components/programme/ReadStamp";
+import { ScoreStrip } from "@/components/programme/ScoreStrip";
+import { MoneyStrip } from "@/components/stage/MoneyStrip";
 import { Tiers } from "@/components/programme/Tiers";
 import { Ledger, LedgerSkeleton } from "@/components/ledger/Ledger";
 import { CountRoll } from "@/components/ledger/CountRoll";
@@ -42,6 +44,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
   const p = useProgram(id);
   const tx = useTx();
   const [activeTier, setActiveTier] = useState<1 | 2>();
+  const headerRef = useRef<HTMLElement>(null);
 
   if (p.status === "unconfigured") return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
   if (p.status === "error") {
@@ -69,7 +72,8 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="flex flex-col gap-14 md:gap-20">
-      <header className="flex flex-col gap-6">
+      <ScoreStrip v={v} watch={headerRef} />
+      <header ref={headerRef} className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-mid">Programme #{id} · {statusLine(v)} · <ReadStamp fetchedAt={v.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} /></p>
           <div className="flex flex-wrap gap-2">
@@ -79,7 +83,9 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
         </div>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-12">
           <h1 className="display text-[clamp(3rem,9vw,7rem)]">
-            <span className="sr-only">Programme {id}: </span>Activated <CountRoll value={v.program.activatedCount} /> of {v.program.rosterSize} enrolled wallets
+            <span className="sr-only">Programme {id}: </span>
+            <span aria-hidden className="ml-[0.1em] mr-[0.2em] inline-block size-[0.5em] bg-go align-[0.02em] outline outline-[0.04em] outline-offset-[0.06em] outline-ink" />
+            Activated <CountRoll value={v.program.activatedCount} /> of {v.program.rosterSize} enrolled wallets
           </h1>
           <div className="text-[0.9375rem]">
             <PolicySentence
@@ -87,6 +93,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
             />
           </div>
         </div>
+        <MoneyStrip money={{ deposited: v.escrow.deposited, locked: v.escrow.locked, earned: v.escrow.earned, paid: v.escrow.claimed, returned: v.escrow.refunded }} size="lg" legend="keys" />
         {v.rehearsal && (
           <Note tone="warn">
             <b>Rehearsal.</b> The repeat interval is {fmtDuration(v.minGap)}. Short-interval programmes show the mechanism; they are not traction.

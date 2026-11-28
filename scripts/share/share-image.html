@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Footfall share image (1200 x 630)</title>
+<style>
+  /* The app's own self-hosted fonts and tokens, so the share image is drawn in the same system as the site. Rendered by scripts/share/render-share-image.js. */
+  @font-face { font-family: "Big Shoulders Display"; font-weight: 800; src: url("../../web/app/fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Big Shoulders Display"; font-weight: 700; src: url("../../web/app/fonts/big-shoulders-display-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url("../../web/app/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("../../web/app/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+  :root { --concrete:#dedfda; --paper:#f4f3ee; --sunk:#e9e8e2; --ink:#121515; --mid:#565955; --rule:#bfc1ba; --edge:#7d8077; --hivis:#f2c200; --go:#0a7d3a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; background: var(--concrete); color: var(--ink); font-family: "IBM Plex Sans", sans-serif; overflow: hidden; }
+  .page { position: relative; width: 1200px; height: 630px; padding: 44px 56px; }
+  .brand { display: flex; align-items: center; gap: 14px; font: 800 44px/1 "Big Shoulders Display"; }
+  .brand svg { width: 70px; height: 27px; }
+  h1 { position: absolute; left: 56px; top: 118px; width: 548px; font: 800 94px/0.9 "Big Shoulders Display"; letter-spacing: -0.01em; }
+  .stage { position: absolute; left: 640px; top: 78px; width: 504px; border: 3px solid var(--ink); background: var(--paper); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px 10px; border-bottom: 3px solid var(--ink); }
+  .head b { font: 700 28px/1 "Big Shoulders Display"; }
+  .head span { font: 400 13px "IBM Plex Mono"; color: var(--mid); }
+  .row { padding: 12px 18px 10px; border-bottom: 1px solid var(--rule); }
+  .row:last-of-type { border-bottom: 0; }
+  .who { display: flex; justify-content: space-between; font: 400 14px "IBM Plex Mono"; }
+  .who i { font: 500 15px "IBM Plex Sans"; font-style: normal; }
+  .track { position: relative; height: 42px; margin: 6px 8px 0; }
+  .sq { position: absolute; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); background: var(--ink); }
+  .go { background: var(--go); outline: 2px solid var(--ink); outline-offset: 3px; }
+  .iv { position: absolute; top: 50%; height: 8px; transform: translateY(-50%); background: repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px 6px); }
+  .tier { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--ink); }
+  .hollow { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--ink); vertical-align: -3px; margin-right: 8px; }
+  .money { display: flex; height: 108px; border-top: 3px solid var(--ink); background: var(--sunk); padding: 14px 18px 14px; }
+  .money div { position: relative; height: 80px; border: 3px solid var(--ink); }
+  .paid { width: 40%; background: var(--hivis); }
+  .back { width: 60%; margin-left: -3px; }
+  .back::after { content: ""; position: absolute; inset: 6px; border: 2px dashed var(--mid); }
+  .money b { position: absolute; left: 14px; top: 8px; font: 800 38px/1 "Big Shoulders Display"; z-index: 1; }
+  .money small { position: absolute; left: 14px; bottom: 8px; font: 500 14px "IBM Plex Sans"; z-index: 1; }
+  .foot { position: absolute; left: 56px; bottom: 40px; width: 548px; font: 500 20px/1.35 "IBM Plex Sans"; }
+  .foot em { font-style: normal; color: var(--mid); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">
+    <svg viewBox="0 0 46 18" fill="none"><rect x="1" y="4" width="10" height="10" fill="#121515"/><path d="M14.5 9h14" stroke="#121515" stroke-width="1.6" stroke-dasharray="1.2 3"/><rect x="33" y="4" width="10" height="10" fill="#121515"/><rect x="30.75" y="1.75" width="14.5" height="14.5" stroke="#121515" stroke-width="1.5"/></svg>
+    Footfall
+  </div>
+  <h1>Pay for activation, not for wallet counts.</h1>
+  <div class="stage">
+    <div class="head"><b>Programme #1 on QIE Mainnet</b><span>rehearsal</span></div>
+    <div class="row">
+      <div class="who"><span>0xe800…82C1</span><i>Activated</i></div>
+      <div class="track"><span class="sq" style="left:22%"></span><span class="iv" style="left:24%;width:21%"></span><span class="sq go" style="left:47%"></span><span class="tier" style="left:54%"></span></div>
+    </div>
+    <div class="row">
+      <div class="who"><span>0x6E8E…f1c9</span><i>Activated</i></div>
+      <div class="track"><span class="sq" style="left:23%"></span><span class="iv" style="left:25%;width:23%"></span><span class="sq go" style="left:54%"></span><span class="tier" style="left:54%"></span></div>
+    </div>
+    <div class="row">
+      <div class="who"><span>0x4DbF…4946</span><i style="color:var(--mid)">Enrolled</i></div>
+      <div class="track"><span class="tier" style="left:54%"></span></div>
+    </div>
+    <div class="money"><div class="paid"><b>0.2</b><small>Paid to builder</small></div><div class="back"><b>0.3</b><small>Refunded to funder</small></div></div>
+  </div>
+  <p class="foot">A funder fixes who counts. The contract pays only when it records merchants paid twice, a set time apart. <em>Programme #1 is a rehearsal, read from the chain.</em></p>
+</div>
+</body>
+</html>

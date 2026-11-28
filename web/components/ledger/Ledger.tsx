@@ -12,32 +12,14 @@ import { findPaidTx } from "@/lib/history";
 import { useQieId } from "@/lib/qieid";
 import { useWallet } from "@/lib/wallet";
 import { fmtClock, fmtDay, fmtSpan, fmtStamp, fmtToken, short, fmtAmount } from "@/lib/format";
+import { axisTicks, pctOf } from "@/lib/ledger-geometry";
 import { cn } from "@/lib/utils";
-
-const STEPS = [60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 2592000];
-
-function offsetLabel(secs: number) {
-  if (secs >= 86400) return `+${secs / 86400} d`;
-  if (secs >= 3600) return `+${secs / 3600} h`;
-  return `+${secs / 60} min`;
-}
-
-/** Ticks relative to the programme start; the first and last carry absolute times. */
-function axisTicks(start: number, end: number) {
-  const span = end - start;
-  const step = STEPS.find((s) => span / s <= 6) ?? STEPS[STEPS.length - 1];
-  const ticks: { at: number; label: string }[] = [];
-  for (let t = start + step; t < end - step / 3; t += step) ticks.push({ at: t, label: offsetLabel(t - start) });
-  return ticks;
-}
 
 /**
  * Decelerating stagger: early rows are spaced out, later rows arrive almost together, and the whole cascade
  * is bounded (about 270ms) however long the roster is. Uniform stagger reads as a metronome.
  */
 const cascade = (i: number) => Math.round(280 * (1 - 1 / (1 + i * 0.55)));
-
-const pctOf = (t: number, start: number, end: number) => Math.min(100, Math.max(0, ((t - start) / (end - start)) * 100));
 
 function stateOf(t: Timeline, now: number): { kind: MarkKind; label: string; detail?: string } {
   if (t.activated) return { kind: "activated", label: "Activated" };

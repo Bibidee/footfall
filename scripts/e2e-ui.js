@@ -104,9 +104,9 @@ const qieServer = require("http").createServer((req, res) => {
   {
     const { ctx, page } = await open(browser);
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
-    await page.locator("[data-ledger-row]").first().waitFor({ timeout: 20000 });
+    await page.locator('[data-replay="done"]').waitFor({ timeout: 30000 });
     const body = await text(page);
-    check("landing: featured programme ledger rendered from the chain (3 rows)", (await page.locator("[data-ledger-row]").count()) === 3);
+    check("landing: featured programme stage rendered from the chain (3 rows)", (await page.locator("[data-replay] [data-stage-row]").count()) === 3);
     check("landing: rehearsal is labelled and not presented as traction", /Rehearsal\./.test(body) && /not traction/.test(body));
     check("landing: summary states tier 1 claimed and tier 2 refunded", /Tier 1 claimed/.test(body) && /tier 2 refunded/.test(body));
     check("landing: no horizontal overflow at 1280", (await overflow(page)) <= 0);
@@ -385,6 +385,87 @@ const qieServer = require("http").createServer((req, res) => {
     const html = await (await fetch(`${BASE}/`)).text();
     check("layout: the providers and the page content each sit inside a Suspense boundary (React needs them to wait for late scripts)",
       /<!--\$\??--><div class="mx-auto flex min-h-dvh/.test(html) && /<\/header><!--\$\??-->(?:<template id="B:\d+"><\/template>|<main id="main")/.test(html));
+  }
+
+  {
+    // A6: the redesign. The landing page's stage replays the featured programme's recorded history and holds the chain's state;
+    // the explainer is scrubbed by the scroll on a wide screen and stepped by hand on a phone; colour carries one job each.
+    const { ctx, page } = await open(browser);
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.locator('[data-replay="done"]').waitFor({ timeout: 30000 });
+    const body = await text(page);
+    const m = /(\d+) of (\d+) enrolled wallets activated/.exec(body);
+    const activatedRows = await page.locator("[data-replay] [data-stage-row]", { hasText: "Activated" }).count();
+    check("stage: after the replay the rows show the chain's state (activated wallets equal the summary)", !!m && activatedRows === Number(m[1]), `rows=${activatedRows} summary=${m?.[0]}`);
+    const markColour = await page.locator("[data-replay] [data-stage-row]", { hasText: "Activated" }).first().locator("span.inline-block").first().evaluate((el) => { const c = getComputedStyle(el); return `${c.backgroundColor}|${c.outlineStyle}`; });
+    check("colour: an activated wallet is drawn in the green signal and keeps its ring", markColour === "rgb(10, 125, 58)|solid", markColour);
+    const strip = await page.locator("[data-replay] [role=img][aria-label^='Deposit']").getAttribute("aria-label");
+    check("stage: the money strip says where the deposit went, in words", /Paid to builder/.test(strip ?? "") && /Locked/.test(strip ?? "") && /Refunded to funder/.test(strip ?? ""), strip ?? "");
+    await page.getByRole("button", { name: /Replay/ }).click();
+    await page.locator('[data-replay="playing"]').waitFor({ timeout: 5000 });
+    const midStep = await page.locator("[data-replay] [data-stage]").getAttribute("data-step");
+    await page.locator('[data-replay="done"]').waitFor({ timeout: 30000 });
+    const endStep = await page.locator("[data-replay] [data-stage]").getAttribute("data-step");
+    check("stage: Replay plays the programme again from the start and ends where the chain is", Number(midStep) < Number(endStep), `mid=${midStep} end=${endStep}`);
+    check("proof band: links to the contract on the explorer", (await page.locator('#proof a[href*="/address/"]').count()) >= 1);
+    const roles = await page.locator("#paths li h3").allInnerTexts();
+    check("roles: funder, merchant, builder and reviewer each have a band", roles.join(",") === "Funder,Merchant,Builder,Reviewer", roles.join(","));
+
+    // scroll-driven explainer (a wide screen): Commit at the top of the track, Release at the bottom, and the stage follows
+    const track = page.locator('[data-explainer="scroll"]');
+    await track.waitFor({ timeout: 10000 });
+    const geo = await track.evaluate((t) => { const r = t.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, f: t.firstElementChild.offsetHeight }; });
+    const at = async (p) => { await page.evaluate((y) => window.scrollTo(0, y), geo.top + p * (geo.h - geo.f - 16) - 15); await page.waitForTimeout(500); return page.locator('#how ~ div li[aria-current="step"] h3').first().innerText(); };
+    const early = await at(0.04), mid = await at(0.5), late = await at(0.98);
+    const lateStep = await page.locator('[data-explainer="scroll"] [data-stage]').getAttribute("data-step");
+    check("explainer: scrolling moves through Commit, Settle and Release", early === "Commit" && mid === "Settle" && late === "Release", `${early} > ${mid} > ${late}`);
+    check("explainer: at the end of the scroll the stage is at the chain's final state", Number(lateStep) > 0, `step=${lateStep}`);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(browser, { reducedMotion: true });
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.locator('[data-replay="done"]').waitFor({ timeout: 15000 });
+    const step = await page.locator("[data-replay] [data-stage]").getAttribute("data-step");
+    const replayVisible = await page.getByRole("button", { name: /Replay/ }).isVisible();
+    check("reduced motion: the stage shows the finished programme at once and offers no replay", Number(step) > 0 && !replayVisible, `step=${step} replayVisible=${replayVisible}`);
+    check("reduced motion: the explainer is stepped by hand, not by the scroll", (await page.locator('[data-explainer="steps"]').count()) === 1 && (await page.locator('[data-explainer="scroll"]').count()) === 0);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(browser, { viewport: { width: 390, height: 844 } });
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.locator('[data-replay="done"]').waitFor({ timeout: 30000 });
+    await page.getByRole("tab", { name: /Settle/ }).click();
+    await page.waitForTimeout(400);
+    const panel = await page.locator("#explainer-panel-mobile").innerText();
+    check("phone: the explainer is a stepper and each step says what the programme did", /wallets activated so far/.test(panel), panel.slice(0, 80));
+    check("phone: no horizontal overflow on the new landing page", (await overflow(page)) <= 0);
+    await ctx.close();
+  }
+  {
+    // link previews: Open Graph and the X card, with a real 1200 x 630 image
+    const html = await (await fetch(`${BASE}/`)).text();
+    const img = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
+    const res = img ? await fetch(`${BASE}${new URL(img).pathname}`) : undefined;
+    const png = res ? Buffer.from(await res.arrayBuffer()) : Buffer.alloc(0);
+    const dims = png.length > 24 ? `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}` : "none";
+    check("share: the page names a 1200 x 630 PNG for link previews and a large-image card", !!img && res?.status === 200 && /image\/png/.test(res.headers.get("content-type") ?? "") && dims === "1200x630" && /name="twitter:card" content="summary_large_image"/.test(html), `${img ?? "no og:image"} ${dims}`);
+  }
+  {
+    // the score stays on screen once the programme header has scrolled away
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
+    await page.locator("[data-ledger-row]").first().waitFor({ timeout: 20000 });
+    const bar = page.locator("div.fixed", { hasText: /activated/ }).first();
+    const before = await bar.evaluate((el) => el.getBoundingClientRect().bottom);
+    await page.evaluate(() => window.scrollTo(0, 1400));
+    await page.waitForTimeout(500);
+    const after = await bar.evaluate((el) => el.getBoundingClientRect().bottom);
+    check("programme: a score strip slides in when the header scrolls away and is hidden from assistive technology", before <= 0 && after > 20 && (await bar.getAttribute("aria-hidden")) === "true", `before=${Math.round(before)} after=${Math.round(after)}`);
+    const strips = await page.locator("[role=img][aria-label^='Deposit']").count();
+    check("programme: the header and the escrow section both show the deposit divided up", strips === 2, `strips=${strips}`);
+    await ctx.close();
   }
 
   // B1: connect and claim tier 1 (anyone may trigger it)

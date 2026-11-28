@@ -4,13 +4,14 @@ export type MarkKind = "enrolled" | "payment" | "activated" | "extra";
 
 /**
  * The four marks of the ledger. They are the product's alphabet:
- * hollow square = enrolled wallet, filled square = payment recorded, ringed square = activated
+ * hollow square = enrolled wallet, filled square = payment recorded, ringed green square = activated
  * (second payment after the repeat interval), small square = payment that does not qualify.
+ * Colour only reinforces: the ring and the shape say it first.
  */
 const SHAPES: Record<MarkKind, string> = {
   enrolled: "size-3.5 border-[1.5px] border-ink",
   payment: "size-3.5 bg-ink",
-  activated: "size-3.5 bg-ink outline outline-[1.5px] outline-offset-[3px] outline-ink",
+  activated: "size-3.5 bg-go outline outline-[1.5px] outline-offset-[3px] outline-ink",
   extra: "size-2 bg-mid",
 };
 

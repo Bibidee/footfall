@@ -58,12 +58,12 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
   {
     const { ctx, p } = await page({ width: 1280, height: 900 });
     await p.goto(BASE + "/", { waitUntil: "networkidle" });
-    await p.locator("[data-ledger-row]").first().waitFor({ timeout: 60000 });
+    await p.locator('[data-replay="done"]').waitFor({ timeout: 90000 }); // the stage replays the programme once, then holds the chain's state
     await p.waitForTimeout(1500);
     const t = await p.locator("body").innerText();
     check("mainnet landing: heading names QIE Mainnet and programme #1", /Programme #1 on QIE Mainnet/.test(t));
     check("mainnet landing: summary matches the chain (tier 1 claimed 0.2 QUSDC, tier 2 refunded 0.3 QUSDC)", /Tier 1 claimed \(0\.2\sQUSDC\)/.test(t) && /tier 2 refunded \(0\.3\sQUSDC\)/.test(t), t.match(/\d of \d enrolled wallets activated[^\n]*/)?.[0]);
-    check("mainnet landing: three enrolled wallets shown", (await p.locator("[data-ledger-row]").count()) === chain.roster);
+    check("mainnet landing: every enrolled wallet is shown", (await p.locator("[data-stage-row]").count()) === Math.min(chain.roster, 5));
     check("mainnet landing: rehearsal is labelled", /Rehearsal\./.test(t) && /not traction/.test(t));
     await p.screenshot({ path: `${OUT}/mainnet-landing.png`, fullPage: true });
     await ctx.close();

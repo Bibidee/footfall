@@ -22,8 +22,10 @@
   --rule: #bfc1ba;
   --edge: #7d8077;
 
-  /* Signals. Hi-vis is spent only on earned money; stamp only on on-chain links; alarm only on faults. */
+  /* Signals, one job each. Hi-vis: money the builder has earned (claimable or paid). Go: a wallet that has activated.
+     Stamp: evidence on the chain (links, the proof band). Alarm: faults only. Blue and yellow may own whole bands; none is decoration. */
   --hivis: #f2c200;
+  --go: #0a7d3a;
   --stamp: #1b3fd0;
   --alarm: #b42a17;
 
@@ -66,6 +68,7 @@
   --color-rule: var(--rule);
   --color-edge: var(--edge);
   --color-hivis: var(--hivis);
+  --color-go: var(--go);
   --color-stamp: var(--stamp);
   --color-alarm: var(--alarm);
 
@@ -217,6 +220,8 @@
   .march::before { content: ""; position: absolute; inset: 0 0 0 -12px; background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 12px); }
   @media (prefers-reduced-motion: no-preference) { .march::before { animation: march-x 700ms linear infinite; } }
   .hatch { background: repeating-linear-gradient(135deg, var(--ink) 0 1px, transparent 1px 6px); }
+  /* The same hatch at the weight of a rule, for large areas such as the locked part of the deposit */
+  .hatch-soft { background: repeating-linear-gradient(135deg, var(--edge) 0 1.5px, transparent 1.5px 8px); }
   .link { color: var(--stamp); text-decoration: underline; text-decoration-thickness: 1px; }
   @media (hover: hover) and (pointer: fine) { .link:hover { text-decoration-thickness: 2px; } }
   .sr-only-focusable:not(:focus):not(:focus-within) { @apply sr-only; }

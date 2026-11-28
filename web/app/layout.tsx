@@ -5,9 +5,16 @@ import { Providers } from "./providers";
 import { display, mono, text } from "@/lib/fonts";
 import { EXPLORER_API, RPC_URL } from "@/lib/config";
 
+// Link previews (Open Graph, X) need absolute URLs. The default is the production address; override it for another deployment.
+const siteUrl = (() => { try { return new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://the-footfall.vercel.app"); } catch { return new URL("https://the-footfall.vercel.app"); } })();
+const title = "Footfall: pay for activation, not wallet counts";
+const description = "Sponsor-funded on-chain activation grants for QIE commerce dApps. The contract records the evidence and releases the money.";
 export const metadata: Metadata = {
-  title: { default: "Footfall: pay for activation, not wallet counts", template: "%s · Footfall" },
-  description: "Sponsor-funded on-chain activation grants for QIE commerce dApps. The contract records the evidence and releases the money.",
+  metadataBase: siteUrl,
+  title: { default: title, template: "%s · Footfall" },
+  description,
+  openGraph: { type: "website", siteName: "Footfall", title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#dedfda" };
 
