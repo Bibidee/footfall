@@ -91,6 +91,12 @@ What is left to gain is small relative to the effort: `tailwind-merge` could be 
 
 The landing page no longer loads the interactive ledger, so its first-load JavaScript fell from 212 kB to **195 kB** (programme 217 kB, merchant console 215 kB, create 191 kB, checkout 186 kB, integrate 132 kB). Measured with `scripts/perf-ui.js` on the production build: desktop LCP 364 ms, FCP 112 ms, layout shift 0.013, no long tasks; with the CPU slowed 4x, LCP 196 ms, layout shift 0, 343 ms of long-task time. The stage and the money strip are plain DOM moved with CSS transitions; the replay changes state about ten times, not per frame.
 
+### The Sequencer (28 Nov 2026)
+
+The landing page's instrument (tracks, pads, two knobs, the replay) is plain DOM and CSS, with no animation or gesture library: first-load JavaScript is **200 kB** on the landing page (195 kB for the redesign before it), programme 224 kB, merchant console 217 kB, create 192 kB, checkout 186 kB, integrate 132 kB. The track component (`PadStrip`) is shared by the landing page and the ledger but does not import the tooltip library; the ledger wraps its lights in tooltips itself, so the landing page does not pay for them (importing the tooltip there had cost 20 kB). Measured with `scripts/perf-ui.js` on the production build, three runs: desktop landing LCP 304-312 ms, FCP 112 ms, layout shift 0.01, no long tasks; with the CPU slowed 4x, landing LCP 184-252 ms, layout shift 0, 174-225 ms of long-task time. The programme page's LCP is 564-616 ms on the desktop profile and 1.16-1.21 s on the phone profile. The build before the Sequencer measured 580-588 ms on the same machine (builds measured alternately, three runs each), so the redesign did not change it. The page's data (about 6 contract reads) starts about 370 ms after its scripts are loaded, behind the Suspense boundaries that keep React from falling back to client rendering (`docs/KNOWN_LIMITS.md`); it was not investigated further.
+
+The replay changes state about ten times and the knobs re-run a pure function over at most a few hundred payments, so neither costs a frame. A knob turn re-renders the instrument only.
+
 ## 5. How to repeat
 
 ```bash

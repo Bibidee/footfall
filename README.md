@@ -13,7 +13,7 @@ A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dAp
 - Contract, tests, deployment script and TypeScript helper: implemented. **Self-reviewed with tools, not independently audited** (`docs/AUDIT.md`): Slither clean of high and medium findings, 30-seed differential fuzzing against a reference model, 29 of 29 injected bugs caught by each of two test suites, 100% coverage. An independent review is still required before any deposit above pilot size.
 - **Deployed and source-verified on QIE mainnet** (chain 1990): `0x5f76accd3f22a8d94e5b34f00858646717c6a471` (`deployments/qie-1990.json`).
 - Funded **rehearsal** programmes on mainnet, all with wallets the builder controls and a 2-minute interval, so rehearsals and not traction: #1 by script (`deployments/pilot-qie-1990.json`), #2 and #3 **entirely through the production web interface** in a real browser (`docs/MAINNET_E2E.md`: fund, invoice, pay, repeat, activate, claim, refund; every money movement checked against token balances).
-- Web app (`web/`): interface, bounded data loading, security headers with a Content-Security-Policy, and QIE ID names implemented; 126 browser checks pass against the production build. **Live on Vercel** at https://the-footfall.vercel.app (default `vercel.app` domain, no custom domain): the deployed bundle is the one the public source builds to (24 of 24 content-hashed files identical to a clean build of the commit), the host applies every security header on every route (26 checks), and the pages match an independent read of programme #1 on the chain (16 checks); `docs/DEPLOYMENT.md`. React's rare fallback to client rendering (about 1 page load in 100) is fixed on the live site (0 of 650 stress loads); the page content now needs JavaScript (`docs/KNOWN_LIMITS.md`). No transaction has been signed through the deployed origin yet.
+- Web app (`web/`): interface, bounded data loading, security headers with a Content-Security-Policy, and QIE ID names implemented; the interface on this branch is the Sequencer (136 browser checks pass against its production build; it is not deployed yet, the live site still serves the previous design). **Live on Vercel** at https://the-footfall.vercel.app (default `vercel.app` domain, no custom domain): the deployed bundle is the one the public source builds to (24 of 24 content-hashed files identical to a clean build of the commit), the host applies every security header on every route (26 checks), and the pages match an independent read of programme #1 on the chain (16 checks); `docs/DEPLOYMENT.md`. React's rare fallback to client rendering (about 1 page load in 100) is fixed on the live site (0 of 650 stress loads); the page content now needs JavaScript (`docs/KNOWN_LIMITS.md`). No transaction has been signed through the deployed origin yet.
 
 ## Layout
 | Path | Purpose |
@@ -32,10 +32,10 @@ A sponsor-funded, non-upgradeable on-chain activation grant for QIE commerce dAp
 ## Commands
 ```
 npm ci
-npm run verify             # compile + solhint + typecheck (contracts and web) + 137 tests + production web build
+npm run verify             # compile + solhint + typecheck (contracts and web) + 160 tests + production web build
 npm run web:dev            # UI (set the NEXT_PUBLIC_* variables from web/.env.example)
-npm run e2e                # seeded local chain + dev server + 124 browser checks (Playwright, axe, keyboard, reduced motion, network, CSP, scale, QIE ID)
-./scripts/dev-seeded.sh prod && E2E_PROD=1 SEED=/tmp/seed-ui.json node scripts/e2e-ui.js    # the same, against the production build (126 checks)
+npm run e2e                # seeded local chain + dev server + 134 browser checks (Playwright, axe, keyboard, reduced motion, network, CSP, scale, QIE ID)
+./scripts/dev-seeded.sh prod && E2E_PROD=1 SEED=/tmp/seed-ui.json node scripts/e2e-ui.js    # the same, against the production build (136 checks)
 SEED=/tmp/seed-ui.json node scripts/perf-ui.js     # production performance numbers (after dev-seeded.sh prod)
 npm run coverage           # solidity-coverage on the unit suite (100% of Footfall.sol)
 npm run fuzz               # 30-seed differential fuzz (FUZZ_SEEDS=6 for a quick run)
@@ -59,15 +59,15 @@ Copy `.env.example` to `.env` for scripts. Hardhat downloads the Solidity compil
 | Mutation testing | 29 of 29 behaviour-changing mutants killed by the unit suite and by the fuzz suite, separately | `docs/audit/mutation-report.md` |
 | `payInvoice` gas | at most 152,625, independent of invoice count | `docs/audit/gas-report.txt` |
 | Reads under invoice spam | 321 -> 46 RPC calls to open a programme with 228 invoices; `getInvoice` reads 228 -> 4 | `docs/PERFORMANCE.md` |
-| First-load JavaScript | landing 328 -> 211 kB, programme 272 -> 215 kB | `docs/PERFORMANCE.md` |
+| First-load JavaScript | landing 328 -> 200 kB, programme 272 -> 224 kB | `docs/PERFORMANCE.md` |
 | Production dependencies | `npm audit --omit=dev`: 0 vulnerabilities | `docs/SECURITY.md` |
 | Mainnet, through the UI | programme #2: 40 of 40 checks; programme #3 (final build): 41 of 41 checks | `docs/MAINNET_E2E.md` |
 | Live deployment | 26 of 26 header, policy, caching, privacy and input checks; 16 of 16 content checks against the chain; deployed files identical to a clean build of the commit | `docs/DEPLOYMENT.md` |
 
 ## The interface
-**The Tally.** The product's idea (a merchant paid twice, a set time apart) is the layout: every enrolled wallet is a row on a shared time axis, payments are marks, the dashed bar is the repeat interval, and a hi-vis band shows money that is earned and claimable. Receipts are torn-edge slips with the transaction link. Design system: `docs/design/DESIGN_SYSTEM.md`. Resources used: `docs/design/RESOURCES.md`. Motion: `docs/design/MOTION_REVIEW.md`. Critique and audit: `docs/design/CRITIQUE_AND_AUDIT.md`. Test evidence: `docs/design/TEST_REPORT.md`.
+**The Sequencer.** A programme is a small instrument. Every enrolled wallet is a track, the programme window is cut into steps, a payment lights the pad it falls on, the dashed cable is the repeat interval, and a second payment after it lights a ringed jade LED: the wallet has activated. Two displays show what the contract did with the money. On the landing page the instrument replays programme #1 from the chain's own records, and two knobs (the repeat interval and the minimum payment) ask what the same recorded payments would have done under another policy; the answer is computed in the browser, labelled "What if · not on chain", and written nowhere. The programme page draws its ledger with the same tracks, with the two qualifying receipts under each row. Receipts are torn-edge slips with the transaction link. Design system: `DESIGN.md` and `docs/design/DESIGN_SYSTEM.md`; how it was chosen: `docs/design/DIRECTION.md`. Resources used: `docs/design/RESOURCES.md`. Motion: `docs/design/MOTION_REVIEW.md`. Critique and audit: `docs/design/CRITIQUE_AND_AUDIT.md`. Test evidence: `docs/design/TEST_REPORT.md`.
 
-| Landing (live ledger) | Checkout on a phone |
+| Landing (the instrument, on a seeded local chain) | Checkout on a phone |
 | --- | --- |
 | ![Landing](docs/design/screens/pages/landing-desktop.png) | ![Checkout](docs/design/screens/pages/checkout-paid-mobile.png) |
 
