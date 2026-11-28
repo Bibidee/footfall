@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { use, useRef, useState } from "react";
+import { Mark } from "@/components/brand/Mark";
 import { Activity } from "@/components/programme/Activity";
 import { EscrowBar } from "@/components/programme/Escrow";
 import { FixedPolicy } from "@/components/programme/FixedPolicy";
@@ -84,7 +85,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-12">
           <h1 className="display text-[clamp(3rem,9vw,7rem)]">
             <span className="sr-only">Programme {id}: </span>
-            <span aria-hidden className="ml-[0.1em] mr-[0.2em] inline-block size-[0.5em] bg-go align-[0.02em] outline outline-[0.04em] outline-offset-[0.06em] outline-ink" />
+            <Mark kind="activated" className="mr-[0.22em] ml-[0.06em] size-[0.52em] align-[0.04em]" />
             Activated <CountRoll value={v.program.activatedCount} /> of {v.program.rosterSize} enrolled wallets
           </h1>
           <div className="text-[0.9375rem]">

@@ -13,22 +13,22 @@ const DOES_NOT = [
   "That wallet ownership has not changed hands. The funder accepts the cohort and its risks before depositing.",
 ];
 
-/** What the contract proves is drawn solid, what it does not is drawn dashed: the product's honesty as a visual rule. */
+/** What the contract proves is drawn lit and solid, what it does not is drawn as empty wells in a dashed panel: the product's honesty as a visual rule. */
 export function Bounds() {
   return (
     <section aria-labelledby="bounds" className="flex flex-col gap-6">
       <h2 id="bounds" className="heading text-4xl md:text-5xl">What the contract proves, and what it does not</h2>
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="reveal border-2 border-ink bg-paper p-6 md:p-8">
+        <div className="reveal plate rounded-xl p-6 md:p-8">
           <h3 className="heading mb-5 text-3xl md:text-4xl">Proves</h3>
           <ul className="flex flex-col gap-4">
-            {PROVES.map((t) => <li key={t} className="flex gap-3"><Mark kind="payment" className="mt-1.5" /><span>{t}</span></li>)}
+            {PROVES.map((t) => <li key={t} className="flex gap-3"><Mark kind="payment" className="mt-1" /><span>{t}</span></li>)}
           </ul>
         </div>
-        <div className="reveal border-2 border-dashed border-mid bg-sunk p-6 md:p-8">
+        <div className="reveal rounded-xl border-2 border-dashed border-edge bg-sunk/60 p-6 md:p-8">
           <h3 className="heading mb-5 text-3xl text-mid md:text-4xl">Does not prove</h3>
           <ul className="flex flex-col gap-4">
-            {DOES_NOT.map((t) => <li key={t} className="flex gap-3"><Mark kind="enrolled" className="mt-1.5" /><span className="text-mid">{t}</span></li>)}
+            {DOES_NOT.map((t) => <li key={t} className="flex gap-3"><Mark kind="enrolled" className="mt-1" /><span className="text-mid">{t}</span></li>)}
           </ul>
         </div>
       </div>

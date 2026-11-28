@@ -13,7 +13,7 @@ export function Receipt({
   title, fields, tx, className, note,
 }: { title: string; fields: ReceiptField[]; tx?: string; className?: string; note?: ReactNode }) {
   return (
-    <article className={cn("receipt bg-paper px-4 pt-4 pb-7", className)}>
+    <article className={cn("receipt bg-white px-4 pt-4 pb-7 shadow-plate", className)}>
       <h3 className="heading text-2xl">{title}</h3>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-sm">
         {fields.map((f) => (

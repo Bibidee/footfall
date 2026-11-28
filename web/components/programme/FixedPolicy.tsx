@@ -20,7 +20,7 @@ export function FixedPolicy({ v }: { v: ProgramView }) {
   ];
   return (
     <div className="flex flex-col gap-5">
-      <dl className="grid gap-x-10 border-t border-ink md:grid-cols-2">
+      <dl className="grid gap-x-10 border-t border-rule md:grid-cols-2">
         {rows.map(([k, val]) => (
           <div key={k} className="flex items-baseline justify-between gap-4 border-b border-rule py-2.5 text-sm">
             <dt className="text-mid">{k}</dt>

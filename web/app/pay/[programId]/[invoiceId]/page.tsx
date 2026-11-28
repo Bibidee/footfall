@@ -97,10 +97,10 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
 
   return (
     <div className="mx-auto max-w-lg flex flex-col gap-6">
-      <article className="receipt bg-paper px-5 pt-5 pb-9" aria-labelledby="ticket-title">
+      <article className="receipt bg-paper px-5 pt-5 pb-9 shadow-plate" aria-labelledby="ticket-title">
         <div className="flex items-start justify-between gap-3">
           <h1 id="ticket-title" className="text-sm text-mid">Invoice #{invoiceId}</h1>
-          {isPaid && <span className="display mt-1 border-[1.5px] border-ink px-2 py-0.5 text-2xl motion-safe:animate-stamp-in">Paid</span>}
+          {isPaid && <span className="lcd mt-1 flex items-center gap-2 px-3 py-1.5 font-mono text-sm font-medium tracking-wide text-lcd-go uppercase motion-safe:animate-led-pop"><span aria-hidden className="size-2 rounded-full bg-lcd-go shadow-[0_0_8px_1px_rgba(74,222,157,0.6)]" />Paid</span>}
         </div>
         <p className="display tnum mt-1 text-[clamp(4.25rem,22vw,6.5rem)]">
           {fmtToken(amount)} <span className="heading text-3xl text-mid">{TOKEN_SYMBOL}</span>
@@ -131,7 +131,7 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
       {!isPaid && !s.payable && <Note tone="warn">This invoice can no longer be paid: the programme window has closed. Nothing was charged.</Note>}
 
       {!isPaid && s.payable && (
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-ink bg-concrete px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 md:static">
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-rule bg-concrete px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 md:static">
           {!w.account ? (
             <>
               <Button size="lg" className="w-full" onClick={w.connect}>Connect wallet to pay</Button>

@@ -1,33 +1,49 @@
 @import "tailwindcss";
 
 /*
- * The Tally: design tokens for Footfall.
- * Names come from the product's world (concrete floor, receipt paper, tally ink, hi-vis signage, stamp blue),
- * not from a generic scale. See docs/design/DESIGN_SYSTEM.md.
+ * The Sequencer: design tokens for Footfall.
+ * A programme is a small instrument. Wallets are tracks, time is steps, a payment lights a pad, the repeat interval is the cable
+ * between two pads, and the contract's verdict is a display. The page is white; instruments are light, warm chassis with real depth;
+ * one orange LED marks what is happening or can be turned. See DESIGN.md and docs/design/DESIGN_SYSTEM.md.
  */
 
 :root {
   color-scheme: light;
 
-  /* Surfaces: the page is white; paper (evidence, forms, ledger) is a shade off it ; sunk = inset controls. (The token is still called concrete.) */
+  /* Surfaces: the page is white. Paper is a panel on it (forms, receipts, evidence). Sunk is recessed (pad wells, field fill).
+     The chassis is the face of an instrument: lit at the top, shaded at the bottom. */
   --concrete: #ffffff;
-  --paper: #f4f3ee;
-  --sunk: #e9e8e2;
+  --paper: #f4f2ec;
+  --sunk: #e6e3da;
+  --chassis-hi: #f3f1eb;
+  --chassis-lo: #e4e1d9;
 
-  /* Ink: text and marks. Mid is the secondary text level (>= 5.3:1 on concrete) */
-  --ink: #121515;
-  --mid: #565955;
+  /* Ink: text and marks. Mid is the secondary text level (5.3:1 or better on every surface above, chassis included) */
+  --ink: #1d1d1b;
+  --mid: #57544c;
 
-  /* Lines: rule = soft divider; edge = control boundary (>= 3:1 against paper) */
-  --rule: #bfc1ba;
-  --edge: #7d8077;
+  /* Lines: rule = soft divider; edge = control boundary (3.2:1 or better against every surface above) */
+  --rule: #d3cfc4;
+  --edge: #7d7a71;
 
-  /* Signals, one job each. Hi-vis: money the builder has earned (claimable or paid). Go: a wallet that has activated.
-     Stamp: evidence on the chain (links, the proof band). Alarm: faults only. Blue and yellow may own whole bands; none is decoration. */
-  --hivis: #f2c200;
-  --go: #0a7d3a;
-  --stamp: #1b3fd0;
+  /* Signals, one job each.
+     LED (orange): what is happening or can be turned: the playhead, a knob's pointer, the first payment, the word in the headline that is the point.
+       Large text and graphics only; small orange text uses led-ink.
+     Go (jade): a wallet that has activated. Hivis (yellow): money the builder has earned, claimable or paid. Alarm: faults only. */
+  --led: #ff5a1f;
+  --led-ink: #ad3409;
+  --go: #0b8a5f;
+  --go-ink: #087a52;
+  --hivis: #ffd23f;
   --alarm: #b42a17;
+
+  /* Displays: a dark LCD with orange, soft-white and jade text (all 6:1 or better on it) */
+  --lcd: #1b1a18;
+  --lcd-ink: #ff7a45;
+  --lcd-soft: #ffd9c9;
+  --lcd-mid: #a9a59a;
+  --lcd-go: #4ade9d;
+  --lcd-hi: #ffd23f;
 
   /* shadcn semantic aliases (components are bound to these, never to raw values) */
   --background: var(--concrete);
@@ -37,7 +53,7 @@
   --popover: var(--paper);
   --popover-foreground: var(--ink);
   --primary: var(--ink);
-  --primary-foreground: var(--paper);
+  --primary-foreground: #ffffff;
   --secondary: var(--sunk);
   --secondary-foreground: var(--ink);
   --muted: var(--sunk);
@@ -49,10 +65,18 @@
   --input: var(--edge);
   --ring: var(--ink);
 
-  /* Motion tokens (Emil Kowalski: strong custom ease-out; nothing over 300ms in UI) */
+  /* Depth is real here: a lit pad stands proud of its well, a knob sits on the panel, a display is sunk into the chassis. */
+  --sh-device: 0 40px 60px -34px rgba(40, 30, 10, 0.38), 0 2px 0 #fff inset, 0 -3px 0 rgba(0, 0, 0, 0.06) inset;
+  --sh-raised: 0 6px 10px -4px rgba(0, 0, 0, 0.35), 0 -2px 0 rgba(0, 0, 0, 0.06) inset, 0 1px 0 #fff inset;
+  --sh-well: inset 0 3px 5px rgba(0, 0, 0, 0.18), 0 1px 0 #fff;
+  --sh-lcd: inset 0 3px 8px rgba(0, 0, 0, 0.6);
+  --sh-plate: 0 1px 0 #fff inset, 0 0 0 1px var(--rule);
+
+  /* Motion tokens (strong custom ease-out; nothing over 300ms in UI; the spring is for things that land) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   --dur-press: 120ms;
   --dur-fast: 160ms;
   --dur-base: 220ms;
@@ -63,14 +87,24 @@
   --color-concrete: var(--concrete);
   --color-paper: var(--paper);
   --color-sunk: var(--sunk);
+  --color-chassis-hi: var(--chassis-hi);
+  --color-chassis-lo: var(--chassis-lo);
   --color-ink: var(--ink);
   --color-mid: var(--mid);
   --color-rule: var(--rule);
   --color-edge: var(--edge);
+  --color-led: var(--led);
+  --color-led-ink: var(--led-ink);
   --color-hivis: var(--hivis);
   --color-go: var(--go);
-  --color-stamp: var(--stamp);
+  --color-go-ink: var(--go-ink);
   --color-alarm: var(--alarm);
+  --color-lcd: var(--lcd);
+  --color-lcd-ink: var(--lcd-ink);
+  --color-lcd-soft: var(--lcd-soft);
+  --color-lcd-mid: var(--lcd-mid);
+  --color-lcd-go: var(--lcd-go);
+  --color-lcd-hi: var(--lcd-hi);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -95,33 +129,48 @@
   --font-sans: var(--font-text-face), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* One radius. Depth is borders only: no shadows exist in this system. */
+  /* Corners: a chassis is rounded like hardware, a field or a pad less so; pills and knobs are full circles. */
   --radius-*: initial;
-  --radius-sm: 2px;
-  --radius-md: 2px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
   --shadow-*: initial;
+  --shadow-device: var(--sh-device);
+  --shadow-raised: var(--sh-raised);
+  --shadow-well: var(--sh-well);
+  --shadow-lcd: var(--sh-lcd);
+  --shadow-plate: var(--sh-plate);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
 
   --animate-tip-in: tip-in 140ms var(--ease-out);
   --animate-pulse-slow: pulse-slow 1.8s var(--ease-in-out) infinite;
   --animate-row-in: row-in 280ms var(--ease-out) both;
-  --animate-mark-in: mark-in 240ms var(--ease-out) both;
-  --animate-mark-big: mark-big 280ms var(--ease-out) both;
+  --animate-mark-in: mark-in 360ms var(--ease-spring) both;
+  --animate-mark-big: mark-big 420ms var(--ease-spring) both;
   --animate-fade-soft: fade-soft 200ms var(--ease-out) both;
-  --animate-stamp-in: stamp-in 220ms var(--ease-out) both;
   --animate-hero-in: hero-in 360ms var(--ease-out) both;
   --animate-label-in: label-in 180ms var(--ease-out) both;
+  --animate-device-in: device-in 520ms var(--ease-out) both;
+  --animate-led-pop: led-pop 420ms var(--ease-spring) both;
+  --animate-bar-fill: bar-fill 700ms var(--ease-out) both;
+  --animate-led-breathe: led-breathe 2.4s var(--ease-in-out) infinite;
   @keyframes tip-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
   @keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes mark-in { from { opacity: 0; transform: translate(-50%, -50%) scale(1.45); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-  @keyframes mark-big { from { opacity: 0; transform: translate(-50%, -50%) scale(1.9); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  @keyframes mark-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  @keyframes mark-big { from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
   @keyframes fade-soft { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes stamp-in { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
   @keyframes hero-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes led-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes device-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
   @keyframes label-in { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: blur(0); } }
   @keyframes pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  @keyframes led-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;
@@ -167,11 +216,11 @@
     appearance: none;
     padding-right: 2.25rem;
     background-repeat: no-repeat;
-    background-position: right 0.75rem center;
+    background-position: right 0.85rem center;
     background-size: 12px 12px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23121515' stroke-width='1.6'%3E%3Cpath d='M2 4.5l4 4 4-4'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231d1d1b' stroke-width='1.6'%3E%3Cpath d='M2 4.5l4 4 4-4'/%3E%3C/svg%3E");
   }
-  .display { font-family: var(--font-display); font-weight: 800; line-height: 0.92; letter-spacing: -0.01em; }
+  .display { font-family: var(--font-display); font-weight: 800; line-height: 0.95; letter-spacing: -0.01em; }
   .heading { font-family: var(--font-display); font-weight: 700; line-height: 0.95; letter-spacing: 0; }
   /* Rolling digit column: generated content, clipped to one cell, slid by --d (transform only). */
   .count-cell { clip-path: inset(0); }
@@ -211,10 +260,9 @@
   .receipt {
     -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
     mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
-    border-top: 1px solid var(--rule);
   }
-  /* Dashed repeat-interval bar and the "waiting for the chain" march */
-  .interval { background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 5px); }
+  /* The repeat interval: a dashed cable between two pads */
+  .interval { background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 9px); }
   /* "Waiting for the chain": a dashed bar that marches. The dashes live in a pseudo-element moved with transform (composited), not background-position (repaint). */
   .march { position: absolute; overflow: hidden; }
   .march::before { content: ""; position: absolute; inset: 0 0 0 -12px; background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 12px); }
@@ -222,9 +270,56 @@
   .hatch { background: repeating-linear-gradient(135deg, var(--ink) 0 1px, transparent 1px 6px); }
   /* The same hatch at the weight of a rule, for large areas such as the locked part of the deposit */
   .hatch-soft { background: repeating-linear-gradient(135deg, var(--edge) 0 1.5px, transparent 1.5px 8px); }
-  .link { color: var(--stamp); text-decoration: underline; text-decoration-thickness: 1px; }
-  @media (hover: hover) and (pointer: fine) { .link:hover { text-decoration-thickness: 2px; } }
+  /* Links are ink, underlined in the LED's orange: the underline is the affordance, the colour is the signature. */
+  .link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--led); text-decoration-thickness: 2px; }
+  @media (hover: hover) and (pointer: fine) { .link:hover { text-decoration-thickness: 3px; } }
   .sr-only-focusable:not(:focus):not(:focus-within) { @apply sr-only; }
+
+  /* ---------- The instrument ---------- */
+
+  /* The face of an instrument. */
+  .device { position: relative; background: linear-gradient(180deg, var(--chassis-hi) 0, var(--chassis-lo) 100%); border-radius: var(--radius-xl); box-shadow: var(--sh-device); }
+  /* A smaller panel on the page: paper with a hairline and a lit top edge. */
+  .plate { background: var(--paper); border-radius: var(--radius-lg); box-shadow: var(--sh-plate); }
+  /* Recessed into whatever it sits on. */
+  .well { background: var(--sunk); box-shadow: var(--sh-well); }
+  /* A display sunk into the chassis. */
+  .lcd { background: var(--lcd); color: var(--lcd-ink); border-radius: var(--radius-md); box-shadow: var(--sh-lcd); font-family: var(--font-mono); }
+  /* Silkscreen: the small capitals printed on the chassis. */
+  .silk { font-family: var(--font-sans); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.18em; line-height: 1.2; text-transform: uppercase; color: var(--mid); }
+  /* A LED: a dot of light. */
+  .led { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--led); box-shadow: 0 0 8px 1px rgba(255, 90, 31, 0.65); }
+  .led[data-kind="go"] { background: var(--go); box-shadow: 0 0 9px 2px rgba(11, 138, 95, 0.55); }
+  .led[data-kind="off"] { background: var(--edge); box-shadow: none; }
+
+  /* The product's alphabet, as small pads: an empty well (enrolled), a pad with the orange LED (a payment), a pad with a ringed jade LED
+     (activated: the second payment, a set time after the first), and a bare grey LED (a payment that does not count). The ring and the
+     pad say it first; the colour only reinforces. */
+  .mark { position: relative; display: inline-block; flex: none; width: 0.9rem; height: 0.9rem; border-radius: 28%; vertical-align: middle; }
+  .mark[data-mark="enrolled"] { background: var(--sunk); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.2), 0 0 0 1.5px var(--edge); }
+  .mark[data-mark="payment"], .mark[data-mark="activated"] { background: linear-gradient(180deg, #fffdf8, #f2efe6); box-shadow: 0 3px 5px -2px rgba(0, 0, 0, 0.4), 0 0 0 1.5px var(--ink); }
+  .mark[data-mark="payment"]::after, .mark[data-mark="activated"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 38%; height: 38%; transform: translate(-50%, -50%); border-radius: 9999px; }
+  .mark[data-mark="payment"]::after { background: var(--led); box-shadow: 0 0 6px 1px rgba(255, 90, 31, 0.6); }
+  .mark[data-mark="activated"]::after { background: var(--go); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--go), 0 0 8px 4px rgba(11, 138, 95, 0.4); width: 34%; height: 34%; }
+  .mark[data-mark="extra"] { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--edge); }
+
+  /* A step pad on a track: a well that stands proud when it is lit. */
+  .seq-pad { background: var(--sunk); box-shadow: var(--sh-well); border-radius: 9px; transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 360ms var(--ease-spring); }
+  .seq-pad[data-on="true"] { background: linear-gradient(180deg, #fffdf8, #f2efe6); box-shadow: var(--sh-raised); transform: translateY(-2px); }
+  .seq-pad[data-on="dim"] { background: #ebe8df; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.1), 0 1px 0 #fff; }
+  .seq-led { position: absolute; left: 50%; top: 0.5rem; width: 0.625rem; height: 0.625rem; margin-left: -0.3125rem; border-radius: 9999px; transition: opacity 180ms var(--ease-out), transform 420ms var(--ease-spring); }
+  .seq-led[data-kind="first"] { background: var(--led); box-shadow: 0 0 10px 2px rgba(255, 90, 31, 0.7); }
+  .seq-led[data-kind="go"] { background: var(--go); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--go), 0 0 12px 3px rgba(11, 138, 95, 0.55); }
+  .seq-led[data-kind="extra"] { background: var(--edge); box-shadow: none; width: 0.4375rem; height: 0.4375rem; margin-left: -0.21875rem; }
+  .seq-playhead { background: var(--led); box-shadow: 0 0 14px 3px rgba(255, 90, 31, 0.5); }
+  /* A knob sits on the panel; its pointer is the LED's orange. */
+  .seq-knob { background: radial-gradient(circle at 35% 30%, #fff, #d8d5cc 70%); box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.4), 0 0 0 4px #cfcbc0, 0 0 0 5px rgba(29, 29, 27, 0.22); }
+  .seq-knob:focus-visible { outline: 2px solid var(--ink); outline-offset: 7px; }
+  /* A round hardware button. */
+  .seq-btn { background: radial-gradient(circle at 35% 30%, #fff, #dcd9d0); box-shadow: 0 8px 12px -6px rgba(0, 0, 0, 0.4), 0 0 0 3px #cfcbc0, 0 0 0 4px rgba(29, 29, 27, 0.22); transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out); }
+  .seq-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 3px 6px -4px rgba(0, 0, 0, 0.4), 0 0 0 3px #cfcbc0, 0 0 0 4px rgba(29, 29, 27, 0.22); }
+  .seq-btn[data-lit="true"] { background: radial-gradient(circle at 35% 30%, #ffb18f, #ff5a1f); color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .seq-pad, .seq-led, .seq-btn { transition: none; } }
 }
 
 /* The ticker of recorded events: two copies of the list slide left by half the track, so the loop has no seam. It stops on hover,

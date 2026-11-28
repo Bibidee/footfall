@@ -4,67 +4,97 @@
 <meta charset="utf-8">
 <title>Footfall share image (1200 x 630)</title>
 <style>
-  /* The app's own self-hosted fonts and tokens, so the share image is drawn in the same system as the site. Rendered by scripts/share/render-share-image.js. */
+  /* The app's own self-hosted fonts and tokens, so the share image is drawn in the same system as the site (the Sequencer).
+     Rendered by scripts/share/render-share-image.js. Programme #1's real figures: a rehearsal read from the chain. */
   @font-face { font-family: "Big Shoulders Display"; font-weight: 800; src: url("../../web/app/fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2"); }
   @font-face { font-family: "Big Shoulders Display"; font-weight: 700; src: url("../../web/app/fonts/big-shoulders-display-latin-700-normal.woff2") format("woff2"); }
   @font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url("../../web/app/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url("../../web/app/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
   @font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("../../web/app/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
-  :root { --concrete:#ffffff; --paper:#f4f3ee; --sunk:#e9e8e2; --ink:#121515; --mid:#565955; --rule:#bfc1ba; --edge:#7d8077; --hivis:#f2c200; --go:#0a7d3a; }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url("../../web/app/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+  :root { --ink:#1d1d1b; --mid:#57544c; --led:#ff5a1f; --go:#0b8a5f; --hivis:#ffd23f; --lcd:#1b1a18; --sunk:#e6e3da; --edge:#7d7a71; }
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1200px; height: 630px; background: var(--concrete); color: var(--ink); font-family: "IBM Plex Sans", sans-serif; overflow: hidden; }
-  .page { position: relative; width: 1200px; height: 630px; padding: 44px 56px; }
-  .brand { display: flex; align-items: center; gap: 14px; font: 800 44px/1 "Big Shoulders Display"; }
-  .brand svg { width: 70px; height: 27px; }
-  h1 { position: absolute; left: 56px; top: 118px; width: 548px; font: 800 94px/0.9 "Big Shoulders Display"; letter-spacing: -0.01em; }
-  .stage { position: absolute; left: 640px; top: 78px; width: 504px; border: 3px solid var(--ink); background: var(--paper); }
-  .head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px 10px; border-bottom: 3px solid var(--ink); }
-  .head b { font: 700 28px/1 "Big Shoulders Display"; }
-  .head span { font: 400 13px "IBM Plex Mono"; color: var(--mid); }
-  .row { padding: 12px 18px 10px; border-bottom: 1px solid var(--rule); }
-  .row:last-of-type { border-bottom: 0; }
-  .who { display: flex; justify-content: space-between; font: 400 14px "IBM Plex Mono"; }
-  .who i { font: 500 15px "IBM Plex Sans"; font-style: normal; }
-  .track { position: relative; height: 42px; margin: 6px 8px 0; }
-  .sq { position: absolute; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); background: var(--ink); }
-  .go { background: var(--go); outline: 2px solid var(--ink); outline-offset: 3px; }
-  .iv { position: absolute; top: 50%; height: 8px; transform: translateY(-50%); background: repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px 6px); }
-  .tier { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--ink); }
-  .hollow { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--ink); vertical-align: -3px; margin-right: 8px; }
-  .money { display: flex; height: 108px; border-top: 3px solid var(--ink); background: var(--sunk); padding: 14px 18px 14px; }
-  .money div { position: relative; height: 80px; border: 3px solid var(--ink); }
-  .paid { width: 40%; background: var(--hivis); }
-  .back { width: 60%; margin-left: -3px; }
-  .back::after { content: ""; position: absolute; inset: 6px; border: 2px dashed var(--mid); }
-  .money b { position: absolute; left: 14px; top: 8px; font: 800 38px/1 "Big Shoulders Display"; z-index: 1; }
-  .money small { position: absolute; left: 14px; bottom: 8px; font: 500 14px "IBM Plex Sans"; z-index: 1; }
-  .foot { position: absolute; left: 56px; bottom: 40px; width: 548px; font: 500 20px/1.35 "IBM Plex Sans"; }
+  html, body { width: 1200px; height: 630px; background: #fff; color: var(--ink); font-family: "IBM Plex Sans", sans-serif; overflow: hidden; }
+  .page { position: relative; width: 1200px; height: 630px; }
+  .brand { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 14px; font: 800 44px/1 "Big Shoulders Display"; }
+  .brand svg { width: 76px; height: 24px; }
+  h1 { position: absolute; left: 56px; top: 116px; width: 520px; font: 800 90px/0.93 "Big Shoulders Display"; letter-spacing: -0.01em; }
+  h1 em { font-style: normal; color: var(--led); }
+  .foot { position: absolute; left: 56px; bottom: 42px; width: 500px; font: 500 18px/1.4 "IBM Plex Sans"; }
   .foot em { font-style: normal; color: var(--mid); }
+  .dev { position: absolute; left: 606px; top: 46px; width: 538px; height: 538px; padding: 28px 28px 0; border-radius: 30px; background: linear-gradient(180deg, #f3f1eb 0, #e4e1d9 100%); box-shadow: 0 40px 60px -34px rgba(40,30,10,.42), 0 2px 0 #fff inset, 0 -3px 0 rgba(0,0,0,.06) inset; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .silk { font: 600 11px/1.5 "IBM Plex Sans"; letter-spacing: .18em; text-transform: uppercase; color: var(--mid); padding-top: 6px; }
+  .lcd { width: 252px; padding: 11px 15px; border-radius: 12px; background: var(--lcd); box-shadow: inset 0 3px 8px rgba(0,0,0,.6); font: 500 14px/1.4 "IBM Plex Mono"; text-transform: uppercase; }
+  .lcd b { display: block; font-weight: 500; color: #ffd9c9; }
+  .lcd span { color: #ff7a45; font-size: 12px; }
+  .row { margin-top: 20px; }
+  .row + .row { padding-top: 18px; border-top: 1px solid #d3cfc4; }
+  .who { display: flex; justify-content: space-between; font: 400 12px "IBM Plex Mono"; margin-bottom: 5px; }
+  .who i { font: 600 10px "IBM Plex Sans"; letter-spacing: .14em; text-transform: uppercase; font-style: normal; color: var(--mid); }
+  .strip { position: relative; display: grid; grid-template-columns: repeat(15, 1fr); }
+  .cell { padding: 0 2px; }
+  .pad { position: relative; height: 40px; border-radius: 8px; background: var(--sunk); box-shadow: inset 0 3px 5px rgba(0,0,0,.18), 0 1px 0 #fff; }
+  .pad.on { background: linear-gradient(180deg, #fffdf8, #f2efe6); box-shadow: 0 6px 10px -4px rgba(0,0,0,.35), 0 -2px 0 rgba(0,0,0,.06) inset, 0 1px 0 #fff inset; transform: translateY(-2px); }
+  .led { position: absolute; left: 50%; top: 8px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; }
+  .led.first { background: var(--led); box-shadow: 0 0 10px 2px rgba(255,90,31,.7); }
+  .led.go { background: var(--go); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--go), 0 0 12px 3px rgba(11,138,95,.55); }
+  .led.extra { background: var(--edge); width: 7px; height: 7px; margin-left: -3.5px; }
+  .cable { position: absolute; top: 12px; height: 2px; background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 9px); }
+  .tick { position: absolute; top: 6px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+  .play { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--led); box-shadow: 0 0 14px 3px rgba(255,90,31,.5); }
+  .outs { position: absolute; left: 28px; right: 28px; bottom: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .out { height: 96px; border-radius: 14px; padding: 12px 15px; background: var(--lcd); color: #fff; }
+  .out b { font: 800 40px/1 "Big Shoulders Display"; }
+  .out b small { font: 500 12px "IBM Plex Mono"; color: #ffd9c9; margin-left: 5px; }
+  .out p { margin-top: 5px; font: 500 11px "IBM Plex Mono"; letter-spacing: .04em; text-transform: uppercase; color: #ffd9c9; }
+  .out i { display: block; height: 8px; margin-top: 9px; border-radius: 4px; background: var(--hivis); }
+  .out.ref { background: #efede6; color: var(--ink); outline: 2px dashed #a8a498; outline-offset: -2px; }
+  .out.ref b small, .out.ref p { color: var(--mid); }
+  .out.ref i { background: transparent; border: 2px dashed #a8a498; }
 </style>
 </head>
 <body>
 <div class="page">
   <div class="brand">
-    <svg viewBox="0 0 46 18" fill="none"><rect x="1" y="4" width="10" height="10" fill="#121515"/><path d="M14.5 9h14" stroke="#121515" stroke-width="1.6" stroke-dasharray="1.2 3"/><rect x="33" y="4" width="10" height="10" fill="#121515"/><rect x="30.75" y="1.75" width="14.5" height="14.5" stroke="#121515" stroke-width="1.5"/></svg>
+    <svg viewBox="0 0 76 24" fill="none"><rect x="2" y="3" width="14" height="18" rx="4.5" fill="#ff5a1f"/><rect x="22" y="3" width="14" height="18" rx="4.5" fill="#d6d2c6"/><rect x="40" y="3" width="14" height="18" rx="4.5" fill="#d6d2c6"/><rect x="58" y="3" width="14" height="18" rx="4.5" fill="#0b8a5f"/></svg>
     Footfall
   </div>
-  <h1>Pay for activation, not for wallet counts.</h1>
-  <div class="stage">
-    <div class="head"><b>Programme #1 on QIE Mainnet</b><span>rehearsal</span></div>
-    <div class="row">
-      <div class="who"><span>0xe800…82C1</span><i>Activated</i></div>
-      <div class="track"><span class="sq" style="left:22%"></span><span class="iv" style="left:24%;width:21%"></span><span class="sq go" style="left:47%"></span><span class="tier" style="left:54%"></span></div>
-    </div>
-    <div class="row">
-      <div class="who"><span>0x6E8E…f1c9</span><i>Activated</i></div>
-      <div class="track"><span class="sq" style="left:23%"></span><span class="iv" style="left:25%;width:23%"></span><span class="sq go" style="left:54%"></span><span class="tier" style="left:54%"></span></div>
-    </div>
-    <div class="row">
-      <div class="who"><span>0x4DbF…4946</span><i style="color:var(--mid)">Enrolled</i></div>
-      <div class="track"><span class="tier" style="left:54%"></span></div>
-    </div>
-    <div class="money"><div class="paid"><b>0.2</b><small>Paid to builder</small></div><div class="back"><b>0.3</b><small>Refunded to funder</small></div></div>
-  </div>
+  <h1>Pay for <em>activation,</em> not for wallet counts.</h1>
   <p class="foot">A funder fixes who counts. The contract pays only when it records merchants paid twice, a set time apart. <em>Programme #1 is a rehearsal, read from the chain.</em></p>
+
+  <div class="dev">
+    <div class="top">
+      <p class="silk">Footfall · Programme #1<br>QIE Mainnet</p>
+      <div class="lcd"><b>2 / 3 activated</b><span>Rehearsal · 15 minutes</span></div>
+    </div>
+    <!-- Programme #1's recorded payments on 15 steps of one minute: wallet 1 paid at step 0, again too soon (step 1, does not count), and activated at step 2;
+         wallet 2 paid at step 0 and activated at step 3; wallet 3 never paid. The cable runs to where a repeat begins to count (the first payment plus the 2 minute interval). -->
+    <div class="row" data-w="0xe800…82C1" data-state="Activated" data-first="0" data-extra="1" data-go="2" data-gate="15.8"></div>
+    <div class="row" data-w="0x6E8E…f1c9" data-state="Activated" data-first="0" data-go="3" data-gate="17.8"></div>
+    <div class="row" data-w="0x4DbF…4946" data-state="Enrolled"></div>
+    <div class="outs">
+      <div class="out"><b>0.2<small>QUSDC</small></b><p>Tier 1 · paid to builder</p><i></i></div>
+      <div class="out ref"><b>0.3<small>QUSDC</small></b><p>Tier 2 · refunded to funder</p><i></i></div>
+    </div>
+  </div>
 </div>
+<script>
+  const N = 15;
+  for (const row of document.querySelectorAll(".row")) {
+    const d = row.dataset;
+    const at = (k) => (d[k] === undefined ? undefined : Number(d[k]));
+    const first = at("first"), extra = at("extra"), go = at("go");
+    let cells = "";
+    for (let s = 0; s < N; s++) {
+      const led = s === first ? '<span class="led first"></span>' : s === go ? '<span class="led go"></span>' : s === extra ? '<span class="led extra"></span>' : "";
+      const on = s === first || s === go;
+      cells += `<div class="cell"><div class="pad${on ? " on" : ""}">${led}</div></div>`;
+    }
+    const x1 = first === undefined ? 0 : ((first + 0.5) / N) * 100, gate = Number(d.gate || 0);
+    const cable = first === undefined ? "" : `<span class="cable" style="left:${x1}%;width:${gate - x1}%"></span><span class="tick" style="left:${gate}%"></span>`;
+    row.innerHTML = `<div class="who"><span>${d.w}</span><i>${d.state}</i></div><div class="strip">${cells}${cable}</div>`;
+  }
+</script>
 </body>
 </html>

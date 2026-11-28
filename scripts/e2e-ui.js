@@ -120,7 +120,7 @@ const qieServer = require("http").createServer((req, res) => {
     check("programme: headline reads Activated 2 of 5 enrolled wallets", /Activated\s*2\s*of\s*5\s*enrolled wallets/.test((await page.locator("h1").innerText()).replace(/\n/g, " ")));
     check("programme: five ledger rows", (await page.locator("[data-ledger-row]").count()) === 5);
     const body = await text(page);
-    check("programme: tier 1 Earned and tier 2 Locked", /Tier 1\s*\n?\s*Earned/.test(body) && /Tier 2\s*\n?\s*Locked/.test(body));
+    check("programme: tier 1 Earned and tier 2 Locked", /Tier 1\s*\n?\s*Earned/i.test(body) && /Tier 2\s*\n?\s*Locked/i.test(body));
     check("programme: escrow shows 5 earned and 20 locked", /Earned, unclaimed\s*\n?\s*5/.test(body) && /Locked\s*\n?\s*20/.test(body));
     check("programme: logged-out claim button invites a wallet instead of a dead control", await page.getByRole("button", { name: /Connect a wallet to claim/ }).isVisible());
     check("programme: policy hash shown", /0x[0-9a-f]{64}/.test(body));
@@ -131,7 +131,7 @@ const qieServer = require("http").createServer((req, res) => {
     check("evidence: expanding an activated wallet shows both qualifying receipts with transaction links", (await page.getByRole("link", { name: /View transaction/ }).count()) >= 2);
     await axe(page, "programme (evidence open)");
     // tooltip on a payment mark (hover): says which payment it is, when, how much and who paid
-    await page.locator("[data-ledger-row]").nth(1).locator('span[class*="-translate-x-1/2"][class*="-translate-y-1/2"]').first().hover();
+    await page.locator("[data-ledger-row]").nth(1).locator("[data-led]").first().hover();
     await page.getByRole("tooltip").waitFor({ timeout: 5000 });
     check("tooltip: hovering a mark names the payment, amount, time and payer", /Payment 1 · 0\.5\smUSDC\s+.* · payer 0x/.test(await page.getByRole("tooltip").first().innerText()), (await page.getByRole("tooltip").first().innerText()).replace(/\n/g, " | "));
     await ctx.close();
@@ -397,8 +397,10 @@ const qieServer = require("http").createServer((req, res) => {
     const m = /(\d+) of (\d+) enrolled wallets activated/.exec(body);
     const activatedRows = await page.locator("[data-replay] [data-stage-row]", { hasText: "Activated" }).count();
     check("stage: after the replay the rows show the chain's state (activated wallets equal the summary)", !!m && activatedRows === Number(m[1]), `rows=${activatedRows} summary=${m?.[0]}`);
-    const markColour = await page.locator("[data-replay] [data-stage-row]", { hasText: "Activated" }).first().locator("span.inline-block").first().evaluate((el) => { const c = getComputedStyle(el); return `${c.backgroundColor}|${c.outlineStyle}`; });
-    check("colour: an activated wallet is drawn in the green signal and keeps its ring", markColour === "rgb(10, 125, 58)|solid", markColour);
+    const led = await page.locator("[data-replay] [data-led='go']").first().evaluate((el) => { const c = getComputedStyle(el); return { bg: c.backgroundColor, ring: /rgb\(11, 138, 95\)/.test(c.boxShadow) && /rgb\(255, 255, 255\)/.test(c.boxShadow) }; });
+    check("colour: an activating payment is lit in the jade signal and keeps its ring, so colour is not the only cue", led.bg === "rgb(11, 138, 95)" && led.ring, JSON.stringify(led));
+    const first = await page.locator("[data-replay] [data-led='first']").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    check("colour: a first payment is lit in the orange signal", first === "rgb(255, 90, 31)", first);
     const strip = await page.locator("[data-replay] [role=img][aria-label^='Deposit']").getAttribute("aria-label");
     check("stage: the money strip says where the deposit went, in words", /Paid to builder/.test(strip ?? "") && /Locked/.test(strip ?? "") && /Refunded to funder/.test(strip ?? ""), strip ?? "");
     await page.getByRole("button", { name: /Replay/ }).click();
@@ -415,6 +417,35 @@ const qieServer = require("http").createServer((req, res) => {
     await page.locator('[data-replay="done"]').waitFor({ timeout: 3000 });
     check("stage: Skip stops the animation at once and shows the finished programme", Date.now() - t0 < 2500 && Number(await page.locator("[data-replay] [data-stage]").getAttribute("data-step")) > 0, `${Date.now() - t0} ms`);
     check("colour: the page itself is white", (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === "rgb(255, 255, 255)");
+    // the instrument: two knobs ask "what if" of the same payments; the answer is computed in the browser and written nowhere
+    const stage = page.locator("[data-replay] [data-stage]");
+    const lcd = async () => (await page.locator("[data-lcd]").first().innerText()).replace(/\s+/g, " ").trim();
+    const countOf = (t) => Number(/(\d+) \/ \d+/.exec(t)?.[1]);
+    const gapKnob = page.getByRole("slider", { name: "Repeat interval" });
+    const minKnob = page.getByRole("slider", { name: /^Minimum/ });
+    const before = await lcd();
+    check("instrument: the interval and minimum knobs are sliders that speak their value", !!(await gapKnob.getAttribute("aria-valuetext")) && !!(await minKnob.getAttribute("aria-valuetext")));
+    check("instrument: before a knob is turned there is no what-if and nothing to reset", (await stage.getAttribute("data-whatif")) === "off" && (await page.getByRole("button", { name: /Reset the knobs/ }).isDisabled()), before);
+    await gapKnob.focus();
+    await page.keyboard.press("End");
+    await page.waitForTimeout(500);
+    const longest = await lcd();
+    check("instrument: the longest interval is a what-if (the display says so and no wallet gains)", (await stage.getAttribute("data-whatif")) === "on" && /what if/i.test(longest) && /not on chain/i.test(longest) && countOf(longest) <= countOf(before), `${before} -> ${longest}`);
+    check("instrument: the knob reports its position to assistive technology", (await gapKnob.getAttribute("aria-valuenow")) === (await gapKnob.getAttribute("aria-valuemax")));
+    check("instrument: the answer is also spoken, and says nothing is recorded on the chain", /Nothing is recorded on the chain/.test(await page.locator("[aria-live=polite]", { hasText: "What if the repeat interval" }).first().innerText().catch(() => "")));
+    await page.getByRole("button", { name: /Reset the knobs/ }).click();
+    await page.waitForTimeout(400);
+    check("instrument: Reset puts the real policy back", (await stage.getAttribute("data-whatif")) === "off" && (await lcd()) === before, await lcd());
+    await minKnob.focus();
+    await page.keyboard.press("End");
+    await page.waitForTimeout(400);
+    check("instrument: the highest minimum can leave nobody activated (an invoice below it could not have been created)", (await stage.getAttribute("data-whatif")) === "on" && countOf(await lcd()) === 0, await lcd());
+    await page.getByRole("button", { name: /Replay/ }).click();
+    await page.locator('[data-replay="playing"]').waitFor({ timeout: 5000 });
+    check("instrument: Replay drops the what-if and plays the recorded history", (await stage.getAttribute("data-whatif")) === "off");
+    await page.getByRole("button", { name: /^Skip$/ }).click();
+    await page.locator('[data-replay="done"]').waitFor({ timeout: 3000 });
+    await page.keyboard.press("Escape");
     // ticker: the chain's recorded events, newest first, each with its transaction, sliding past and pausable
     const tickerLinks = await page.locator("[data-ticker] ul:first-child a[href*='/tx/']").count();
     const x1 = await page.locator("[data-ticker] .ticker-track").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
@@ -464,6 +495,7 @@ const qieServer = require("http").createServer((req, res) => {
     const panel = await page.locator("#explainer-panel-mobile").innerText();
     check("phone: the explainer is a stepper and each step says what the programme did", /wallets activated so far/.test(panel), panel.slice(0, 80));
     check("phone: no horizontal overflow on the new landing page", (await overflow(page)) <= 0);
+    check("phone: the instrument keeps its knobs and its display", (await page.getByRole("slider", { name: "Repeat interval" }).isVisible()) && (await page.locator("[data-lcd]").first().isVisible()));
     await ctx.close();
   }
   {
@@ -505,7 +537,7 @@ const qieServer = require("http").createServer((req, res) => {
     check("claim: builder received exactly 5 mUSDC", (await bal(A.builder)) - before === 5000000n);
     await page.reload({ waitUntil: "networkidle" });
     await page.locator("[data-ledger-row]").first().waitFor();
-    check("claim: tier 1 now shows Claimed and money is paid to builder", /Tier 1\s*\n?\s*Claimed/.test(await text(page)) && /Paid to the builder/.test(await text(page)));
+    check("claim: tier 1 now shows Claimed and money is paid to builder", /Tier 1\s*\n?\s*Claimed/i.test(await text(page)) && /Paid to the builder/.test(await text(page)));
     await ctx.close();
   }
   // B2: a wallet that is not enrolled is told so on the merchant console
@@ -672,13 +704,13 @@ const qieServer = require("http").createServer((req, res) => {
     await page.waitForTimeout(700);
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => a.animationName || a.transitionProperty || "?"));
     check("reduced motion: no animation is running after load", running.length === 0, running.join(","));
-    const anim = await page.locator("[data-ledger-row]").first().evaluate((el) => [...el.querySelectorAll("span.absolute")].map((n) => getComputedStyle(n).animationName).filter((n) => n !== "none").join(","));
+    const anim = await page.locator("[data-ledger-row]").first().evaluate((el) => [...el.querySelectorAll("[data-led]")].map((n) => getComputedStyle(n).animationName).filter((n) => n !== "none").join(","));
     check("reduced motion: ledger marks are not animated", anim === "", anim);
     const nm = await open(browser);
     await nm.page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
     await nm.page.locator("[data-ledger-row]").first().waitFor();
-    const live = await nm.page.locator("[data-ledger-row]").first().evaluate((el) => [...el.querySelectorAll("span.absolute")].map((n) => getComputedStyle(n).animationName).filter((n) => n !== "none").join(","));
-    check("motion: with motion allowed, the ledger marks do stamp in", /mark-in|mark-big/.test(live), live);
+    const live = await nm.page.locator("[data-ledger-row]").first().evaluate((el) => [...el.querySelectorAll("[data-led]")].map((n) => getComputedStyle(n).animationName).filter((n) => n !== "none").join(","));
+    check("motion: with motion allowed, the ledger's lights pop on", /led-pop/.test(live), live);
     await nm.ctx.close();
     await ctx.close();
   }

@@ -56,7 +56,7 @@ export default function Integrate() {
 
       <section aria-labelledby="where" className="flex flex-col gap-4">
         <h2 id="where" className="heading text-3xl md:text-4xl">The contract</h2>
-        <dl className="grid gap-x-10 border-t border-ink md:grid-cols-2">
+        <dl className="grid gap-x-10 border-t border-rule md:grid-cols-2">
           <div className="flex justify-between gap-4 border-b border-rule py-2.5 text-sm"><dt className="text-mid">Network</dt><dd>{chain.name} (chain id {chain.id})</dd></div>
           <div className="flex justify-between gap-4 border-b border-rule py-2.5 text-sm"><dt className="text-mid">Settlement token</dt><dd>{TOKEN_SYMBOL}, 6 decimals</dd></div>
           {FOOTFALL_ADDRESS && (
@@ -83,7 +83,7 @@ export default function Integrate() {
 
       <section aria-labelledby="iface" className="flex flex-col gap-4">
         <h2 id="iface" className="heading text-3xl md:text-4xl">Interface</h2>
-        <ul className="border-t border-ink">
+        <ul className="border-t border-rule">
           {INTERFACE.map(([fn, who, what]) => (
             <li key={fn} className="grid gap-x-6 gap-y-1 border-b border-rule py-3 md:grid-cols-[22rem_9rem_1fr]">
               <code className="font-mono text-[0.8125rem] break-words">{fn}</code>
@@ -96,10 +96,10 @@ export default function Integrate() {
 
       <section aria-labelledby="trips" className="flex flex-col gap-4">
         <h2 id="trips" className="heading text-3xl md:text-4xl">What will trip you up</h2>
-        <ul className="border-t border-ink">
+        <ul className="border-t border-rule">
           {TRIPS.map(([t, d]) => (
             <li key={t} className="grid gap-x-6 gap-y-1 border-b border-rule py-3 md:grid-cols-[20rem_1fr]">
-              <h3 className="font-semibold">{t}</h3>
+              <h3 className="flex items-start gap-2.5 font-semibold"><span aria-hidden className="led mt-[0.4375rem]" />{t}</h3>
               <p className="max-w-[62ch] text-sm text-mid">{d}</p>
             </li>
           ))}

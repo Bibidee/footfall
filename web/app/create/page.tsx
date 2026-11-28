@@ -204,7 +204,7 @@ export default function Create() {
                 <div className="flex gap-2">
                   <Input id="gap" name="interval" autoComplete="off" inputMode="numeric" value={gapN} onChange={(e) => setGapN(e.target.value)} className="tnum" />
                   <select name="interval-unit" aria-label="Interval unit" value={gapUnit} onChange={(e) => setGapUnit(e.target.value as Unit)}
-                    className="select h-11 w-36 rounded-sm border border-input bg-sunk pl-3 text-ink focus-visible:border-ink focus-visible:bg-paper md:h-10">
+                    className="select h-11 w-36 rounded-md border border-input bg-sunk pl-3.5 text-ink shadow-well focus-visible:border-ink focus-visible:bg-white md:h-10">
                     <option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option>
                   </select>
                 </div>
@@ -224,7 +224,7 @@ export default function Create() {
               [1, t1, setT1, a1, setA1, v.cost1, v.r1],
               [2, t2, setT2, a2, setA2, v.cost2, v.r2],
             ] as const).map(([n, t, setT, a, setA, cost, reward]) => (
-              <div key={n} className="flex flex-col gap-3 border-t border-ink pt-4">
+              <div key={n} className="flex flex-col gap-3 border-t border-rule pt-4">
                 <h3 className="heading text-2xl">Tier {n}</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className={field}><Label htmlFor={`t${n}`}>Activated wallets required</Label><Input id={`t${n}`} name={`tier${n}-threshold`} autoComplete="off" inputMode="numeric" value={t} onChange={(e) => setT(e.target.value)} className="tnum" /></div>
@@ -237,18 +237,18 @@ export default function Create() {
         </div>
 
         <aside aria-label="Policy preview and funding" className="flex flex-col gap-5 lg:sticky lg:top-6 lg:self-start">
-          <div className="flex flex-col gap-4 border border-ink bg-paper p-5">
+          <div className="flex flex-col gap-4 plate p-5">
             <h2 className="heading text-2xl">The agreement</h2>
             <PolicySentence p={{ builder: isAddress(builder) ? builder : undefined, roster: v.roster.length, threshold1: v.th1, reward1: v.r1 ?? 0n, threshold2: v.th2, reward2: v.r2 ?? 0n, minAmount: v.min ?? 0n, gapSeconds: v.gap }} />
-            <div className="flex items-baseline justify-between border-t border-rule pt-3">
-              <span className="text-mid">Deposit</span>
-              <span className="heading text-3xl tnum">{fmtToken(total)} <span className="font-sans text-sm font-normal text-mid">{TOKEN_SYMBOL}</span></span>
+            <div className="lcd flex items-baseline justify-between gap-3 px-4 py-3">
+              <span className="silk text-lcd-mid">Deposit</span>
+              <span className="font-display text-4xl leading-none font-extrabold tabular-nums text-white">{fmtToken(total)} <span className="font-mono text-xs font-medium text-lcd-soft">{TOKEN_SYMBOL}</span></span>
             </div>
             {token.balance !== undefined && <p className={lacksFunds ? "text-sm text-alarm" : "text-sm text-mid"}>Your wallet holds {fmtAmount(token.balance)}{lacksFunds ? ", which is not enough." : "."}</p>}
           </div>
 
           {created ? (
-            <div className="flex flex-col gap-4 border border-ink bg-paper p-5" role="status">
+            <div className="flex flex-col gap-4 plate p-5" role="status">
               <h2 className="heading text-3xl">Programme #{created.id.toString()} is live</h2>
               <p className="text-sm text-mid">The grant is in escrow and the terms are fixed. Send each merchant their link.</p>
               <p className="text-xs break-all"><span className="text-mid">Policy hash </span><span className="font-mono">{created.policyHash}</span></p>
@@ -259,7 +259,7 @@ export default function Create() {
             </div>
           ) : (
             <>
-              <label className="flex cursor-pointer items-start gap-3 border border-rule bg-paper p-4 text-sm">
+              <label className="flex cursor-pointer items-start gap-3 plate p-4 text-sm">
                 <Checkbox checked={consent} onCheckedChange={(c) => setConsent(c === true)} className="mt-0.5" />
                 <span>
                   Every enrolled merchant has agreed to a public roster and public payment amounts. I accept this cohort and its residual risks: wallet ownership can change hands, and collusion is not detected.
@@ -268,7 +268,7 @@ export default function Create() {
               {!w.account && <Button size="lg" className="w-full" onClick={w.connect}>Connect wallet to fund</Button>}
               {w.account && w.wrongChain && <Note tone="warn">Your wallet is on another network. <button className="link" onClick={w.switchChain}>Switch to {chain.name}</button></Note>}
               {v.errs.length > 0 && (
-                <div className="border border-rule bg-paper p-4 text-sm">
+                <div className="plate p-4 text-sm">
                   <p className="font-semibold">Before you can fund</p>
                   <ul className="mt-1 list-disc flex flex-col gap-0.5 pl-5 text-mid">{v.errs.map((e) => <li key={e}>{e}</li>)}</ul>
                 </div>

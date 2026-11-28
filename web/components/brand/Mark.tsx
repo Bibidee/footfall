@@ -3,39 +3,32 @@ import { cn } from "@/lib/utils";
 export type MarkKind = "enrolled" | "payment" | "activated" | "extra";
 
 /**
- * The four marks of the ledger. They are the product's alphabet:
- * hollow square = enrolled wallet, filled square = payment recorded, ringed green square = activated
- * (second payment after the repeat interval), small square = payment that does not qualify.
- * Colour only reinforces: the ring and the shape say it first.
+ * The four marks of the ledger. They are the product's alphabet, drawn as the parts of the instrument:
+ * an empty well = enrolled wallet, a pad lit orange = payment recorded, a pad lit with a ringed jade LED = activated
+ * (second payment after the repeat interval), a bare grey LED = payment that does not qualify.
+ * Colour only reinforces: the pad, the ring and the well say it first. Styles live in globals.css (.mark).
  */
-const SHAPES: Record<MarkKind, string> = {
-  enrolled: "size-3.5 border-[1.5px] border-ink",
-  payment: "size-3.5 bg-ink",
-  activated: "size-3.5 bg-go outline outline-[1.5px] outline-offset-[3px] outline-ink",
-  extra: "size-2 bg-mid",
-};
-
 export function Mark({ kind, className }: { kind: MarkKind; className?: string }) {
-  return <span aria-hidden className={cn("inline-block shrink-0 align-middle", SHAPES[kind], className)} />;
+  return <span aria-hidden data-mark={kind} className={cn("mark", className)} />;
 }
 
-/** The product idea as a logo: payment, the repeat interval, payment that activates. */
+/** The product idea as a logo: four step pads, the first lit, the last lit with the activation ring. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 46 18" className={cn("h-[18px] w-[46px]", className)} fill="none">
-      <rect x="1" y="4" width="10" height="10" fill="currentColor" />
-      <path d="M14.5 9h14" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.2 3" />
-      <rect x="33" y="4" width="10" height="10" fill="currentColor" />
-      <rect x="30.75" y="1.75" width="14.5" height="14.5" stroke="currentColor" strokeWidth="1.5" />
+    <svg aria-hidden viewBox="0 0 76 24" className={cn("h-[22px] w-[70px]", className)} fill="none">
+      <rect x="2" y="3" width="14" height="18" rx="4.5" fill="#ff5a1f" />
+      <rect x="22" y="3" width="14" height="18" rx="4.5" fill="#d6d2c6" />
+      <rect x="40" y="3" width="14" height="18" rx="4.5" fill="#d6d2c6" />
+      <rect x="58" y="3" width="14" height="18" rx="4.5" fill="#0b8a5f" />
     </svg>
   );
 }
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span translate="no" className={cn("inline-flex items-center gap-2.5", className)}>
+    <span translate="no" className={cn("inline-flex items-center gap-3", className)}>
       <LogoMark />
-      <span className="display text-[1.75rem] leading-none">Footfall</span>
+      <span className="display text-[1.875rem] leading-none">Footfall</span>
     </span>
   );
 }

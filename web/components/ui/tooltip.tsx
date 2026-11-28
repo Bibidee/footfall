@@ -12,14 +12,14 @@ function Tooltip(props: React.ComponentProps<typeof TooltipPrimitive.Root>) {
 function TooltipTrigger(props: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
   return <TooltipPrimitive.Trigger {...props} />;
 }
-/** Origin-aware: scales from the trigger, 140ms ease-out, opacity-only under reduced motion. */
-function TooltipContent({ className, sideOffset = 6, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+/** A small display: dark LCD, soft-white mono text. Origin-aware: scales from the trigger, 140ms ease-out, opacity-only under reduced motion. */
+function TooltipContent({ className, sideOffset = 8, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-w-xs origin-(--radix-tooltip-content-transform-origin) rounded-sm border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink",
+          "lcd z-50 max-w-xs origin-(--radix-tooltip-content-transform-origin) px-3 py-2 text-xs text-lcd-soft",
           "motion-safe:animate-tip-in motion-safe:data-[state=instant-open]:animate-none",
           className,
         )}

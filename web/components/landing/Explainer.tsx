@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFeatured } from "@/components/landing/FeaturedProvider";
-import { Stage } from "@/components/stage/Stage";
+import { Sequencer } from "@/components/sequencer/Sequencer";
 import { usePrefersReducedMotion } from "@/components/stage/useReplay";
 import type { ProgramView } from "@/lib/data";
 import { fmtAmount, fmtDuration } from "@/lib/format";
@@ -78,13 +78,17 @@ function Caption({ i, active, v, events, step, onPick }: { i: number; active: bo
   return (
     <li
       aria-current={active ? "step" : undefined}
-      className={cn("grid grid-cols-[3.25rem_1fr] gap-x-4 border-b border-rule py-5 transition-colors duration-300 first:border-t first:border-ink motion-reduce:transition-none md:grid-cols-[4.5rem_1fr]", active ? "text-ink" : "text-mid")}
+      className={cn("grid grid-cols-[3.5rem_1fr] gap-x-4 border-b border-rule py-5 transition-colors duration-300 first:border-t motion-reduce:transition-none md:grid-cols-[4rem_1fr] md:gap-x-5", active ? "text-ink" : "text-mid")}
     >
-      <span aria-hidden className={cn("display text-5xl md:text-6xl", active ? "text-ink" : "text-rule")}>{i + 1}</span>
+      {/* The beat's number sits on a pad that stands proud, with its LED lit, while that beat is the one being shown */}
+      <span aria-hidden className="seq-pad relative grid size-14 place-items-center font-display text-3xl font-extrabold md:size-16 md:text-4xl" data-on={active ? "true" : "false"}>
+        {active && <span className="seq-led" data-kind="first" style={{ top: "0.4rem" }} />}
+        <span className={cn("mt-2", active ? "text-ink" : "text-mid")}>{i + 1}</span>
+      </span>
       <div>
         <h3 className="heading text-3xl md:text-4xl">{onPick ? <button type="button" onClick={onPick} className="text-left underline-offset-4 hover:underline">{b.title}</button> : b.title}</h3>
         <p className="mt-2 max-w-[56ch]">{b.body}</p>
-        {v && active && <p className="mt-3 max-w-[56ch] border-l-0 font-mono text-xs text-ink md:text-[0.8125rem]">{facts(i, v, events, step)}</p>}
+        {v && active && <p className="mt-3 max-w-[56ch] font-mono text-xs text-ink md:text-[0.8125rem]">{facts(i, v, events, step)}</p>}
       </div>
     </li>
   );
@@ -131,7 +135,7 @@ export function Explainer() {
     );
   }
 
-  const stage = <Stage v={v} events={events} step={step} playing={step > 0 && step < n} playMs={450} maxRows={5} />;
+  const stage = <Sequencer v={v} events={events} step={step} playing={step > 0 && step < n} playMs={450} maxRows={5} />;
 
   if (scrolly) {
     return (
@@ -160,7 +164,7 @@ export function Explainer() {
               aria-selected={picked === i}
               aria-controls="explainer-panel-mobile"
               onClick={() => setPicked(i)}
-              className={cn("min-h-11 border-2 px-1 text-sm font-semibold transition-colors duration-[var(--dur-press)]", picked === i ? "border-ink bg-ink text-paper" : "border-edge text-ink hover:border-ink hover:bg-sunk")}
+              className={cn("min-h-11 rounded-full border-2 px-1 text-sm font-semibold transition-colors duration-[var(--dur-press)]", picked === i ? "border-ink bg-ink text-primary-foreground" : "border-edge text-ink hover:border-ink hover:bg-sunk")}
             >
               <span aria-hidden className="mr-1 text-xs opacity-70">{i + 1}</span>{b.title}
             </button>

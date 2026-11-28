@@ -16,15 +16,15 @@ export default function Home() {
     <div className="flex flex-col gap-20 md:gap-28">
       <section aria-label="Footfall" className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-12">
         <div className="flex flex-col gap-8 lg:pt-2">
-          <h1 className="display text-[clamp(3.25rem,6.9vw,7rem)] motion-safe:animate-hero-in">Pay for activation, not for wallet counts.</h1>
+          <h1 className="display text-[clamp(3.25rem,7.2vw,6.75rem)] motion-safe:animate-hero-in">Pay for <em className="text-led not-italic">activation,</em> not for wallet counts.</h1>
           <div className="flex flex-col gap-6 motion-safe:animate-hero-in" style={{ animationDelay: "60ms" }}>
             <p className="max-w-[44ch] text-lg leading-relaxed">
               A funder fixes a cohort of merchant wallets and a payment policy before any activity. The builder is paid only when the contract
               itself records those merchants being paid twice, a set time apart.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href="/create">Create a programme <ArrowRight aria-hidden /></Link></Button>
-              <Button asChild size="lg" variant="quiet"><Link href={`/program/${FEATURED_PROGRAM_ID}`}>See a live programme</Link></Button>
+              <Button asChild size="lg" className="max-sm:w-full"><Link href="/create">Create a programme <ArrowRight aria-hidden /></Link></Button>
+              <Button asChild size="lg" variant="outline" className="max-sm:w-full"><Link href={`/program/${FEATURED_PROGRAM_ID}`}>See a live programme</Link></Button>
             </div>
           </div>
         </div>

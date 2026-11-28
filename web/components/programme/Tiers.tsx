@@ -1,14 +1,16 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
 import { Mark } from "@/components/brand/Mark";
+import { TierOutput, type TierTone } from "@/components/sequencer/Sequencer";
 import { TxButton } from "@/components/tx/TxButton";
 import { Button } from "@/components/ui/button";
-import { TOKEN_SYMBOL, txUrl } from "@/lib/config";
+import { txUrl } from "@/lib/config";
 import type { ProgramView } from "@/lib/data";
-import { fmtToken, fmtAmount } from "@/lib/format";
+import { fmtAmount } from "@/lib/format";
 import type { TxState } from "@/lib/tx";
 
 const STATE = ["Locked", "Earned", "Claimed", "Refunded"] as const;
+const TONE: TierTone[] = ["locked", "earned", "paid", "refunded"];
 
 type TierProps = {
   v: ProgramView;
@@ -23,7 +25,7 @@ type TierProps = {
   activeTier?: 1 | 2;
 };
 
-/** Two tiers as two ruled rows: requirement drawn as squares, reward, state, and the one action that is valid. */
+/** Two tiers as two plates: the amount on the same display the landing page uses, what it needs drawn as pads, and the one action that is valid. */
 export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, activeTier }: TierProps) {
   const t = v.program.terms;
   const ended = v.end <= v.chainNow + Math.floor((Date.now() - v.fetchedAt) / 1000);
@@ -33,29 +35,27 @@ export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, a
   ];
   const activated = v.program.activatedCount;
   return (
-    <ul className="border-y border-ink">
+    <ul className="grid gap-5 lg:grid-cols-2">
       {tiers.map((x) => {
         const mine = activeTier === x.n ? tx : ({ phase: "idle" } as TxState);
         return (
-          <li key={x.n} className="grid gap-4 border-b border-rule py-5 last:border-b-0 md:grid-cols-[8rem_1fr] md:gap-x-6 lg:grid-cols-[8rem_1fr_9rem_14rem] lg:items-center">
-            <div>
+          <li key={x.n} className="plate flex min-w-0 flex-col gap-5 rounded-xl p-5 md:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="heading text-3xl">Tier {x.n}</h3>
-              <p className="text-sm text-mid">{STATE[x.state]}</p>
+              <span className="silk flex items-center gap-2"><span aria-hidden className="led" data-kind={x.state === 2 ? "go" : x.state === 1 ? undefined : "off"} />{STATE[x.state]}</span>
             </div>
+            <TierOutput n={x.n} amount={x.amount} tone={TONE[x.state]} />
             <div>
               <div className="flex flex-wrap gap-1.5" role="img" aria-label={`${Math.min(activated, x.threshold)} of ${x.threshold} activated wallets`}>
                 {Array.from({ length: x.threshold }, (_, i) => (
-                  <Mark key={i} kind={i < activated ? "activated" : "enrolled"} className={i < activated ? "mx-[3px] my-[3px]" : "m-[3px]"} />
+                  <Mark key={i} kind={i < activated ? "activated" : "enrolled"} className="m-[3px] h-6 w-[1.125rem]" />
                 ))}
               </div>
               <p className="mt-2 text-sm text-mid">
                 Needs {x.threshold} activated wallet{x.threshold === 1 ? "" : "s"}. Cheapest way to force it: {fmtAmount(2n * t.minAmount * BigInt(x.threshold))} paid to the merchants.
               </p>
             </div>
-            <div className="heading text-4xl tnum">
-              {fmtToken(x.amount)} <span className="font-sans text-sm font-normal text-mid">{TOKEN_SYMBOL}</span>
-            </div>
-            <div>
+            <div className="mt-auto">
               {x.state === 1 && (wallet === "ready" ? (
                 <TxButton variant="hivis" state={mine} onClick={() => onClaim(x.n)}>
                   Claim {fmtAmount(x.amount)} for the builder

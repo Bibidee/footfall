@@ -70,7 +70,7 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
       </header>
 
       {!w.account && (
-        <div className="flex flex-wrap items-center gap-4 border border-ink bg-paper p-5">
+        <div className="flex flex-wrap items-center gap-4 plate p-5">
           <p className="min-w-60 flex-1">Connect the wallet that is enrolled in this programme.</p>
           <Button onClick={w.connect}>Connect wallet</Button>
         </div>
@@ -115,7 +115,7 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
             </div>
 
             {shown !== undefined ? (
-              <div className="flex flex-col gap-4 self-start border border-ink bg-paper p-5">
+              <div className="flex flex-col gap-4 self-start plate p-5">
                 <h3 className="heading text-2xl">Invoice #{shown.toString()} is ready to share</h3>
                 <div className="flex flex-wrap gap-5">
                   <Qr value={link(shown)} />
@@ -131,14 +131,14 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
             ) : (
               <div className="flex flex-col gap-4 self-start">
                 <h3 className="heading text-2xl">What happens next</h3>
-                <ol className="border-t border-ink">
+                <ol className="border-t border-rule">
                   {[
                     ["Share", "Send the link or QR code to a customer."],
                     ["Pay", "The customer approves and pays through the contract. You receive the exact amount directly."],
                     ["Repeat", `After ${fmtDuration(v.minGap)}, a second paid invoice activates your wallet. Payments before then are recorded but do not count.`],
                   ].map(([t, d], i) => (
-                    <li key={t} className="grid grid-cols-[2rem_1fr] gap-x-3 border-b border-rule py-3 text-sm">
-                      <span aria-hidden className="display text-2xl text-mid">{i + 1}</span>
+                    <li key={t} className="grid grid-cols-[2rem_1fr] items-center gap-x-4 border-b border-rule py-3 text-sm">
+                      <span aria-hidden className="seq-pad grid size-8 place-items-center font-display text-lg font-extrabold text-ink" data-on="false">{i + 1}</span>
                       <span><b className="font-semibold">{t}.</b> <span className="text-mid">{d}</span></span>
                     </li>
                   ))}
@@ -150,20 +150,20 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
           <section aria-labelledby="invoices" className="flex flex-col gap-4">
             <h2 id="invoices" className="heading text-3xl md:text-4xl">Your invoices</h2>
             {invoices.length === 0 ? (
-              <p className="border-y border-ink py-6 text-mid">
+              <p className="border-y border-rule py-6 text-mid">
                 {listing.status === "loading" ? "Reading your invoices from the chain…"
                   : listing.status === "error" ? "Your invoices could not be loaded. Invoices you create are still valid; try again in a moment."
                   : "No invoices yet. The first one you create will appear here."}
               </p>
             ) : (
-              <ul className="border-t border-ink">
+              <ul className="border-t border-rule">
                 {invoices.map((i) => (
                   <li key={i.id.toString()} className="border-b border-rule py-3">
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                       <span className="min-w-28 whitespace-nowrap font-semibold">Invoice #{i.id.toString()}</span>
                       <span className="tnum w-32">{fmtAmount(i.amount)}</span>
                       <span className="flex-1 text-sm text-mid">{i.paid ? `Paid ${fmtStamp(i.paidAt)}` : "Awaiting payment"}</span>
-                      {i.paid ? <Badge>Paid</Badge> : (
+                      {i.paid ? <Badge kind="go">Paid</Badge> : (
                         <span className="flex gap-2">
                           <CopyButton value={link(i.id)} label="Copy link" />
                           <Button variant="quiet" size="sm" aria-expanded={qrFor === i.id} onClick={() => setQrFor(qrFor === i.id ? undefined : i.id)}>{qrFor === i.id ? "Hide QR" : "Show QR"}</Button>
