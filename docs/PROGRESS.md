@@ -68,7 +68,7 @@ Evidence index: `docs/AUDIT.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`, `doc
 - [ ] Still open: independent audit; QIE Wallet signing in its own app (T5); real devices and screen readers; independent funder pilot (G2); recording and submission
 
 ## Deployment (Vercel): done and verified
-Details and evidence: `docs/DEPLOYMENT.md`. Live at https://footfall-dusky.vercel.app.
+Details and evidence: `docs/DEPLOYMENT.md`. Live at https://the-footfall.vercel.app.
 
 - [x] `web/` made an npm workspace so a host can build it from its own directory (Root Directory `web`, with the shared helper in `../helper` included); a fresh clone builds with the same output
 - [x] Vercel project created in the owner's personal scope with the seven public mainnet settings, Node 22, `npm ci --ignore-scripts`, Deployment Protection off; production first deployed from commit `bdbfff8`, then redeployed after the review of the shipped build (current: `00a0e1a`, ready in 54 s)
@@ -92,4 +92,6 @@ The contract was re-read against the specification and no logic defect was found
 - [x] **Documented deviation.** The window may start in the past (the specification says `start >= now`); harmless and deliberate (`docs/KNOWN_LIMITS.md`, `docs/AUDIT.md` O8)
 - [x] **New evidence.** `scripts/verify-bytecode.js`: the code on mainnet is this repository's compiled source, identical outside the nine immutable slots, with the same metadata hash
 - Ruled out after testing: stale answers mixing two programmes when moving between them (the page remounts); the RPC failing four different ways, or the explorer or name service failing (clear messages, nothing hangs, the programme still renders); broken documentation links (none in 20 files); advisories in what ships (none); the integration guide's code sample (it compiles against the helper in strict mode); the explorer's verification of the contract (still verified)
+- [ ] **Open, low severity:** React falls back to client rendering on about 1 to 3% of page loads when script files arrive unevenly (hydration error #418, every route, both addresses). Found while verifying the new address; investigated with a jitter harness (`scripts/hydration-stress.js`). A Suspense boundary around the root client tree removes it in tests but delivers the page in a hidden block (no content without JavaScript), so it was not applied before the submission. Details and numbers: `docs/KNOWN_LIMITS.md`
 - Suite after this review: 129 contract and data-layer tests (+1 skipped live check) and 104 browser checks on the production build (102 in dev mode)
+- [x] Second site address `the-footfall.vercel.app` attached on 28 Nov 2026 (the plain `footfall.vercel.app` belongs to another Vercel account). Both addresses serve the same production deployment; the 16 content checks pass on it
