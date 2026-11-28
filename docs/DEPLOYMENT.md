@@ -108,7 +108,7 @@ On the current deployment the first run reported 15 of 16: its one failure was a
 ### 4.4 Vercel's own records
 
 * Build log: install 15 s (135 packages, 0 vulnerabilities), compiled in 10 s, 7 static pages generated, route table and sizes equal to the local build, no warnings or errors; the build step took 58 s. The build also runs the settings check of section 2.
-* Runtime logs for the deployment over the 30 minutes covering the checks: no entries, errors or otherwise.
+* Runtime logs for the deployment from 11:19 to 12:04 UTC, which covers every check and stress run on it: no entries, errors or otherwise.
 * The page contains no Vercel analytics or insights script (no `/_vercel/` reference).
 
 ### 4.5 Timing as seen from one location (informational)
@@ -128,6 +128,7 @@ On the current deployment:
 
 * **Both boundaries are in the HTML the host sends**, on both addresses: a boundary opens right before the page shell and another right after the header, and the page content arrives in a hidden block that a small inline script reveals. `scripts/e2e-ui.js` checks the same structure on every build.
 * **The live check fails on any fallback and passes:** `scripts/verify-live.js` counted 0 hydration errors in 28 page loads (section 4.2).
+* **Stress test on the deployed site:** `scripts/hydration-stress.js` with every script file delayed by a random 0 to 1,200 ms: 0 of 300 loads of the landing page on `the-footfall.vercel.app`, 0 of 150 on `footfall-dusky.vercel.app`, 0 of 100 of `/program/1` and 0 of 100 of `/create`, so 0 of 650. At the rate seen before the fix (1 to 2 per 100) 6 to 13 would have failed. The runs took about 3 s per load and ran from this one sandbox, two at a time, on 28 Nov 2026.
 
 ## 5. Re-running the checks
 
