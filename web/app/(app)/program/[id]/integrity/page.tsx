@@ -18,7 +18,7 @@ export default function IntegrityPage({ params }: { params: Promise<{ id: string
   if (p.status === "loading") return <div className="flex min-h-[100dvh] flex-col gap-8" aria-busy="true"><Skeleton className="h-4 w-40" /><Skeleton className="h-24 w-full max-w-3xl" /><LedgerSkeleton /></div>;
   return (
     <>
-      <PageHeader title="Adoption integrity" actions={<ReadStamp fetchedAt={p.view.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} />}>
+      <PageHeader title="Adoption integrity" actions={<ReadStamp fetchedAt={p.view.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} block={p.view.chainBlock} stale={p.stale} />}>
         <Link className="link" href={`/program/${id}`}>Programme #{id}</Link>. How the qualifying payments are distributed across payers, amounts and time, with the evidence behind each number. Observations, not verdicts: there is no score here.
       </PageHeader>
       <IntegrityView v={p.view} />

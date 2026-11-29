@@ -44,7 +44,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
   const { id } = use(params);
   const w = useWallet();
   const p = useProgram(id);
-  const tx = useTx();
+  const tx = useTx(`settle:${id}`);
   const [activeTier, setActiveTier] = useState<1 | 2>();
   const [tab, setTab] = useHashTab(TAB_IDS, "overview");
   const board = useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
             <Link className="link inline-flex min-h-10 items-center" href="/programmes">Programmes</Link> <span aria-hidden>/</span> <span aria-current="page">Programme #{id}</span>
           </nav>
           <div className="flex flex-wrap items-center gap-2">
-            <ReadStamp fetchedAt={v.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} />
+            <ReadStamp fetchedAt={v.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} block={v.chainBlock} stale={p.stale} />
             <CopyButton value={typeof window !== "undefined" ? window.location.href.split("#")[0] : ""} label="Copy link" />
             <Button asChild variant="quiet" size="sm"><Link href={`/program/${id}/report`}>Evidence report</Link></Button>
             <Button asChild variant="quiet" size="sm"><Link href={`/program/${id}/merchant`}>Merchant view</Link></Button>

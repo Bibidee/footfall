@@ -13,6 +13,7 @@ import {
   toHex,
   UserRejectedRequestError,
   type Address,
+  type ContractFunctionReturnType,
   type Hash,
   type Hex,
   type PublicClient,
@@ -24,6 +25,13 @@ export { footfallAbi } from "./abi";
 export { qieMainnet, QUSDC_ADDRESS } from "./chain";
 
 /** eth_getLogs on QIE's public RPC works at 10,000 blocks and fails at 50,000 (measured, see docs). */
+/** Optional block to read contract state at (omit for the latest state). */
+export type ReadAt = { blockNumber?: bigint };
+type FF = typeof footfallAbi;
+type ProgramView = ContractFunctionReturnType<FF, "view", "getProgram">;
+type InvoiceView = ContractFunctionReturnType<FF, "view", "getInvoice">;
+type MerchantView = ContractFunctionReturnType<FF, "view", "getMerchant">;
+
 export const MAX_LOG_RANGE = 10_000n;
 
 export const TierState = { UNMET: 0, EARNED: 1, CLAIMED: 2, REFUNDED: 3 } as const;
@@ -229,19 +237,22 @@ export class Footfall {
 
   // ------------------------------------------------------------------- reads
 
-  private read<T>(functionName: string, args: readonly unknown[] = []): Promise<T> {
+  private read<T>(functionName: string, args: readonly unknown[] = [], at?: ReadAt): Promise<T> {
     return this.publicClient.readContract({
       address: this.address, abi: footfallAbi, functionName: functionName as never, args: args as never,
+      ...(at?.blockNumber !== undefined ? { blockNumber: at.blockNumber } : {}),
     } as never) as Promise<T>;
   }
 
-  getProgram(programId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getProgram", args: [programId] }); }
-  getRoster(programId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getRoster", args: [programId] }); }
-  getInvoice(programId: bigint, invoiceId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getInvoice", args: [programId, invoiceId] }); }
-  getMerchant(programId: bigint, wallet: Address) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "getMerchant", args: [programId, wallet] }); }
-  escrow(programId: bigint) { return this.publicClient.readContract({ address: this.address, abi: footfallAbi, functionName: "escrow", args: [programId] }); }
-  tierState(programId: bigint, tier: 1 | 2) { return this.read<number>("tierState", [programId, tier]); }
-  isEnrolled(programId: bigint, wallet: Address) { return this.read<boolean>("isEnrolled", [programId, wallet]); }
+  // Every read takes an optional `{ blockNumber }`: with it the node answers from the state at that block, so a caller can read
+  // several values from one snapshot. Without it the latest state is read, as before.
+  getProgram(programId: bigint, at?: ReadAt) { return this.read<ProgramView>("getProgram", [programId], at); }
+  getRoster(programId: bigint, at?: ReadAt) { return this.read<readonly Address[]>("getRoster", [programId], at); }
+  getInvoice(programId: bigint, invoiceId: bigint, at?: ReadAt) { return this.read<InvoiceView>("getInvoice", [programId, invoiceId], at); }
+  getMerchant(programId: bigint, wallet: Address, at?: ReadAt) { return this.read<MerchantView>("getMerchant", [programId, wallet], at); }
+  escrow(programId: bigint, at?: ReadAt) { return this.read<readonly [bigint, bigint, bigint, bigint, bigint, bigint]>("escrow", [programId], at); }
+  tierState(programId: bigint, tier: 1 | 2, at?: ReadAt) { return this.read<number>("tierState", [programId, tier], at); }
+  isEnrolled(programId: bigint, wallet: Address, at?: ReadAt) { return this.read<boolean>("isEnrolled", [programId, wallet], at); }
 
   /** Invoice status for a checkout page. */
   async getInvoiceStatus(programId: bigint, invoiceId: bigint) {

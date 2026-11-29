@@ -1,4 +1,4 @@
-import type { Address, Hash } from "viem";
+import type { Address, Hash, Hex } from "viem";
 import type { Footfall } from "../../helper";
 import { LIMITS, type EventRow, type History } from "./history";
 
@@ -56,6 +56,8 @@ export type ProgramView = {
   /** Number of the block the chain time above was read from: the snapshot the analysis is taken at. */
   chainBlock: bigint;
   fetchedAt: number;
+  /** Which block everything above was read at, and whether its hash was confirmed unchanged. */
+  snapshot: Snapshot;
   timelines: Timeline[];
   /** When each tier was earned: the activation time of the Nth activated merchant (derived from contract state). */
   tierEarnedAt: [number | undefined, number | undefined];
@@ -65,6 +67,28 @@ export type ProgramView = {
   /** A programme with a repeat interval under 24 hours is a rehearsal and must not be presented as traction. */
   rehearsal: boolean;
 };
+
+/**
+ * The block every value in a ChainState was read at. Retrieval is pinned to it: the programme terms, roster, escrow, tiers, merchants and
+ * invoices are all contract state *at this block*, and the events that accompany them stop at it. Consistency of the reads with one block
+ * is not finality: a block can still be replaced by a reorganisation, which is why the hash is read again at the end.
+ */
+export type Snapshot = {
+  chainId: number;
+  number: bigint;
+  hash: Hex;
+  /** The block's own timestamp (Unix seconds). */
+  timestamp: number;
+  /** Wall clock (ms) when retrieval finished. */
+  retrievedAt: number;
+  /** True when the block was read again after the state reads and carried the same hash; false when that second read could not be made. */
+  hashRechecked: boolean;
+};
+
+/** The snapshot block changed (or a node answered about a different block) while the state was being read. Never presented as evidence. */
+export class SnapshotInconsistent extends Error {
+  constructor(message: string) { super(message); this.name = "SnapshotInconsistent"; }
+}
 
 /** Everything the dashboard needs from contract state. Its cost depends on the roster (at most 50 wallets), not on invoices. */
 export type ChainState = {
@@ -79,25 +103,36 @@ export type ChainState = {
   chainNow: number;
   chainBlock: bigint;
   fetchedAt: number;
+  snapshot: Snapshot;
 };
 
-// The roster is fixed when a programme is funded, and a paid invoice never changes: neither is read twice.
+// The roster is fixed when a programme is funded, and a paid invoice never changes. Neither is read twice. Keys carry the chain and the
+// contract, so two environments can never share an entry; a cached invoice is reused only by a snapshot taken at or after its payment.
 const rosterCache = new Map<string, readonly Address[]>();
 const paidInvoiceCache = new Map<string, InvoiceRow>();
+export const clearStateCaches = () => { rosterCache.clear(); paidInvoiceCache.clear(); };
+const cacheKey = (chainId: number, read: Footfall, id: bigint) => `${chainId}:${read.address.toLowerCase()}:${id}`;
 
-/**
- * Reads the programme from contract state. Reads per refresh: 6 fixed, one per roster wallet, and one per invoice
- * that is not cached and is some wallet's first or activating payment. Created-but-unpaid invoices are never read,
- * so an enrolled merchant creating thousands of invoices cannot slow the dashboard.
- */
-export async function loadState(read: Footfall, id: bigint): Promise<ChainState> {
-  const key = `${read.address}:${id}`;
-  const [program, roster, esc, t1, t2, block] = await Promise.all([
-    read.getProgram(id), rosterCache.get(key) ?? read.getRoster(id), read.escrow(id), read.tierState(id, 1), read.tierState(id, 2),
-    read.publicClient.getBlock(),
+export type LoadOptions = {
+  /** Read at this block instead of the latest one. */
+  blockNumber?: bigint;
+  /** Whole attempts (each with a freshly chosen snapshot unless `blockNumber` is given). Default 3. */
+  attempts?: number;
+};
+
+async function readAt(read: Footfall, id: bigint, chainId: number, blockNumber: bigint | undefined): Promise<ChainState> {
+  const { publicClient } = read;
+  const head = await publicClient.getBlock(blockNumber === undefined ? { blockTag: "latest" } : { blockNumber });
+  if (head.number === null || !head.hash) throw new SnapshotInconsistent("The node returned a pending block, not a sealed one.");
+  if (blockNumber !== undefined && head.number !== blockNumber) throw new SnapshotInconsistent(`Asked for block ${blockNumber} and the node answered with block ${head.number}.`);
+  const at = { blockNumber: head.number };
+  const key = cacheKey(chainId, read, id);
+
+  const [program, roster, esc, t1, t2] = await Promise.all([
+    read.getProgram(id, at), rosterCache.get(key) ?? read.getRoster(id, at), read.escrow(id, at), read.tierState(id, 1, at), read.tierState(id, 2, at),
   ]);
   rosterCache.set(key, roster);
-  const merchants = await Promise.all(roster.map(async (address) => ({ address, ...(await read.getMerchant(id, address)) }) as MerchantRow));
+  const merchants = await Promise.all(roster.map(async (address) => ({ address, ...(await read.getMerchant(id, address, at)) }) as MerchantRow));
 
   const wanted = new Set<bigint>();
   for (const m of merchants) {
@@ -108,18 +143,53 @@ export async function loadState(read: Footfall, id: bigint): Promise<ChainState>
   await Promise.all([...wanted].map(async (iid) => {
     const ck = `${key}:${iid}`;
     const hit = paidInvoiceCache.get(ck);
-    if (hit) { essential.set(iid, hit); return; }
-    const row = { id: iid, ...(await read.getInvoice(id, iid)) } as InvoiceRow;
+    if (hit && hit.paid && hit.paidAt <= head.timestamp) { essential.set(iid, hit); return; }
+    const row = { id: iid, ...(await read.getInvoice(id, iid, at)) } as InvoiceRow;
     if (row.paid) paidInvoiceCache.set(ck, row);
     essential.set(iid, row);
   }));
+
+  // The block must still be the same block. If the second read cannot be made the snapshot is kept but says so; if it answers differently the whole read is discarded.
+  let hashRechecked = false;
+  try {
+    const again = await publicClient.getBlock({ blockNumber: head.number });
+    if (again.hash !== head.hash) throw new SnapshotInconsistent(`Block ${head.number} changed from ${head.hash} to ${again.hash} while the programme was being read.`);
+    hashRechecked = true;
+  } catch (e) {
+    if (e instanceof SnapshotInconsistent) throw e;
+  }
 
   return {
     id, program, roster, merchants, essential,
     escrow: { deposited: esc[0], earned: esc[1], locked: esc[2], claimed: esc[3], refunded: esc[4], remaining: esc[5] },
     tiers: [t1, t2],
-    chainNow: Number(block.timestamp), chainBlock: block.number, fetchedAt: Date.now(),
+    chainNow: Number(head.timestamp), chainBlock: head.number, fetchedAt: Date.now(),
+    snapshot: { chainId, number: head.number, hash: head.hash, timestamp: Number(head.timestamp), retrievedAt: Date.now(), hashRechecked },
   };
+}
+
+/**
+ * Reads the programme from contract state at ONE block. The block is chosen first (the latest, or `blockNumber`), and every read after
+ * it names that block, so a payment, activation or claim that lands while the page is loading cannot put two blocks' worth of state side
+ * by side. Reads per refresh: 5 fixed, one per roster wallet, and one per invoice that is not cached and is some wallet's first or
+ * activating payment. Created-but-unpaid invoices are never read, so an enrolled merchant creating thousands of invoices cannot slow it.
+ *
+ * Failure is never papered over: a read that fails is retried against a freshly chosen snapshot a bounded number of times and then
+ * thrown. Nothing is substituted from another block, from another node's different answer, or from the cache.
+ */
+export async function loadState(read: Footfall, id: bigint, opts: LoadOptions = {}): Promise<ChainState> {
+  const attempts = Math.max(1, opts.attempts ?? 3);
+  const chainId = read.publicClient.chain?.id ?? (await read.publicClient.getChainId());
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await readAt(read, id, chainId, opts.blockNumber);
+    } catch (e) {
+      if (/UnknownProgram/.test(String((e as Error)?.message ?? e))) throw e; // a fact about the chain, not a fault: do not retry
+      last = e;
+    }
+  }
+  throw last;
 }
 
 /** Payments the contract has counted across all wallets: what a complete event list must also contain. */
@@ -135,7 +205,8 @@ const UNAVAILABLE = "The activity list could not be loaded because neither the e
 export function buildView(s: ChainState, h?: History, historyFailed = false): ProgramView {
   const { program, merchants, essential } = s;
   const minGap = Number(program.terms.minGap);
-  const events = h?.events ?? [];
+  // History is for the same snapshot or an earlier one; anything after the state's block is dropped so the two can never disagree about the future.
+  const events = (h?.events ?? []).filter((e) => e.block <= s.chainBlock);
 
   const paidByInvoice = new Map<bigint, EventRow>();
   const paidByMerchant = new Map<string, EventRow[]>();
@@ -185,7 +256,7 @@ export function buildView(s: ChainState, h?: History, historyFailed = false): Pr
     id: s.id, program, roster: s.roster, merchants,
     escrow: s.escrow, tiers: s.tiers,
     start: Number(program.terms.start), end: Number(program.terms.end), minGap,
-    chainNow: s.chainNow, chainBlock: s.chainBlock, fetchedAt: s.fetchedAt,
+    chainNow: s.chainNow, chainBlock: s.chainBlock, fetchedAt: s.fetchedAt, snapshot: s.snapshot,
     timelines,
     tierEarnedAt: [earnedAt(program.terms.threshold1), earnedAt(program.terms.threshold2)],
     events,

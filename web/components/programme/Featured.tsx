@@ -27,7 +27,7 @@ export function Featured() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="live-heading" className="heading text-3xl md:text-4xl">Programme #{FEATURED_PROGRAM_ID} on {chain.name}</h2>
-          {p.status === "ready" && <p className="mt-2 text-mid">{summary(p.view)} <ReadStamp fetchedAt={p.view.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} /></p>}
+          {p.status === "ready" && <p className="mt-2 text-mid">{summary(p.view)} <ReadStamp fetchedAt={p.view.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} stale={p.stale} /></p>}
         </div>
         <Button asChild variant="quiet">
           <Link href={`/program/${FEATURED_PROGRAM_ID}`}>Open the full dashboard <ArrowRight aria-hidden /></Link>

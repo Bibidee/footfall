@@ -26,6 +26,8 @@ export type History = {
   note?: string;
   /** Highest block the list is known to cover (re-read with an overlap on refresh, de-duplicated). */
   scannedTo: bigint;
+  /** The snapshot block this list was read up to and no further: no event after it is included. Absent when read to the latest block. */
+  snapshotBlock?: bigint;
 };
 
 /** Hard bounds on the work done for one programme page. */
@@ -93,12 +95,12 @@ const num = (h: string) => (!h || h === "0x" ? 0n : BigInt(h));
  * One filtered query against the explorer. It returns at most 1,000 logs, oldest first, and ignores paging
  * parameters, so when the cap is hit the query is repeated from the last block seen (duplicates are removed).
  */
-async function explorerQuery(topics: (Hex | undefined)[], from: bigint, address: Address): Promise<{ logs: RawLog[]; capped: boolean }> {
+async function explorerQuery(topics: (Hex | undefined)[], from: bigint, address: Address, to?: bigint): Promise<{ logs: RawLog[]; capped: boolean }> {
   const out = new Map<string, RawLog>();
   let start = from;
   let capped = false;
   for (let page = 0; page < LIMITS.explorerPages; page++) {
-    const qs = new URLSearchParams({ module: "logs", action: "getLogs", fromBlock: start.toString(), toBlock: "latest", address });
+    const qs = new URLSearchParams({ module: "logs", action: "getLogs", fromBlock: start.toString(), toBlock: to === undefined ? "latest" : to.toString(), address });
     const used: number[] = [];
     topics.forEach((t, i) => { if (t) { qs.set(`topic${i}`, t); used.push(i); } });
     for (let a = 0; a < used.length; a++) for (let b = a + 1; b < used.length; b++) qs.set(`topic${used[a]}_${used[b]}_opr`, "and");
@@ -121,20 +123,22 @@ async function explorerQuery(topics: (Hex | undefined)[], from: bigint, address:
     start = last;
     capped = page === LIMITS.explorerPages - 1;
   }
-  return { logs: [...out.values()], capped };
+  // The explorer is asked for `toBlock`, but its answer is checked rather than trusted: nothing after the snapshot block is kept.
+  const kept = [...out.values()].filter((l) => to === undefined || l.block <= to);
+  return { logs: kept, capped };
 }
 
-async function explorerHistory(read: Footfall, programId: bigint, prev?: History): Promise<History> {
+async function explorerHistory(read: Footfall, programId: bigint, prev?: History, to?: bigint): Promise<History> {
   const pid = uintTopic(programId);
   const from = prev ? (prev.scannedTo > LIMITS.overlap ? prev.scannedTo - LIMITS.overlap : 0n) : DEPLOY_BLOCK;
   const names = prev ? FEED.filter((n) => n !== "ProgramCreated") : FEED; // the creation event never changes
-  const parts = await Promise.all(names.map((n) => explorerQuery([selector(n), pid], from, read.address)));
-  const events = merge(prev?.events ?? [], ...parts.map((p) => p.logs.map(decode).filter((e): e is EventRow => !!e)));
+  const parts = await Promise.all(names.map((n) => explorerQuery([selector(n), pid], from, read.address, to)));
+  const events = merge(prev?.events ?? [], ...parts.map((p) => p.logs.map(decode).filter((e): e is EventRow => !!e))).filter((e) => to === undefined || e.block <= to);
   const capped = parts.some((p) => p.capped);
   const scannedTo = events.reduce((m, e) => (e.block > m ? e.block : m), prev?.scannedTo ?? DEPLOY_BLOCK);
   const complete = !capped && (prev?.complete ?? true);
   return {
-    events, source: "explorer", complete, scannedTo,
+    events, source: "explorer", complete, scannedTo, snapshotBlock: to,
     note: complete ? undefined : `This programme has more events than the explorer returns in one answer (${LIMITS.explorerCap * LIMITS.explorerPages}), so the activity list is incomplete. Balances, tiers and each wallet's first and activating payments are read from the contract and are complete.`,
   };
 }
@@ -179,8 +183,8 @@ async function rpcNewest(read: Footfall, topics: (Hex | Hex[] | null)[], head: b
   return { logs, reachedFloor: hi < floor };
 }
 
-async function rpcHistory(read: Footfall, programId: bigint, prev?: History): Promise<History> {
-  const head = await read.publicClient.getBlockNumber({ cacheTime: 0 });
+async function rpcHistory(read: Footfall, programId: bigint, prev?: History, to?: bigint): Promise<History> {
+  const head = to ?? (await read.publicClient.getBlockNumber({ cacheTime: 0 }));
   const topics: (Hex | Hex[] | null)[] = [FEED.filter((n) => !prev || n !== "ProgramCreated").map(selector), uintTopic(programId)];
   let logs: RawLog[];
   let complete: boolean;
@@ -202,19 +206,19 @@ async function rpcHistory(read: Footfall, programId: bigint, prev?: History): Pr
   }
   const events = await stamp(read, merge(prev?.events ?? [], logs.map(decode).filter((e): e is EventRow => !!e)));
   return {
-    events, source: prev?.source ?? "rpc", complete, scannedTo: head,
+    events: events.filter((e) => e.block <= head), source: prev?.source ?? "rpc", complete, scannedTo: head, snapshotBlock: to,
     note: complete ? undefined : "The explorer index could not be reached, so the activity list covers only the most recent part of the chain (about 40 hours). Balances, tiers and each wallet's first and activating payments are read from the contract and are complete.",
   };
 }
 
 // ------------------------------------------------------------------ public API
 
-/** Programme-wide history. Explorer first, bounded RPC windows if the explorer fails. Throws only if both fail. */
-export async function loadHistory(read: Footfall, programId: bigint, prev?: History): Promise<History> {
+/** Programme-wide history up to `toBlock` (the snapshot block of the state it accompanies; the latest block when omitted). Explorer first, bounded RPC windows if the explorer fails. Throws only if both fail. */
+export async function loadHistory(read: Footfall, programId: bigint, prev?: History, toBlock?: bigint): Promise<History> {
   if (EXPLORER_API) {
-    try { return await explorerHistory(read, programId, prev); } catch { /* fall through to the RPC */ }
+    try { return await explorerHistory(read, programId, prev, toBlock); } catch { /* fall through to the RPC */ }
   }
-  return rpcHistory(read, programId, prev);
+  return rpcHistory(read, programId, prev, toBlock);
 }
 
 /** True when the list holds fewer payments or activations than contract state says exist, i.e. the indexer is behind. */

@@ -18,7 +18,7 @@ export default function ReportPage({ params }: { params: Promise<{ id: string }>
   if (p.status === "loading") return <div className="flex min-h-[100dvh] flex-col gap-8" aria-busy="true"><Skeleton className="h-4 w-40" /><Skeleton className="h-24 w-full max-w-3xl" /><LedgerSkeleton /></div>;
   return (
     <>
-      <PageHeader title={`Evidence report, programme #${id}`} actions={<div className="print:hidden"><ReadStamp fetchedAt={p.view.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} /></div>}>
+      <PageHeader title={`Evidence report, programme #${id}`} actions={<div className="print:hidden"><ReadStamp fetchedAt={p.view.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} block={p.view.chainBlock} stale={p.stale} /></div>}>
         <span className="print:hidden"><Link className="link" href={`/program/${id}`}>Programme #{id}</Link>. </span>Why the money was or was not released, in a form that can be checked without trusting this page. No wallet is needed.
       </PageHeader>
       <EvidenceView v={p.view} />
