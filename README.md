@@ -9,7 +9,7 @@ Footfall is a sponsor-funded, non-upgradeable contract on **QIE Mainnet** that p
 
 | | |
 |---|---|
-| **Live application** | https://the-footfall.vercel.app (production serves this build, deployed from `main` at `7ee0d50` and verified: `docs/HACKATHON_PHASE_07.md` section 12) |
+| **Live application** | https://the-footfall.vercel.app (production serves the revision recorded in [`docs/RELEASE.md`](docs/RELEASE.md), built from `main` by the Vercel Git integration and verified there) |
 | **Contract** (QIE Mainnet, chain 1990, source verified) | [`0x5f76accd3f22a8d94e5b34f00858646717c6a471`](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract) |
 | **Settlement token** | QUSDC [`0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`](https://mainnet.qie.digital/address/0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5), 6 decimals |
 | **Judge guide** (three minutes, read-only) | [`JUDGE.md`](JUDGE.md) |
@@ -127,11 +127,11 @@ Check it without trusting the app: the policy hash is `0x475a5ecf4351639a7c61c1e
 
 | What | Result |
 |---|---|
-| Contract, differential fuzz, library and data-layer tests (`npm test`) | **456 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
+| Contract, differential fuzz, library and data-layer tests (`npm test`) | **507 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
 | Contract coverage by its own 46 tests | `Footfall.sol`: 100% of statements, branches, functions and lines |
 | Mutation check (30 mutants, re-run in full) | **29 of 29 behaviour-changing mutants killed by each of two suites**; the 30th is an equivalent mutant |
 | Static analysis (Slither 0.11.6) | 7 informational or low results; no high or medium |
-| Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **414 of 414** |
+| Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **416 of 416** |
 | Responsive layout (29 routes and states at six widths, 360 to 1920 px) | **318 of 318** |
 | Mainnet, read-only: evidence report against an independent read of programme #3 | **14 of 14** |
 | Mainnet, read-only: pages against an independent read of programme #1 | **16 of 16** |

@@ -22,7 +22,7 @@
 
 ## The three minutes
 
-Open each link; each page loads from the chain with no wallet.
+Open each link; each page loads from the chain with no wallet. Every page names the block it was read at.
 
 | # | Open | Look at | Why it matters |
 |---|---|---|---|
@@ -33,6 +33,9 @@ Open each link; each page loads from the chain with no wallet.
 | 5 | [`/simulator`](https://the-footfall.vercel.app/simulator) | Raise the minimum payment from 0.5 to 5: every ratio divides by ten | The price of forcing a tier, before a funder commits |
 | 6 | [`/security`](https://the-footfall.vercel.app/security) | The live checks (RPC chain id, contract bytecode, token), the escrow solvency monitor, which RPC nodes answered | The app checks the chain it is talking to |
 | 7 | [`/pay/3/1`](https://the-footfall.vercel.app/pay/3/1) | A paid receipt with its real transaction link | What a customer sees |
+| 8 | [`/programmes`](https://the-footfall.vercel.app/programmes) | The explorer: every programme on the contract, newest first, with the status the chain's clock gives | Nothing is hidden or curated |
+| 9 | [`/create`](https://the-footfall.vercel.app/create) | The guided flow: choose a preset and walk to the review. **Stop there: nothing is signed or sent without a wallet** | How a funder would start, with the exposure shown before committing |
+| 10 | [`/app/reports`](https://the-footfall.vercel.app/app/reports) | Download programme #3's JSON from its report, choose it here, press *Check this file*, then *Compare with the chain*. Each line says how far it went: *Internally consistent*, *Verified*, *Unavailable* | The checker separates what it recomputed, what it compared with the chain at the report's own block, and what it could not check |
 
 ## The existing evidence: mainnet programme #3
 
@@ -64,11 +67,11 @@ All five payments were made by **one** wallet ([`0x3a9b7e…aF69e1`](https://mai
 
 | What | Result |
 |---|---|
-| Contract, differential fuzz, library and data-layer tests (`npm test`) | **456 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
+| Contract, differential fuzz, library and data-layer tests (`npm test`) | **507 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
 | Contract coverage by its own 46 tests | `Footfall.sol`: 100% of statements, branches, functions and lines |
 | Mutation check (30 mutants, re-run in full) | **29 of 29 behaviour-changing mutants killed by each of two suites**; the 30th is an equivalent mutant |
 | Static analysis (Slither 0.11.6) | 7 informational or low results; no high or medium |
-| Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **414 of 414** |
+| Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **416 of 416** |
 | Responsive layout (29 routes and states at six widths, 360 to 1920 px) | **318 of 318** |
 | Mainnet, read-only: evidence report against an independent read of programme #3 | **14 of 14** |
 | Mainnet, read-only: pages against an independent read of programme #1 | **16 of 16** |

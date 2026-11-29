@@ -19,6 +19,7 @@ Source: https://hackathon.qie.digital (the home page and the FAQ data its script
 | **Payment** | "50% paid immediately on Dec 10, 2026. Remaining 50% released after meeting 3 traction milestones in 90 days", where the milestones "include wallet growth, transaction volume, recurring users, merchants, active monthly usage, and revenue generation" |
 | **Disqualification** | "Forked/Recycled Code" (code from previous hackathons or existing projects), "Copied Projects", "Simple Clones", "AI-Generated Projects" (projects "with minimal developer contribution or effort"), "No Working Demo": "Immediate Disqualification … with no appeals process" |
 | **AI assistance** | "Yes, AI-assisted development is encouraged. Teams must fully understand and maintain their code and be able to explain architecture to judges." |
+| **Terms of Service** (page dated 18 Nov 2026, re-read 29 Nov 2026) | Eligibility: 18 or older, a valid QIE wallet address, not an employee of QIE Blockchain or its affiliates, one submission per team. Submissions must be built on or integrate with QIE, be **original work created during the hackathon period**, include a working demo, a GitHub repository and documentation. The Terms page lists four criteria at 25% each (innovation, technical quality, impact, presentation); the site's FAQ lists five at 30/25/15/15/15. The two differ: this pack answers to both, and the owner should treat the FAQ as the more specific and the Terms as binding. Prize distribution is at the judges' sole discretion |
 | Contact | info@qie.digital; the site's Telegram link |
 
 **Two corrections to earlier assumptions.** The directive that guided this work gives a four-category 25% weighting; that is the 2025 edition's (HackerEarth). The Hackathon 3.0 site states the five weights above, and the assessment in `docs/HACKATHON_FINAL_REPORT.md` uses them. And the 50% payment after "3 traction milestones in 90 days" means that **adoption evidence after the submission matters to the prize money**: see section 8.
@@ -30,7 +31,7 @@ Source: https://hackathon.qie.digital (the home page and the FAQ data its script
 | Mainnet deployment | **Met** | Contract `0x5f76accd3f22a8d94e5b34f00858646717c6a471` on QIE Mainnet (chain 1990), deployed at block 12,204,931; three rehearsal programmes ([#1](https://the-footfall.vercel.app/program/1), [#2](https://the-footfall.vercel.app/program/2), [#3](https://the-footfall.vercel.app/program/3)), two of them run entirely through the web interface | none |
 | Open-source smart contracts | **Met** | `contracts/Footfall.sol`, MIT, source verified and fully matched on the explorer; a `LICENSE` file is in the repository | none |
 | Public repository | **Met** | https://github.com/Bibidee/footfall (public, default branch `main`) | confirm it stays public until judging ends |
-| Live public app | **Met, with one dependency** | https://the-footfall.vercel.app | **The production site serves the first Sequencer build. The current build (Phases 02 to 07) is on a preview deployment and on the repository's development branch, and has not been deployed to production**, because pushing `main` deploys it and that needs the owner's explicit go-ahead. Do that before submitting, so the live app matches the repository |
+| Live public app | **Met** | https://the-footfall.vercel.app, built from `main`; revision, deployment id and verification in [`RELEASE.md`](RELEASE.md) | none: do not push to `main` again before submitting unless something is wrong, and re-run `docs/RELEASE.md`'s checks if you do |
 | Documentation | **Met** | `README.md`, `JUDGE.md`, `docs/` (every phase, the audit self-review, security, known limits, onboarding, the evidence report) | none |
 | **Demo video** | **Not produced** | `docs/DEMO_SCRIPT.md` is the script, every screen in it exists and works read-only | **Record it.** Narration is the owner's; nothing in it needs a wallet or a transaction |
 | **Team presentation** | **Not produced** | `docs/PITCH.md` is the commercial pitch and `JUDGE.md` the three-minute tour | **Present it.** Whether to use slides is the owner's choice |
@@ -86,6 +87,12 @@ The track changes the $500 category prize and the framing, not the judging weigh
 
 **Demonstration outline.** `docs/DEMO_SCRIPT.md`: about three minutes, read-only, on mainnet programme #3: the problem; programme creation (stopping at the review); the exposure simulator; the merchant's payment link and the customer's receipt; the activation, with the two payments and the interval; the claim and the refund on the explorer; the evidence report; the integrity page; the commercial conclusion.
 
+**Transaction evidence (mainnet programme #3, created, run and settled through the web interface on 27 Nov 2026).** Approve [`0x09ede304…fd5c3b`](https://mainnet.qie.digital/tx/0x09ede304dbcdada8ce9313e4d18d9121bd12aa470fb11612e5fb457d7efd5c3b); create and fund [`0xfbcd0a7e…6455bd`](https://mainnet.qie.digital/tx/0xfbcd0a7efd5e1ea4dfcffb0b8cb7725b30f5eda859971ca127459486e76455bd); activating payments [`0x37a6d71f…c212aa`](https://mainnet.qie.digital/tx/0x37a6d71fa4ae0c2f68a7c21fc11e6675079d8feb7b828604f46eed14b0c212aa) and [`0xf3a8844a…df122c`](https://mainnet.qie.digital/tx/0xf3a8844a786d961a8d0208b95b27147e93bf3fdfd8055b83407f96413bdf122c); claim [`0x9481df25…580e1e`](https://mainnet.qie.digital/tx/0x9481df25c514ce03debb0e3515bdac2ba335c96c027878fe7ee5880d79580e1e); refund [`0xabccaf49…200e0f`](https://mainnet.qie.digital/tx/0xabccaf4907f63dfca86ba336d94a4fc3f79b9e4717ef6327e1c383f02f200e0f).
+
+**Documentation links.** `README.md`, `JUDGE.md`, `docs/RELEASE.md`, `docs/HACKATHON_FINAL_REPORT.md`, `docs/HACKATHON_FINAL_REMEDIATION.md`, `docs/DEMO_SCRIPT.md`, `docs/PITCH.md`, `docs/KNOWN_LIMITS.md`, `docs/PILOT_PROPOSAL.md`, all under https://github.com/Bibidee/footfall.
+
+**Fields only the owner can fill.** Team name and members, each member's contribution, the demo video URL, the team presentation, contact details, wallet address for prizes, the chosen track (recommended: Commerce & Real World).
+
 ## 5. Verification a judge can do without a wallet
 
 Open `/program/3/report`: the policy hash is recomputed in the browser and says *match*; the six money figures equal the contract's. Then, from the repository, `node scripts/verify-mainnet-evidence.js` (compares the page with an independent read of the chain) and `npx ts-node examples/read-evidence.ts --programme 3 --from-block 12209000` (the same record from the contract alone, with the transaction behind each payment). The step-by-step version is `JUDGE.md`.
@@ -94,11 +101,11 @@ Open `/program/3/report`: the policy hash is recomputed in the browser and says 
 
 | What | Result |
 |---|---|
-| Contract, differential fuzz, library and data-layer tests (`npm test`) | **456 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
+| Contract, differential fuzz, library and data-layer tests (`npm test`) | **507 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
 | Contract coverage by its own 46 tests | `Footfall.sol`: 100% of statements, branches, functions and lines |
 | Mutation check (30 mutants, re-run in full) | **29 of 29 behaviour-changing mutants killed by each of two suites**; the 30th is an equivalent mutant |
 | Static analysis (Slither 0.11.6) | 7 informational or low results; no high or medium |
-| Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **414 of 414** |
+| Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **416 of 416** |
 | Responsive layout (29 routes and states at six widths, 360 to 1920 px) | **318 of 318** |
 | Mainnet, read-only: evidence report against an independent read of programme #3 | **14 of 14** |
 | Mainnet, read-only: pages against an independent read of programme #1 | **16 of 16** |

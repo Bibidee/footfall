@@ -1,5 +1,7 @@
 # Phase 08: submission, positioning and final review
 
+> **Historical record (phase 08).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+
 Recorded on 29 Nov 2026. **Status: passed with documented limitations.** Everything the owner needs to review before submitting is prepared. **Nothing has been submitted to the hackathon and no competition representation has been made on the owner's behalf**: the submission, the demo video, the team presentation and the team and contribution text are the owner's (section 4).
 
 ## 1. What was produced

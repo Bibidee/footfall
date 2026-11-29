@@ -1,5 +1,7 @@
 # Phase 07: security review, reliability and the production gate
 
+> **Historical record (phase 07).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+
 Recorded on 29 Nov 2026. **Status: passed with documented limitations. The reviewed build was not deployed to production, because that needs the owner's explicit confirmation of the exact commit (section 12).** Nothing here changes the deployed contract, spends funds or signs a transaction.
 
 ## 1. What this phase decided, and what it changed

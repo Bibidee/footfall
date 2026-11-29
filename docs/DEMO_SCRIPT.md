@@ -1,5 +1,7 @@
 # Demonstration script (about three minutes)
 
+> Status 29 Nov 2026: current. The live site serves the build described in `docs/RELEASE.md`. The hackathon site states no video length; three minutes is this project's own target, so shorten rather than speed up. The video itself is the owner's to record.
+
 **The memorable moment** is the step from qualifying activity to earned funding with the evidence on screen and checkable: two payments, a gap longer than the rule requires, a lit ringed LED, a tier that turns earned, a claim transaction on the explorer, and an evidence report whose policy hash says *match*.
 
 **Everything shown is real and read-only.** The demonstration uses mainnet programme **#3**, a *rehearsal* that was created, run and settled through this interface on QIE Mainnet on 27 Nov 2026 with wallets the builder controls, a 2-minute interval and amounts of 0.01 to 0.03 QUSDC (`docs/MAINNET_E2E.md`). Say so out loud: **it is a rehearsal, not traction.** Nothing is signed during the demonstration, nobody needs a wallet or tokens, and no recording is presented as live.
@@ -40,3 +42,18 @@ Nothing in the demonstration needs a transaction, a wallet or a token, so the fa
 * Not "audited". It is self-reviewed with tools; an independent review is the next step.
 * Not "QIE uses this" or anything that implies QIE's endorsement. It is infrastructure that QIE-like ecosystems could use.
 * Not that a recording is live. If a recording is shown, say "this is a recording of a genuine execution".
+
+## Optional fifteen seconds: checking a file without trusting the app
+
+If there is time after the evidence report: download the JSON, open `/app/reports`, choose the file and press *Check this file*, then *Compare with the chain*. Say what the lines mean, no more: "the first group says the file agrees with itself; the next says its terms and cohort equal what the contract stores; the money is compared with the contract **at the report's own block**; each transaction in it is looked up. Where a node cannot answer, the page says *Unavailable* instead of passing." Do not say the check proves the sales were genuine: it checks the record, not the commerce.
+
+## Recording checklist
+
+1. Record at 1920 x 1080 on a desktop browser, light theme, 100% zoom; close other tabs and notifications. Leave the language and region as they are.
+2. Open every page in the table once beforehand so nothing shows a loading state; confirm the header of each shows *QIE Mainnet* and not the local-chain banner.
+3. Do not connect a wallet. Do not open a wallet extension on screen.
+4. Say "rehearsal" at 0:00 and again at 2:40. Show the label on screen when you say it.
+5. Keep the pointer slow and deliberate; pause two seconds on the policy hash *match*, the claim transaction on the explorer and the *what this does not show* box.
+6. End on the evidence report with the contract address visible.
+7. After export, play it through once with the sound off: every claim made aloud should be visible as text on screen.
+8. Put the repository, the live URL and the contract address in the video description. Provide the video's own URL to the submission form yourself; none exists yet.

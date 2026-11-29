@@ -1,5 +1,7 @@
 # Deployment
 
+> **Current status and history.** The live site now serves the build recorded in [`RELEASE.md`](RELEASE.md) (the authoritative release record: revision, deployment id, rollback target, results). The tables below describe the 28 Nov 2026 deployment of `9fc9652` and are kept as a historical record. Since 29 Nov 2026 production is built from `main` by the Git integration: a push to `main` starts a production deployment.
+
 The web app is live on Vercel under its default `vercel.app` domain, reading the Footfall contract on QIE mainnet.
 
 **https://the-footfall.vercel.app** (also reachable at https://footfall-dusky.vercel.app, the name Vercel assigned when the project was created)
@@ -17,7 +19,7 @@ These images are screenshots of the live site **as it was on 27 Nov 2026, in the
 | Item | Value |
 | --- | --- |
 | Production URL | `https://the-footfall.vercel.app`, added on 28 Nov 2026. `https://footfall-dusky.vercel.app`, the name Vercel assigned at creation, serves the same deployment. The plain `footfall.vercel.app` belongs to another Vercel account (Vercel refuses it with `owned-on-other-team`). No custom domain |
-| Source | `Bibidee/footfall`, commit `9fc9652d6e98881d6cb7aa743395e737765bb706` on the development branch (not merged into `main`) |
+| Source | `Bibidee/footfall`, commit `9fc9652d6e98881d6cb7aa743395e737765bb706` on the development branch (at the time not merged into `main`; it has been since) |
 | Created | 28 Nov 2026 11:42:59 UTC; ready 11:44:05 UTC (66 s including a 58 s build) |
 | History | first deployed on 27 Nov 2026 from `bdbfff8`; redeployed after the review of the shipped build (`docs/PROGRESS.md`): `7e296cd`, then `00a0e1a`; then `9fc9652` (current), which adds the two Suspense boundaries that stop React falling back to client rendering (section 4.6). Every check below was re-run on the current deployment |
 | Where it runs | Vercel, built in Washington D.C. (`iad1`, 2 cores, 8 GB); server-rendered routes run in `iad1` |
@@ -62,7 +64,7 @@ NEXT_PUBLIC_FEATURED_PROGRAM_ID=1
 
 ## 3. Deploying and updating
 
-* The project's production branch is the repository default, `main`, which this work has not been merged into. With the Git integration, a push to `main` is expected to start a production deployment and a push to any other branch a preview. Checked: pushing the documentation commit `995c29f` to the development branch started a preview deployment with no action from anyone (Git source, ready in 49 s, reachable only at the branch's own preview URL), and production stayed on `bdbfff8`. A push to `main` was not tried.
+* The project's production branch is the repository default, `main` (merged and pushed on 29 Nov 2026; at the time of the 28 Nov deployment it had not been). With the Git integration, a push to `main` starts a production deployment and a push to any other branch a preview. Checked: pushing the documentation commit `995c29f` to the development branch started a preview deployment with no action from anyone (Git source, ready in 49 s, reachable only at the branch's own preview URL), and production stayed on `bdbfff8`. A push to `main` was not tried.
 * The current production deployment was created from the feature branch at the commit above with Vercel's deployment API: a Git source (`org`, `repo`, `ref`, `sha`) and `target: production`.
 * To publish a newer commit the same way, repeat that call with the new `ref` and `sha`; the production domain then moves to it. Merging to `main` and letting the integration build it is the ordinary route. Promoting a ready preview and rolling back to an earlier deployment are Vercel dashboard actions (Deployments); those two were not exercised here.
 * Re-run the checks in section 5 after every production deployment.

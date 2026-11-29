@@ -44,3 +44,37 @@ One small, fully supported pilot with one ecosystem team; its evidence report pu
 ## The ask
 
 Read the pilot proposal. If a growth team would run one programme of this size, tell us what would make it worth doing and what would make it a no.
+
+## Presentation structure (about five minutes, for judges or a growth team)
+
+1. **The problem (45 s).** Adoption money is released on counts that are easy to inflate or misread.
+2. **The mechanism (60 s).** A fixed cohort, one rule, the whole grant in escrow first, a builder paid only when the contract has recorded enough wallets as paid twice a set time apart.
+3. **The proof (90 s).** Mainnet programme #3, a rehearsal: two wallets activated (177 s and 170 s against 120 s), tier 1 claimed, tier 2 refunded, the evidence report with its hash recomputed.
+4. **What it does not prove (45 s).** One payer behind all five payments; the page says so and gives no score.
+5. **Why it matters and what is next (60 s).** A thirty-QUSDC pilot with one ecosystem team; deposits kept small until an independent review.
+
+## Questions a judge is likely to ask, and honest answers
+
+**Can a builder manipulate it by controlling the wallets?** Yes, if it controls the merchants and the payers, it can make the payments itself. What the design does is make that cost something: every qualifying payment is real QUSDC moved to a merchant the funder chose, and the minimum payment sets a floor. The exposure simulator shows the ratio of the reward to the cheapest forcing cost *before* the funder commits, and the integrity page reports concentration (for example, one payer behind every payment) *after*. It reduces and exposes the risk; it does not remove it.
+
+**What about collusion between the builder and the merchants?** The same answer, and the contract cannot see it. If merchants return the builder's money, the cost of forcing a tier falls to the fees. The simulator has a labelled *hypothesis* for that case. Choosing independent merchants is the funder's decision, made before the programme starts, and that is a trust the contract does not replace.
+
+**How do you know a merchant is a real business?** We do not. The funder names the wallets. QIE ID names, where a wallet has one, are shown as evidence about the wallet, never as proof about a business.
+
+**Does the rule tell a real sale from a qualifying payment?** No. It records that an invoice the merchant created was paid through the contract twice, a set time apart, each at least a minimum. A real sale and a staged one look the same on chain. The evidence report and the file checker verify the *record*, not the commerce.
+
+**Why a blockchain?** Because the verifier of the milestone is the settlement itself: the payment that counts and the recorded activation are the same event, the money is committed before the outcome, and anyone can recompute the terms from a hash and read the result without trusting the funder, the builder or us.
+
+**Why QIE?** Settlement is in QUSDC; payer and merchant names can be read as QIE IDs beside the address; the wallet is QIE Wallet where installed; history comes from the QIE explorer's index; and a Security page checks the live RPC, contract and token. QIEDEX, QIE Safe and oracles are not integrated, and QIE Wallet itself was not tested natively.
+
+**How safe is the contract?** It is non-upgradeable, has no owner, administrator, oracle, pause or fee, and holds each programme's funds against exact arithmetic with a balance-delta check on every transfer. Its own tests cover 100% of lines and branches, a differential fuzz compares it with a model written from the specification, a mutation check kills every behaviour-changing mutant, static analysis shows no high or medium result, and the deployed bytecode equals the source. **It is not independently audited.** Keep deposits small.
+
+**Can the terms change after funding?** No. They are stored at creation and bound by a hash of the chain, the contract, the programme id, the terms and the ordered roster; the evidence report and the file checker recompute that hash.
+
+**What if QUSDC's issuer or administrator misbehaves?** That risk is outside the contract. The token's administrator is an externally owned account that could give an address the power to burn tokens, escrow included; today's only holder of that power burns only its caller's own tokens (re-verified 28 Nov 2026). The known-limits document says so, and it is why the first pilot is small.
+
+**Is it sustainable? What is the business?** The contract takes no fee by design. Revenue, if any, would come from services around it (managed programmes, reporting, integrations). These are hypotheses with no tested price.
+
+**What traction do you have?** None, and we say so: three mainnet rehearsals run by the builder. The path to traction is a small pilot with one ecosystem team, never artificial volume.
+
+**How would you acquire the first customer?** By offering the pilot in `docs/PILOT_PROPOSAL.md` to ecosystem growth teams that already pay for merchant adoption, publishing the result with consent whatever it says.

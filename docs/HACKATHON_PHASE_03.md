@@ -1,5 +1,7 @@
 # Phase 03: programme management, funder experience and merchant commerce
 
+> **Historical record (phase 03).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+
 Recorded on 28 Nov 2026. The interface is the Sequencer; this phase makes it a complete product for each participant. Contract unchanged.
 
 ## 1. Routes

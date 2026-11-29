@@ -1,5 +1,7 @@
 # Phase 01: repository, deployment and engineering baseline
 
+> **Historical record (phase 01).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+
 Recorded on 28 Nov 2026 (container clock), before any of the directive's new work. Everything marked **executed** was run on the commit named in the table; everything marked **historical** comes from earlier sessions and was not re-run.
 
 ## 1. Repository state
