@@ -8,7 +8,7 @@ import { Note } from "@/components/ui/states";
 import { EXPLORER, EXPLORER_API, txUrl } from "@/lib/config";
 import type { ProgramView } from "@/lib/data";
 import { fmtAmount, fmtSpan, fmtStamp } from "@/lib/format";
-import { FUNDING_LIMITS, loadFundingRelations, type FundingResult } from "@/lib/funding";
+import { FUNDING_LIMITS, loadFundingRelations, noLookup, type FundingResult } from "@/lib/funding";
 import { analyseIntegrity, type ActivationRecord, type IntegrityReport, type PayerRow } from "@/lib/integrity";
 import { lookupFailed, lookupQieId } from "@/lib/qieid";
 import { useWallet } from "@/lib/wallet";
@@ -188,7 +188,7 @@ function Funding({ v, r }: { v: ProgramView; r: IntegrityReport }) {
     for (const p of r.qualifying) { const k = p.payer.toLowerCase(); if (p.at !== undefined && (first.get(k) === undefined || p.at < first.get(k)!)) first.set(k, p.at); }
     const result = token
       ? await loadFundingRelations({ apiUrl: EXPLORER_API, token, payers: r.payers.filter((p) => first.has(p.payer.toLowerCase())).map((p) => ({ payer: p.payer, firstPaymentAt: first.get(p.payer.toLowerCase())! })), funder: v.program.terms.funder, builder: v.program.terms.beneficiary, merchants: v.roster })
-      : ({ status: "unavailable", asked: 0, of: r.payers.length, complete: 0, relations: [], notes: ["The settlement token could not be read, so no transfer index query was made."] } as FundingResult);
+      : noLookup(r.payers.length, "The settlement token could not be read, so no transfer index query was made.");
     setState({ phase: "done", result });
   };
   const res = state.result;
@@ -200,13 +200,25 @@ function Funding({ v, r }: { v: ProgramView; r: IntegrityReport }) {
       </div>
       {res && (
         <div className="flex flex-col gap-3" data-funding={res.status}>
-          <p className="text-sm"><b>{res.status === "ready" ? "Checked within the bounds." : res.status === "partial" ? "Checked, with gaps." : res.status === "unavailable" ? "Could not be checked." : "Not available here."}</b> Asked about {res.asked} of {res.of} payers; {res.complete} answered completely.</p>
-          {res.relations.length === 0 && res.status !== "unavailable" && res.status !== "off" && <p className="plate rounded-xl p-4 text-sm text-mid">No funding relationship was found among the transfers read.</p>}
+          <p className="text-sm"><b>{res.status === "ready" ? "Every payer was inspected, within the bounds." : res.status === "partial" ? "Inspected in part. See what is missing below." : res.status === "unavailable" ? "Could not be checked." : "Not available here."}</b></p>
+          <ul className="plate grid gap-x-6 gap-y-1 rounded-xl p-4 text-sm md:grid-cols-2" data-funding-coverage aria-label="Coverage of the funding lookup">
+            <li>Payers with a qualifying payment: <b className="tnum">{res.coverage.payers}</b></li>
+            <li>Asked about (limit {FUNDING_LIMITS.maxPayers}): <b className="tnum" data-n="asked">{res.coverage.asked}</b></li>
+            <li>Inspected, with transfers read: <b className="tnum" data-n="matches">{res.coverage.withMatches}</b></li>
+            <li>Inspected, no QUSDC transfer to them: <b className="tnum" data-n="empty">{res.coverage.empty}</b></li>
+            <li>Inspected, more transfers than the {FUNDING_LIMITS.perPayerLimit} read: <b className="tnum" data-n="truncated">{res.coverage.truncated}</b></li>
+            <li>Not inspected, explorer unavailable: <b className="tnum" data-n="unavailable">{res.coverage.failed.unavailable}</b></li>
+            <li>Not inspected, rate limited: <b className="tnum" data-n="rate-limited">{res.coverage.failed.rateLimited}</b></li>
+            <li>Not inspected, explorer returned an error: <b className="tnum" data-n="api-error">{res.coverage.failed.apiError}</b></li>
+            <li>Not inspected, answer unreadable: <b className="tnum" data-n="malformed">{res.coverage.failed.malformed}</b></li>
+            <li>Not inspected, beyond the limit: <b className="tnum" data-n="not-inspected">{res.coverage.notInspected}</b></li>
+          </ul>
+          {res.relations.length === 0 && res.status !== "unavailable" && res.status !== "off" && <p className="plate rounded-xl p-4 text-sm text-mid">{res.status === "ready" ? "No funding relationship appears in the transfers that were read." : "No funding relationship appears in the transfers that were read, but some payers were not fully inspected, so this is not a finding that there are none."}</p>}
           {res.relations.map((x, i) => (
             <div key={i} className="plate rounded-xl p-4 text-sm" data-relation={x.kind}>
               {x.kind === "participant-funded-payer"
-                ? <p><Addr a={x.source} /> <span className="text-mid">({x.role})</span> sent QUSDC to payer <Addr a={x.payer} /> before that payer&apos;s first qualifying payment here.</p>
-                : <p><Addr a={x.source} /> sent QUSDC to {x.payers.length} payers before their first qualifying payments here: {x.payers.map((p) => <span key={p} className="mr-2"><Addr a={p} /></span>)}</p>}
+                ? <p><Addr a={x.source} /> <span className="text-mid">({x.role})</span> sent QUSDC to payer <Addr a={x.payer} /> {x.transfers.some((t) => t.sameTime) ? "at or before that payer's first qualifying payment here (a transfer in the same second cannot be ordered against it)." : "before that payer's first qualifying payment here."}</p>
+                : <p><Addr a={x.source} /> sent QUSDC to {x.payers.length} payers at or before their first qualifying payments here (the index shows time, not order within one second): {x.payers.map((p) => <span key={p} className="mr-2"><Addr a={p} /></span>)}</p>}
               <p className="mt-1 flex flex-wrap gap-x-3 text-xs">{x.transfers.slice(0, 4).map((t) => <span key={t.hash} className="flex items-center gap-1">{fmtAmount(t.value)} <TxLink hash={t.hash} /></span>)}</p>
             </div>
           ))}
