@@ -1,13 +1,10 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { use, useRef, useState } from "react";
 import { Mark } from "@/components/brand/Mark";
-import { CohortTab } from "@/components/dashboard/CohortTab";
-import { IntegrityTab } from "@/components/dashboard/IntegrityTab";
 import { MilestonesTab } from "@/components/dashboard/MilestonesTab";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
-import { PolicyTab } from "@/components/dashboard/PolicyTab";
-import { ReportsTab } from "@/components/dashboard/ReportsTab";
 import { Scoreboard } from "@/components/dashboard/Scoreboard";
 import { TabList, TabPanel, useHashTab, type TabDef } from "@/components/dashboard/Tabs";
 import { Activity } from "@/components/programme/Activity";
@@ -24,6 +21,13 @@ import { shortId } from "@/lib/ids";
 import { useTx } from "@/lib/tx";
 import { useProgram } from "@/lib/useProgram";
 import { useWallet } from "@/lib/wallet";
+
+const TabLoading = () => <div aria-busy="true" aria-label="Loading this tab"><Skeleton className="h-48 w-full" /></div>;
+const lazyTab = <P extends object>(load: () => Promise<React.ComponentType<P>>) => dynamic(load, { loading: TabLoading });
+const CohortTab = lazyTab(() => import("@/components/dashboard/CohortTab").then((m) => m.CohortTab));
+const IntegrityTab = lazyTab(() => import("@/components/dashboard/IntegrityTab").then((m) => m.IntegrityTab));
+const PolicyTab = lazyTab(() => import("@/components/dashboard/PolicyTab").then((m) => m.PolicyTab));
+const ReportsTab = lazyTab(() => import("@/components/dashboard/ReportsTab").then((m) => m.ReportsTab));
 
 const TABS: readonly TabDef[] = [
   { id: "overview", label: "Overview" },
@@ -47,7 +51,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
 
   if (p.status === "unconfigured") return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
   if (p.status === "error") {
-    return <ErrorPanel title={p.notFound ? `Programme ${shortId(id)} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
+    return <ErrorPanel level={1} title={p.notFound ? `Programme ${shortId(id)} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
   }
   if (p.status === "loading") {
     return (

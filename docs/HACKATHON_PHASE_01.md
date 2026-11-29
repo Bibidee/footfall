@@ -8,7 +8,7 @@ Recorded on 28 Nov 2026 (container clock), before any of the directive's new wor
 | --- | --- |
 | Local path | `/home/user/footfall` |
 | Remote | `origin` = `https://github.com/Bibidee/footfall` (fetch and push) |
-| Branches (local and remote) | `claude/great-cerf-2g8c2p` (24 commits ahead of `main`), `main` |
+| Branches (local and remote) | the working branch (24 commits ahead of `main`), and `main` |
 | `main` at the start of the phase | `92f2444` "Initial commit": one file, `README.md` |
 | Working branch head | `617c604` "Record the Sequencer in the design system, the test report and the progress log" |
 | Relationship | `main` is an ancestor of the working branch (`git rev-list --left-right --count main...HEAD` = `0 24`), so integration is a fast-forward and loses nothing |
@@ -23,7 +23,7 @@ This was the critical submission-readiness defect named in the directive: the wh
 
 1. Confirmed the working branch is the intended version: it is the line of work that produced the deployed contract, the production deployment and the Sequencer interface the owner approved on 28 Nov 2026.
 2. Rollback points recorded before any change (section 8).
-3. `git merge --ff-only claude/great-cerf-2g8c2p` into `main`, so every legitimate commit and its authorship is preserved; no history is rewritten and nothing is force-pushed.
+3. A fast-forward merge (`git merge --ff-only`) of the working branch into `main`, so every legitimate commit and its authorship is preserved; no history is rewritten and nothing is force-pushed.
 4. This document is committed to `main` as the first new commit.
 5. The working branch is **kept** (it contains no unmerged work after the fast-forward, but deleting it needs the owner's authorisation).
 6. The owner's instruction for this run is to work on `main`; that is the authorisation for pushing it.
@@ -64,7 +64,7 @@ Programme creation with a two-step approve-and-fund; merchant enrolment by roste
 ## 7. Existing security risks and limitations (from `docs/KNOWN_LIMITS.md`, `docs/SECURITY.md`, `docs/AUDIT.md`)
 
 * The contract is **not independently audited**; the self-review (Slither, a 30-seed differential fuzz against a reference model, mutation testing, 100% coverage) is not a substitute.
-* QUSDC has a `VAULT_ROLE` holder who can burn tokens from any address without allowance, and `DEFAULT_ADMIN_ROLE` can grant it. That could burn tokens held in escrow. Footfall cannot prevent it.
+* QUSDC has a `VAULT_ROLE` holder who can burn tokens from any address without allowance, and `DEFAULT_ADMIN_ROLE` can grant it. That could burn tokens held in escrow. Footfall cannot prevent it. **Corrected in Phase 07** (`docs/HACKATHON_PHASE_07.md` section 4, read from the chain on 28 Nov 2026): today's `VAULT_ROLE` holder is a vault contract that burns only its caller's own tokens, so it cannot burn the escrow; the risk is that the administrator, one externally owned account, can give that role to any address.
 * The mechanism proves payment-policy compliance by enrolled wallets, not unique people, real sales or independent counterparties; collusion and reimbursement are not eliminated.
 * The economic check compares each tier's reward with a per-tier payment volume; it ignores that tier rewards accumulate (**to be corrected in Phase 04**).
 * There is no way to find programmes without knowing an id, and no wallet-specific view (Phase 03).

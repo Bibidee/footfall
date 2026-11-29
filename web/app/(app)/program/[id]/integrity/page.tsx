@@ -14,7 +14,7 @@ export default function IntegrityPage({ params }: { params: Promise<{ id: string
   const { id } = use(params);
   const p = useProgram(id);
   if (p.status === "unconfigured") return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
-  if (p.status === "error") return <ErrorPanel title={p.notFound ? `Programme ${shortId(id)} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
+  if (p.status === "error") return <ErrorPanel level={1} title={p.notFound ? `Programme ${shortId(id)} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
   if (p.status === "loading") return <div className="flex min-h-[100dvh] flex-col gap-8" aria-busy="true"><Skeleton className="h-4 w-40" /><Skeleton className="h-24 w-full max-w-3xl" /><LedgerSkeleton /></div>;
   return (
     <>

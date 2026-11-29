@@ -89,9 +89,9 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
   }, [w.read, s, paid, pid, iid]);
 
   if (!w.read) return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
-  if (err) return <ErrorPanel title={err.notFound ? "This payment link does not work" : "Could not read the invoice"} onRetry={err.notFound ? undefined : load}>{err.message}</ErrorPanel>;
+  if (err) return <ErrorPanel level={1} title={err.notFound ? "This payment link does not work" : "Could not read the invoice"} onRetry={err.notFound ? undefined : load}>{err.message}</ErrorPanel>;
   if (!s) return <div className="mx-auto max-w-lg flex flex-col gap-4" aria-busy="true"><Skeleton className="h-56 w-full" /><Skeleton className="h-12 w-full" /></div>;
-  if (!s.exists) return <ErrorPanel title="This invoice does not exist">Check the link with the merchant who sent it. Nothing has been paid.</ErrorPanel>;
+  if (!s.exists) return <ErrorPanel level={1} title="This invoice does not exist">Check the link with the merchant who sent it. Nothing has been paid.</ErrorPanel>;
 
   const amount = s.amount;
   const needsApproval = token.allowance !== undefined && token.allowance < amount;

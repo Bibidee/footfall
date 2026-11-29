@@ -57,9 +57,9 @@ export function useNetCheck(): { result?: NetCheck; run: () => void } {
 export function NetworkBanner() {
   if (!IS_MAINNET) {
     return (
-      <div data-network-banner role="note" className="border-b-2 border-ink bg-hivis px-4 py-2 text-center text-sm font-semibold text-ink">
+      <section aria-label="Network status" data-network-banner className="border-b-2 border-ink bg-hivis px-4 py-2 text-center text-sm font-semibold text-ink">
         Test network: {chain.name} (chain {chain.id}). This is not QIE Mainnet, and nothing on this site is QIE Mainnet activity.
-      </div>
+      </section>
     );
   }
   return <MainnetGuard />;
@@ -70,9 +70,11 @@ function MainnetGuard() {
   if (!result || !result.failed) return null;
   const bad = result.checks.filter((c) => c.ok === false);
   return (
-    <div data-network-banner="failed" role="alert" className="border-b-2 border-alarm bg-white px-4 py-3 text-sm text-alarm">
-      <p className="font-semibold">This page&apos;s configuration does not match QIE Mainnet (chain {QIE_MAINNET_ID}). Do not send anything from it.</p>
-      <ul className="mt-1 list-disc pl-5">{bad.map((b) => <li key={b.id}>{b.detail}</li>)}</ul>
-    </div>
+    <section aria-label="Network status" data-network-banner="failed" className="border-b-2 border-alarm bg-white px-4 py-3 text-sm text-alarm">
+      <div role="alert">
+        <p className="font-semibold">This page&apos;s configuration does not match QIE Mainnet (chain {QIE_MAINNET_ID}). Do not send anything from it.</p>
+        <ul className="mt-1 list-disc pl-5">{bad.map((b) => <li key={b.id}>{b.detail}</li>)}</ul>
+      </div>
+    </section>
   );
 }

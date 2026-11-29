@@ -9,7 +9,9 @@ import {
   getAbiItem,
   pad,
   parseEventLogs,
+  toFunctionSelector,
   toHex,
+  UserRejectedRequestError,
   type Address,
   type Hash,
   type Hex,
@@ -50,16 +52,36 @@ export const REVERT_MESSAGES: Record<string, string> = {
   InvalidTiers: "Tier thresholds must be strictly increasing, within the roster size, with positive rewards.",
   FunderIsBeneficiary: "The funder and beneficiary must be different addresses.",
   ZeroAddress: "A required address is zero.",
+  // Errors of the libraries the contract uses (OpenZeppelin). They are in its ABI, so they are named, but they are not its own rules.
+  ReentrancyGuardReentrantCall: "The contract refused a call made from inside another call. Nothing moved. Send the transaction again on its own.",
+  SafeERC20FailedOperation: "The settlement token refused the transfer. Nothing moved. Check your token balance and the token's page on the explorer.",
+};
+
+/**
+ * Errors the settlement token raises itself (OpenZeppelin's ERC-20 custom errors, which QUSDC uses). The contract's transfer bubbles them up
+ * unchanged, so they are not in its ABI and the wallet library can only show their 4-byte selector. They are matched by that selector.
+ */
+const TOKEN_ERRORS: Record<string, string> = {
+  [toFunctionSelector("ERC20InsufficientBalance(address,uint256,uint256)")]: "This wallet does not hold enough of the settlement token for this. Nothing was sent. Get more tokens, then try again.",
+  [toFunctionSelector("ERC20InsufficientAllowance(address,uint256,uint256)")]: "The settlement token's allowance for this contract is lower than the amount. Approve the exact amount first. Nothing was sent.",
+  [toFunctionSelector("ERC20InvalidSender(address)")]: "The settlement token refused the address that would send the tokens. Nothing was sent.",
+  [toFunctionSelector("ERC20InvalidReceiver(address)")]: "The settlement token refused the address that would receive the tokens. Nothing was sent.",
+  [toFunctionSelector("ERC20InvalidApprover(address)")]: "The settlement token refused the address that would approve the spending. Nothing was sent.",
+  [toFunctionSelector("ERC20InvalidSpender(address)")]: "The settlement token refused the address that would be allowed to spend. Nothing was sent.",
 };
 
 /** Extracts a human-readable reason from a viem error thrown by simulateContract/writeContract. */
 export function explainError(err: unknown): string {
   if (err instanceof TransactionReverted) return "The transaction was mined but failed, so nothing moved. Gas was spent. Check the transaction on the explorer for the reason.";
   if (err instanceof BaseError) {
+    // The person declined in their wallet: nothing was sent, and that is all they need to know.
+    if (err.walk((e) => e instanceof UserRejectedRequestError || (e as { code?: unknown }).code === 4001)) return "You declined the request in your wallet, so nothing was sent.";
     const reverted = err.walk((e) => e instanceof ContractFunctionRevertedError);
     if (reverted instanceof ContractFunctionRevertedError) {
       const name = reverted.data?.errorName;
       if (name) return REVERT_MESSAGES[name] ?? name;
+      const known = reverted.signature ? TOKEN_ERRORS[reverted.signature.toLowerCase()] : undefined;
+      if (known) return known;
       if (reverted.reason) return reverted.reason;
     }
     return err.shortMessage;

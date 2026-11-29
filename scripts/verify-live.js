@@ -19,7 +19,10 @@ if (!/^https:\/\/[^/]+$/.test(BASE)) { console.error("BASE must be the https ori
 const OUT = process.env.OUT || "/tmp/live-check";
 fs.mkdirSync(OUT, { recursive: true });
 const APP_HOST = new URL(BASE).host;
-const CHAIN_HOSTS = ["rpc1mainnet.qie.digital", "mainnet.qie.digital", "mcp.qie.digital"];
+// The other QIE nodes the build may read from when the first does not answer (web/lib/config.ts); every one is named in the policy.
+// Verifying a deployment built before the fallbacks existed: EXPECT_RPC_FALLBACKS="" node scripts/verify-live.js
+const RPC_FALLBACKS = (process.env.EXPECT_RPC_FALLBACKS ?? "rpc5mainnet.qie.digital,rpc2mainnet.qie.digital").split(",").map((h) => h.trim()).filter(Boolean);
+const CHAIN_HOSTS = ["rpc1mainnet.qie.digital", ...RPC_FALLBACKS, "mainnet.qie.digital", "mcp.qie.digital"];
 const EXPECT_CONNECT = ["'self'", ...CHAIN_HOSTS.map((h) => `https://${h}`)];
 
 const results = [], notes = [];

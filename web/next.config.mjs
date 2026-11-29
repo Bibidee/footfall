@@ -43,7 +43,11 @@ for (const name of ["NEXT_PUBLIC_EXPLORER_API_URL", "NEXT_PUBLIC_QIE_ID_URL"]) {
   if (v !== undefined && v.trim() !== "" && !isHttpUrl(v.trim())) problems.push(`${name} is "${v}", which is not a URL (leave it empty to switch the feature off)`);
 }
 if (problems.length) throw new Error(`Invalid public settings for this build:\n  - ${problems.join("\n  - ")}\nSee web/.env.example and docs/DEPLOYMENT.md.`);
-const connectSrc = ["'self'", originOf(rpc), originOf(explorerApi), originOf(qieIdUrl)].filter((v, i, a) => v && a.indexOf(v) === i);
+// Other QIE nodes the app may read from when the first does not answer (web/lib/config.ts): each one is named here, none by wildcard.
+const rpcFallbacks = (process.env.NEXT_PUBLIC_RPC_FALLBACK_URLS ?? (chainId === 1990 ? "https://rpc5mainnet.qie.digital,https://rpc2mainnet.qie.digital" : "")).split(",").map((s) => s.trim()).filter(Boolean);
+for (const u of rpcFallbacks) if (!isHttpUrl(u)) problems.push(`NEXT_PUBLIC_RPC_FALLBACK_URLS holds "${u}", which is not a URL (leave the setting empty to switch fallbacks off)`);
+if (problems.length) throw new Error(`Invalid public settings for this build:\n  - ${problems.join("\n  - ")}\nSee web/.env.example and docs/DEPLOYMENT.md.`);
+const connectSrc = ["'self'", originOf(rpc), ...rpcFallbacks.map(originOf), originOf(explorerApi), originOf(qieIdUrl)].filter((v, i, a) => v && a.indexOf(v) === i);
 
 const csp = [
   "default-src 'self'",

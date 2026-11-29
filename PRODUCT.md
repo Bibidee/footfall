@@ -35,7 +35,7 @@ QIE mainnet (chain id 1990), settlement in QUSDC (6 decimals), QIE Wallet as the
 - A wallet activates after two paid invoices at least the repeat interval apart. Each enrolled wallet counts at most once.
 - The payer cannot be the merchant, the funder, the builder or any enrolled wallet.
 - Proves policy compliance by enrolled wallets. Does not prove personhood, a real sale, independent counterparties or organic demand. Collusion and off-chain arrangements are not detected.
-- QUSDC has a role-gated `burn(from, amount)` that could burn escrowed tokens; keep deposits small. Not audited.
+- QUSDC has a role-gated `burn(from, amount)`; its administrator (an externally owned account) can give anyone that power, escrow included, so keep deposits small. Not audited.
 - QIE's public RPC under-estimates gas, so every write sets an explicit gas limit.
 - Terms: "activated wallets", never "users" or "real people".
 

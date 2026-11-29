@@ -152,7 +152,7 @@ export function StageReview({ draft, ev, readiness, balance, allowance, termsKey
         <h3 id="r-security" className="heading text-3xl">6. What you are relying on</h3>
         <ul className="plate flex list-disc flex-col gap-2 rounded-xl py-5 pr-5 pl-9 text-sm" data-review-assumptions>
           <li>The Footfall contract has no owner, admin, pause or upgrade path. Nobody, including its authors, can change a programme or move its deposit. A defect would need a new deployment.</li>
-          <li>The deposit is held in {TOKEN_SYMBOL}. The token has a role that can burn tokens from any address, including this contract. Footfall cannot prevent that; it can only show the shortfall.</li>
+          <li>The deposit is held in {TOKEN_SYMBOL}. The token's administrator can give any address the power to burn tokens held by any other address, this contract included; today only a vault that burns its caller's own tokens holds it. Footfall cannot prevent a change; it can only show a shortfall.</li>
           <li>The contract can see payments, not people. Two payments from outside the cohort activate a wallet, even if the cohort&apos;s own people made them.</li>
           <li>A wallet can change hands. The merchant you meant may not control the address any more.</li>
           <li>Your wallet and the QIE RPC are trusted to show you what is signed and what happened. Check the transaction on the explorer afterwards.</li>

@@ -7,8 +7,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected false to equal true + expected - actual -false +true",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1001 programme 2 after step 54 activate-drill repeat: payInvoice(2, 4) by 0x71bE63 at 1797667670: activatedCount: expected +0 to equal 1 + expected - actual -0 +1",
-    "seconds": 20
+    "fuzzBy": "AssertionError: seed 1001 programme 2 after step 54 activate-drill repeat: payInvoice(2, 4) by 0x71bE63 at 1797810571: activatedCount: expected +0 to equal 1 + expected - actual -0 +1",
+    "seconds": 17
   },
   {
     "id": "M02",
@@ -18,8 +18,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected true to equal false + expected - actual -true +false",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1001 programme 2 after step 58 repeat-drill one second early: payInvoice(2, 5) by 0x1CBd3b at 1797679431: activatedCount: expected 2 to equal 1 + expected - actual -2 +1",
-    "seconds": 21
+    "fuzzBy": "AssertionError: seed 1001 programme 2 after step 58 repeat-drill one second early: payInvoice(2, 5) by 0x1CBd3b at 1797822332: activatedCount: expected 2 to equal 1 + expected - actual -2 +1",
+    "seconds": 17
   },
   {
     "id": "M03",
@@ -27,10 +27,10 @@
     "from": "if (m.activated || block.timestamp < uint256(m.firstPaidAt) + p.terms.minGap) return;",
     "to": "if (m.activated) return;\n        if (block.timestamp < uint256(m.firstPaidAt) + p.terms.minGap) { m.firstPaidAt = uint64(block.timestamp); return; }",
     "unit": "killed",
-    "unitBy": "AssertionError: expected 1796474116 to equal 1796387814. + expected - actual -1796474116 +1796387814",
+    "unitBy": "AssertionError: expected 1796617018 to equal 1796530716. + expected - actual -1796617018 +1796530716",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1001 programme 2 after step 58 repeat-drill one second early: payInvoice(2, 5) by 0x1CBd3b at 1797679431: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC firstPaidAt: expected 1797679431 to equal 1797667678 + expec",
-    "seconds": 20
+    "fuzzBy": "AssertionError: seed 1001 programme 2 after step 58 repeat-drill one second early: payInvoice(2, 5) by 0x1CBd3b at 1797822332: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC firstPaidAt: expected 1797822332 to equal 1797810579 + expec",
+    "seconds": 18
   },
   {
     "id": "M04",
@@ -40,8 +40,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 11 to equal 1. + expected - actual -11 +1",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 102 activate-drill repeat: payInvoice(3, 7) by 0x71bE63 at 1796696319: activatedCount: expected 4 to equal 3 + expected - actual -4 +3",
-    "seconds": 13
+    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 102 activate-drill repeat: payInvoice(3, 7) by 0x71bE63 at 1796839218: activatedCount: expected 4 to equal 3 + expected - actual -4 +3",
+    "seconds": 12
   },
   {
     "id": "M05",
@@ -51,8 +51,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: Expected transaction to be reverted with custom error 'PayerNotEligible', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 117 payer-drill excluded payer: payInvoice(3, 14) by 0xa0Ee7A at 1796702053: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 14
+    "fuzzBy": "AssertionError: seed 1000 step 117 payer-drill excluded payer: payInvoice(3, 14) by 0xa0Ee7A at 1796844952: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 13
   },
   {
     "id": "M06",
@@ -64,7 +64,7 @@
     "unitBy": "",
     "fuzz": "survived",
     "fuzzBy": "",
-    "seconds": 287
+    "seconds": 249
   },
   {
     "id": "M07",
@@ -74,8 +74,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: Expected transaction to be reverted with custom error 'PayerNotEligible', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 117 payer-drill excluded payer: payInvoice(3, 14) by 0xf39Fd6 at 1796702065: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 13
+    "fuzzBy": "AssertionError: seed 1000 step 117 payer-drill excluded payer: payInvoice(3, 14) by 0xf39Fd6 at 1796844962: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 12
   },
   {
     "id": "M08",
@@ -85,8 +85,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: Expected transaction to be reverted with custom error 'PayerNotEligible', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 117 payer-drill excluded payer: payInvoice(3, 14) by 0x709979 at 1796702065: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 14
+    "fuzzBy": "AssertionError: seed 1000 step 117 payer-drill excluded payer: payInvoice(3, 14) by 0x709979 at 1796844962: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 12
   },
   {
     "id": "M09",
@@ -96,8 +96,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 25000000 to equal 20000000. + expected - actual -25000000 +20000000",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 after step 129: claim(3, 2) at 1797514178: open liabilities: expected 1373387838 to equal 1000856868. + expected - actual -1373387838 +1000856868",
-    "seconds": 19
+    "fuzzBy": "AssertionError: seed 1000 after step 129: claim(3, 2) at 1797657071: open liabilities: expected 1373387838 to equal 1000856868. + expected - actual -1373387838 +1000856868",
+    "seconds": 15
   },
   {
     "id": "M10",
@@ -107,8 +107,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 45000000 to equal 20000000. + expected - actual -45000000 +20000000",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 after step 6: refund(1, 2) at 1796238823: open liabilities: expected 341823013 to equal 150730163. + expected - actual -341823013 +150730163",
-    "seconds": 13
+    "fuzzBy": "AssertionError: seed 1000 after step 6: refund(1, 2) at 1796381715: open liabilities: expected 341823013 to equal 150730163. + expected - actual -341823013 +150730163",
+    "seconds": 10
   },
   {
     "id": "M11",
@@ -118,8 +118,8 @@
     "unit": "killed",
     "unitBy": "refund exactly at end boundary: end-1 reverts, end succeeds: AssertionError: Expected transaction to be reverted with custom error 'ProgramNotEnded', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1001 step 62 refund-drill one second early: refund(2, 2) at 1797820004: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 22
+    "fuzzBy": "AssertionError: seed 1001 step 62 refund-drill one second early: refund(2, 2) at 1797962894: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 18
   },
   {
     "id": "M12",
@@ -129,8 +129,8 @@
     "unit": "killed",
     "unitBy": "refund exactly at end boundary: end-1 reverts, end succeeds: Error: VM Exception while processing transaction: reverted with custom error 'ProgramNotEnded()'",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 54 end-drill at end: refund(2, 1) at 1796625658: expected success: expected false to equal true + expected - actual -false +true",
-    "seconds": 13
+    "fuzzBy": "AssertionError: seed 1000 step 54 end-drill at end: refund(2, 1) at 1796768548: expected success: expected false to equal true + expected - actual -false +true",
+    "seconds": 10
   },
   {
     "id": "M13",
@@ -140,8 +140,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: Expected transaction to be reverted with custom error 'ProgramNotActive', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 5 end-drill at end: createInvoice(1, 2442709) by 0x90F79b at 1796238237: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 10
+    "fuzzBy": "AssertionError: seed 1000 step 5 end-drill at end: createInvoice(1, 2442709) by 0x90F79b at 1796381124: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 7
   },
   {
     "id": "M14",
@@ -151,8 +151,8 @@
     "unit": "killed",
     "unitBy": "Error: VM Exception while processing transaction: reverted with custom error 'ProgramNotActive()'",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 93 activate-drill prepare: createInvoice(3, 1415796) by 0xa0Ee7A at 1796637798: expected success: expected false to equal true + expected - actual -false +true",
-    "seconds": 12
+    "fuzzBy": "AssertionError: seed 1000 step 93 activate-drill prepare: createInvoice(3, 1415796) by 0xa0Ee7A at 1796780685: expected success: expected false to equal true + expected - actual -false +true",
+    "seconds": 10
   },
   {
     "id": "M15",
@@ -162,8 +162,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 0 to equal 1. + expected - actual -0 +1",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 100 activate-drill repeat: payInvoice(3, 6) by 0x1CBd3b at 1796695820: tier 1: expected +0 to equal 1 + expected - actual -0 +1",
-    "seconds": 14
+    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 100 activate-drill repeat: payInvoice(3, 6) by 0x1CBd3b at 1796838705: tier 1: expected +0 to equal 1 + expected - actual -0 +1",
+    "seconds": 12
   },
   {
     "id": "M16",
@@ -173,8 +173,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 1 to equal 0. + expected - actual -1 +0",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 100 activate-drill repeat: payInvoice(3, 6) by 0x1CBd3b at 1796695826: tier 2: expected 1 to equal +0 + expected - actual -1 +0",
-    "seconds": 13
+    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 100 activate-drill repeat: payInvoice(3, 6) by 0x1CBd3b at 1796838711: tier 2: expected 1 to equal +0 + expected - actual -1 +0",
+    "seconds": 12
   },
   {
     "id": "M17",
@@ -184,8 +184,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 1 to equal 2. + expected - actual -1 +2",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 129: claim(3, 2) at 1797514231: tier 2: expected 1 to equal 2 + expected - actual -1 +2",
-    "seconds": 15
+    "fuzzBy": "AssertionError: seed 1000 programme 3 after step 129: claim(3, 2) at 1797657115: tier 2: expected 1 to equal 2 + expected - actual -1 +2",
+    "seconds": 14
   },
   {
     "id": "M18",
@@ -195,8 +195,8 @@
     "unit": "killed",
     "unitBy": "refund: before the end reverts; after the end only unmet tiers; earned tier cannot be refunded: AssertionError: Expected transaction to be reverted with custom error 'TierNotUnmet', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 122 end-drill at end: refund(3, 1) at 1797511415: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 15
+    "fuzzBy": "AssertionError: seed 1000 step 122 end-drill at end: refund(3, 1) at 1797654299: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 14
   },
   {
     "id": "M19",
@@ -206,8 +206,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 0 to equal 5000000. + expected - actual -0 +5000000",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 after epilogue 1: claim(3, 1) at 1797520307: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 balance: expected 1000000372530970 to equal 1000001102336252. + expected - actual -1000000372530970 +100000110233625",
-    "seconds": 17
+    "fuzzBy": "AssertionError: seed 1000 after epilogue 1: claim(3, 1) at 1797663190: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 balance: expected 1000000372530970 to equal 1000001102336252. + expected - actual -1000000372530970 +100000110233625",
+    "seconds": 15
   },
   {
     "id": "M20",
@@ -217,8 +217,8 @@
     "unit": "killed",
     "unitBy": "refund: before the end reverts; after the end only unmet tiers; earned tier cannot be refunded: AssertionError: expected 0 to equal 20000000. + expected - actual -0 +20000000",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 after step 54 end-drill at end: refund(2, 1) at 1796625715: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 balance: expected 999998780054989 to equal 999999728948414. + expected - actual -999998780054989 +999",
-    "seconds": 12
+    "fuzzBy": "AssertionError: seed 1000 after step 54 end-drill at end: refund(2, 1) at 1796768598: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 balance: expected 999998780054989 to equal 999999728948414. + expected - actual -999998780054989 +999",
+    "seconds": 10
   },
   {
     "id": "M21",
@@ -228,8 +228,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: Expected transaction to be reverted with custom error 'AmountBelowMinimum', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1001 step 9: createInvoice(1, 0) by 0x90F79b at 1797521445: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 17
+    "fuzzBy": "AssertionError: seed 1001 step 9: createInvoice(1, 0) by 0x90F79b at 1797664326: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 15
   },
   {
     "id": "M22",
@@ -239,8 +239,8 @@
     "unit": "killed",
     "unitBy": "Error: VM Exception while processing transaction: reverted with custom error 'AmountBelowMinimum()'",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1002 step 6: createInvoice(1, 701359) by 0x976EA7 at 1798034581: expected success: expected false to equal true + expected - actual -false +true",
-    "seconds": 25
+    "fuzzBy": "AssertionError: seed 1002 step 6: createInvoice(1, 701359) by 0x976EA7 at 1798177463: expected success: expected false to equal true + expected - actual -false +true",
+    "seconds": 22
   },
   {
     "id": "M23",
@@ -250,8 +250,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: Expected transaction to be reverted with custom error 'ProgramNotActive', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 2 activate-drill prepare: createInvoice(1, 1511509) by 0x996550 at 1795781483: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 8
+    "fuzzBy": "AssertionError: seed 1000 step 2 activate-drill prepare: createInvoice(1, 1511509) by 0x996550 at 1795924363: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 7
   },
   {
     "id": "M24",
@@ -261,7 +261,7 @@
     "unit": "killed",
     "unitBy": "AssertionError: Expected transaction to be reverted with custom error 'ProgramNotActive', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 step 24: payInvoice(1, 1) by 0xBcd404 at 1796244774: expected revert: expected true to equal false + expected - actual -true +false",
+    "fuzzBy": "AssertionError: seed 1000 step 24: payInvoice(1, 1) by 0xBcd404 at 1796387653: expected revert: expected true to equal false + expected - actual -true +false",
     "seconds": 9
   },
   {
@@ -272,8 +272,8 @@
     "unit": "killed",
     "unitBy": "repeated payment of the same invoice reverts: AssertionError: Expected transaction to be reverted with custom error 'InvoiceAlreadyPaid', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1001 step 60: payInvoice(2, 2) by 0x71bE63 at 1797679941: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 19
+    "fuzzBy": "AssertionError: seed 1001 step 60: payInvoice(2, 2) by 0x71bE63 at 1797822820: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 17
   },
   {
     "id": "M26",
@@ -283,8 +283,8 @@
     "unit": "killed",
     "unitBy": "unapproved wallet reverts and count is unchanged: AssertionError: Expected transaction to be reverted with custom error 'WalletNotEnrolled', but it didn't revert",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1004 step 110: createInvoice(3, 213284) by 0xdF3e18 at 1800734199: expected revert: expected true to equal false + expected - actual -true +false",
-    "seconds": 51
+    "fuzzBy": "AssertionError: seed 1004 step 110: createInvoice(3, 213284) by 0xdF3e18 at 1800877078: expected revert: expected true to equal false + expected - actual -true +false",
+    "seconds": 43
   },
   {
     "id": "M27",
@@ -294,8 +294,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 15000000 to equal 0. + expected - actual -15000000 +0",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 programme 1 after step 6: refund(1, 2) at 1796238951: refunded: expected 150730163 to equal 191092850. + expected - actual -150730163 +191092850",
-    "seconds": 10
+    "fuzzBy": "AssertionError: seed 1000 programme 1 after step 6: refund(1, 2) at 1796381827: refunded: expected 150730163 to equal 191092850. + expected - actual -150730163 +191092850",
+    "seconds": 9
   },
   {
     "id": "M28",
@@ -316,8 +316,8 @@
     "unit": "killed",
     "unitBy": "AssertionError: expected 0 to equal 1. + expected - actual -0 +1",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 programme 1 after step 4 activate-drill first: payInvoice(1, 2) by 0xBcd404 at 1795782522: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC paidCount: expected +0 to equal 1 + expected - actual -0 +1",
-    "seconds": 12
+    "fuzzBy": "AssertionError: seed 1000 programme 1 after step 4 activate-drill first: payInvoice(1, 2) by 0xBcd404 at 1795925395: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC paidCount: expected +0 to equal 1 + expected - actual -0 +1",
+    "seconds": 10
   },
   {
     "id": "M30",
@@ -327,7 +327,7 @@
     "unit": "killed",
     "unitBy": "AssertionError: Error in \"MerchantActivated\" event: Error in the 5th argument assertion: expected 2 to equal 1. + expected - actual -2 +1",
     "fuzz": "killed",
-    "fuzzBy": "AssertionError: seed 1000 programme 2 after step 50 activate-drill repeat: payInvoice(2, 4) by 0x1CBd3b at 1796307317: activatedCount: expected 2 to equal 1 + expected - actual -2 +1",
-    "seconds": 12
+    "fuzzBy": "AssertionError: seed 1000 programme 2 after step 50 activate-drill repeat: payInvoice(2, 4) by 0x1CBd3b at 1796450187: activatedCount: expected 2 to equal 1 + expected - actual -2 +1",
+    "seconds": 9
   }
 ]

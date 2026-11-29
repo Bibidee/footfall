@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Address } from "viem";
 import { DISCOVERY, loadRoster, loadSummary, pageIds, pooled, type ProgrammeSummary } from "./discovery";
 import { footfallAbi } from "../../helper";
-import { readSolvency, type Solvency } from "./solvency";
+import { chain, RPC_URLS } from "./config";
+import { endpointsFor, type Agreement, type SourceReport } from "./rpc";
+import { readSolvencyChecked, type Solvency } from "./solvency";
 import { useWallet } from "./wallet";
 
 export type Discovery =
@@ -107,7 +109,10 @@ export type SolvencyState =
   | { status: "unconfigured" }
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; data: Solvency };
+  | { status: "disagree"; note: string; sources: SourceReport[] }
+  | { status: "ready"; data: Solvency; agreement: Agreement; note: string; sources: SourceReport[] };
+
+let solvencyNodes: ReturnType<typeof endpointsFor>["raw"] | undefined;
 
 /** The escrow's holdings against its recorded obligations, re-read every minute while the tab is visible. */
 export function useSolvency(intervalMs = 60_000): SolvencyState & { refresh: () => void; refreshing: boolean } {
@@ -119,8 +124,12 @@ export function useSolvency(intervalMs = 60_000): SolvencyState & { refresh: () 
     if (!read) return;
     setRefreshing(true);
     try {
-      const data = await readSolvency(read);
-      if (alive.current) setState({ status: "ready", data });
+      solvencyNodes ??= endpointsFor(RPC_URLS, chain).raw;
+      const r = await readSolvencyChecked(read.address, solvencyNodes, chain);
+      if (!alive.current) return;
+      if (r.solvency) setState({ status: "ready", data: r.solvency, agreement: r.agreement, note: r.note, sources: r.sources });
+      else if (r.agreement === "disagree") setState({ status: "disagree", note: r.note, sources: r.sources });
+      else setState((p) => (p.status === "ready" ? p : { status: "error", message: "No QIE node could answer at one block, so the escrow could not be checked. This says nothing about the escrow itself." }));
     } catch {
       if (alive.current) setState((p) => (p.status === "ready" ? p : { status: "error", message: "The QIE RPC did not answer, so the escrow could not be checked. This says nothing about the escrow itself." }));
     } finally {

@@ -78,7 +78,7 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
   const invoices = listing.rows;
 
   if (p.status === "unconfigured") return <Note tone="warn">No Footfall contract is configured for this build.</Note>;
-  if (p.status === "error") return <ErrorPanel title={p.notFound ? `Programme ${shortId(id)} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
+  if (p.status === "error") return <ErrorPanel level={1} title={p.notFound ? `Programme ${shortId(id)} does not exist` : "Could not read the programme"} onRetry={p.notFound ? undefined : p.refresh}>{p.message}</ErrorPanel>;
   if (!v) return <div className="flex min-h-[100dvh] flex-col gap-6" aria-busy="true"><Skeleton className="h-16 w-96 max-w-full" /><Skeleton className="h-40 w-full" /></div>;
 
   const terms = v.program.terms;

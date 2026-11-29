@@ -326,7 +326,7 @@ function Evidence({ v, contract }: { v: ProgramView; contract: Address }) {
         <ul className="flex max-w-[78ch] list-disc flex-col gap-1.5 pl-5 text-sm">
           {r.limitations.map((l) => <li key={l}>{l}</li>)}
           <li>It does not show that a wallet is a unique person or business, that a payment was a real sale, or that the payer was independent of the builder.</li>
-          <li>Footfall is not independently audited, and the settlement token&apos;s issuer has privileges the contract cannot constrain (see <Link className="link" href="/security">Security</Link>).</li>
+          <li>Footfall is not independently audited, and the settlement token&apos;s administrator can give any address the power to burn tokens held by any other address, escrow included; the contract cannot constrain that (see <Link className="link" href="/security">Security</Link>).</li>
         </ul>
       </Section>
 

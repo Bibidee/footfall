@@ -10,7 +10,7 @@ Only the web app is hosted there. The contract (`0x5f76accd3f22a8d94e5b34f008586
 | --- | --- | --- |
 | ![Landing](design/screens/live/live-landing-desktop.png) | ![Programme #1](design/screens/live/live-programme-desktop.png) | ![Paid invoice](design/screens/live/live-checkout-paid-mobile.png) |
 
-These images are screenshots of the live site, taken by the verification scripts below on 27 Nov 2026. Programme #1 is the labelled **rehearsal** (wallets the builder controls, a 2-minute repeat interval); it is not traction, and the page says so.
+These images are screenshots of the live site **as it was on 27 Nov 2026, in the interface before the Sequencer redesign**, taken by the verification scripts below. They are kept as a dated record of that deployment check; screenshots of the final build are in `docs/screens/`. Programme #1 is the labelled **rehearsal** (wallets the builder controls, a 2-minute repeat interval); it is not traction, and the page says so.
 
 ## 1. What is deployed
 
@@ -55,6 +55,8 @@ NEXT_PUBLIC_FEATURED_PROGRAM_ID=1
 ```
 
 `NEXT_PUBLIC_QIE_ID_URL` and `NEXT_PUBLIC_EXPLORER_API_URL` are deliberately unset, so the defaults apply: QIE's name lookup service and the explorer's log index. These values are read **at build time** and also build the Content-Security-Policy (`web/next.config.mjs`); changing one needs a new deployment, not just a restart. There are no secrets in the project, and none are needed.
+
+`NEXT_PUBLIC_RPC_FALLBACK_URLS` is also unset on purpose: on chain 1990 it defaults to QIE's own `rpc5mainnet.qie.digital` and `rpc2mainnet.qie.digital`, which the app reads from only if `NEXT_PUBLIC_RPC_URL` does not answer (each is checked for the right chain and for keeping up first), and which it also asks, with the first, for the escrow's solvency at one block. Every one is written into the Content-Security-Policy, so changing the list needs a new build; an empty value switches fallbacks off. To verify a deployment built before fallbacks existed, run `EXPECT_RPC_FALLBACKS="" node scripts/verify-live.js`.
 
 **The build refuses bad settings.** `web/next.config.mjs` checks these values before building. A value of the wrong shape (a non-numeric chain id or deploy block, a malformed contract address, an RPC or explorer address that is not a URL) fails every build with a message naming it, and on a Vercel production build a missing required value fails too, so a mistake in the project's settings cannot put a site that cannot read the contract in front of visitors. Local and preview builds may leave the contract unset (the pages then say no contract is configured). A blank value counts as not set.
 

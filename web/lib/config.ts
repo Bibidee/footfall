@@ -11,6 +11,16 @@ const digits = (v: string | undefined) => (v && /^\d+$/.test(v.trim()) ? v.trim(
 const chainId = Number(digits(process.env.NEXT_PUBLIC_CHAIN_ID) ?? 1990);
 const rpc = setting(process.env.NEXT_PUBLIC_RPC_URL) ?? qieMainnet.rpcUrls.default.http[0];
 export const RPC_URL = rpc;
+/**
+ * Other QIE nodes the app may read from when the first one does not answer. Each is checked for the right chain and for keeping up before it
+ * is believed (web/lib/rpc.ts). QIE Mainnet defaults to two of QIE's own public nodes, which answered on chain 1990 with the same block hash
+ * on 28 Nov 2026. A build may set NEXT_PUBLIC_RPC_FALLBACK_URLS (comma-separated; empty switches this off). Every node is named in the
+ * Content-Security-Policy (web/next.config.mjs), so adding one needs a new build.
+ */
+const fallbackText = process.env.NEXT_PUBLIC_RPC_FALLBACK_URLS ?? (chainId === 1990 ? "https://rpc5mainnet.qie.digital,https://rpc2mainnet.qie.digital" : "");
+export const RPC_FALLBACK_URLS: string[] = [...new Set(fallbackText.split(",").map((s) => s.trim().replace(/\/$/, "")).filter((u) => /^https?:\/\/\S+$/.test(u) && u !== rpc.replace(/\/$/, "")))];
+/** The configured node first, then the fallbacks. */
+export const RPC_URLS: string[] = [rpc, ...RPC_FALLBACK_URLS];
 export const EXPLORER = (setting(process.env.NEXT_PUBLIC_EXPLORER_URL) ?? "https://mainnet.qie.digital").replace(/\/$/, "");
 
 export const chain =

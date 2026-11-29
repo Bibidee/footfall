@@ -31,7 +31,7 @@ export default function Consent() {
 
   if (raw === undefined) return null;
   const decoded = decodeRequest(raw);
-  if (!decoded.ok) return <ErrorPanel title="This consent link does not work">{decoded.why} Ask the funder to send it again.</ErrorPanel>;
+  if (!decoded.ok) return <ErrorPanel level={1} title="This consent link does not work">{decoded.why} Ask the funder to send it again.</ErrorPanel>;
   const req: ConsentRequest = decoded.request;
   const p = req.proposal;
   const me = w.account?.toLowerCase();

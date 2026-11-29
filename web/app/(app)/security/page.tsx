@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SolvencyCard } from "@/components/programme/SolvencyCard";
 import { NetCheckCard } from "@/components/shell/NetCheckCard";
+import { RpcCard } from "@/components/shell/RpcCard";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { EXPLORER, FOOTFALL_ADDRESS, REPO_URL, chain } from "@/lib/config";
 
@@ -25,7 +26,7 @@ const NOT = [
 const TRUST: [string, string, string][] = [
   ["QIE chain", "Produces blocks with honest timestamps within seconds.", "Window and interval boundaries shift by that error; nothing else."],
   ["Footfall contract", "Behaves as reviewed.", "Funds at risk. Not upgradeable."],
-  ["QUSDC token", "Behaves like a plain ERC-20.", "Its issuer role can burn tokens held by any address without an allowance, including tokens held in escrow. Footfall cannot prevent it."],
+  ["QUSDC token", "Behaves like a plain ERC-20.", "Its burn function takes tokens from any address without an allowance, and its administrator (one externally owned account, read from the chain on 28 Nov 2026) can give that power to any address at any time. Today it is held only by a vault that burns just its caller's own tokens. Footfall cannot prevent a change."],
   ["QIE RPC endpoint", "Answers reads truthfully and relays transactions.", "The page could show false state. A transaction is simulated against the same endpoint before it is sent and the wallet shows what it signs; check important transactions on the explorer."],
   ["Explorer log index", "Answers log queries.", "Only the activity list, transaction links and extra-payment marks can mislead. Balances, tiers and activations come from contract state."],
   ["QIE ID lookup", "Answers reverse lookups truthfully.", "At worst a wrong label beside an address. An address is always shown with its name and a name is never used for a decision."],
@@ -45,7 +46,7 @@ export default function Security() {
         <section aria-labelledby="deposit" className="plate flex flex-col gap-3 rounded-xl p-6">
           <h2 id="deposit" className="heading text-3xl">Keep deposits small until the contract is independently reviewed</h2>
           <p className="max-w-[70ch]">
-            Footfall has been tested hard by its authors (a differential fuzz test against a reference model, mutation testing, full coverage, static analysis; see the evidence in the repository) but it has <b>not</b> been audited by an independent party, and its settlement token has an issuer who can burn escrowed tokens. Use pilot-sized amounts you can afford to lose.
+            Footfall has been tested hard by its authors (a differential fuzz test against a reference model, mutation testing, full coverage, static analysis; see the evidence in the repository) but it has <b>not</b> been audited by an independent party, and its settlement token&apos;s administrator, one externally owned account, can give any address the power to burn escrowed tokens. Use pilot-sized amounts you can afford to lose.
           </p>
         </section>
 
@@ -53,6 +54,12 @@ export default function Security() {
           <h2 id="config" className="heading text-3xl">This build, checked live</h2>
           <p className="max-w-[70ch] text-sm text-mid">Whether the RPC, the contract and the settlement token this page uses are the ones it says they are, read from the chain just now. A mismatch is shown as a failure on every page.</p>
           <NetCheckCard />
+        </section>
+
+        <section aria-labelledby="nodes" className="flex flex-col gap-4">
+          <h2 id="nodes" className="heading text-3xl">The nodes this page reads from</h2>
+          <p className="max-w-[70ch] text-sm text-mid">Every read goes to the configured node first and to the fallbacks only if it does not answer. A node must be on the right chain and keep up with the others before it is believed. Asked now, all of them, for the same block.</p>
+          <RpcCard />
         </section>
 
         <section aria-labelledby="live" className="flex flex-col gap-4">

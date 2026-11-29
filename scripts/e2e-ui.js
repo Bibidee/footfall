@@ -150,8 +150,36 @@ const qieServer = require("http").createServer((req, res) => {
   });
 });
 
+// A second QIE node for the reliability blocks (the app is built with NEXT_PUBLIC_RPC_FALLBACK_URLS pointing here; see e2e-ui.sh). It forwards
+// to the real local node, and a block can make it misbehave the way a real node might: be unreachable, report another chain, or contradict.
+const NODE2_PORT = Number(process.env.NODE2_PORT ?? 8546);
+const node2 = { mode: "forward", hits: 0 };
+const node2Server = require("http").createServer((req, res) => {
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS" };
+  if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", async () => {
+    node2.hits++;
+    if (node2.mode === "down") { res.writeHead(503, cors); return res.end("unavailable"); }
+    let msg;
+    try { msg = JSON.parse(body); } catch { res.writeHead(400, cors); return res.end(); }
+    const one = async (m) => {
+      const r = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(m) })).json();
+      if (node2.mode === "wrong-chain" && m.method === "eth_chainId") r.result = "0x1";
+      // "contradicts": every token balance this node reports is one base unit more than the truth
+      if (node2.mode === "contradicts" && m.method === "eth_call" && String(m.params?.[0]?.data ?? "").startsWith("0x70a08231") && typeof r.result === "string") r.result = "0x" + (BigInt(r.result) + 1n).toString(16).padStart(64, "0");
+      return r;
+    };
+    const out = Array.isArray(msg) ? await Promise.all(msg.map(one)) : await one(msg);
+    res.writeHead(200, { ...cors, "content-type": "application/json" });
+    res.end(JSON.stringify(out));
+  });
+});
+
 (async () => {
   await new Promise((r) => qieServer.listen(QIE_ID_PORT, "127.0.0.1", r));
+  await new Promise((r) => node2Server.listen(NODE2_PORT, "127.0.0.1", r));
   const browser = await chromium.launch();
   const acct = await rpc("eth_accounts");
   const extra = acct.slice(11, 14); // roster wallets for the create flow
@@ -185,6 +213,7 @@ const qieServer = require("http").createServer((req, res) => {
     check("programme: tier 1 Earned and tier 2 Locked", /Tier 1\s*\n?\s*Earned/i.test(mbody) && /Tier 2\s*\n?\s*Locked/i.test(mbody));
     check("programme: logged-out claim button invites a wallet instead of a dead control", await page.getByRole("button", { name: /Connect a wallet to claim/ }).isVisible());
     await page.locator("[data-tab=policy]").click();
+    await page.locator("[data-policy-hash]").waitFor({ timeout: 15000 }); // the tab's code is fetched when it is chosen
     check("programme: policy hash shown, and recomputed in the browser from the stored terms and roster", /^0x[0-9a-f]{64}$/.test((await page.locator("[data-policy-hash]").innerText()).trim()) && (await page.locator("[data-policy-check=match]").count()) === 1);
     await page.locator("[data-tab=overview]").click();
     await page.locator("[data-ledger-row]").first().waitFor();
@@ -205,9 +234,11 @@ const qieServer = require("http").createServer((req, res) => {
     await page.goto(`${BASE}/program/99`, { waitUntil: "networkidle" });
     await page.getByText(/Programme 99 does not exist/).waitFor({ timeout: 15000 });
     check("programme 99: states that it does not exist", /does not exist/.test(await text(page)));
+    await axe(page, "programme that does not exist");
     await page.goto(`${BASE}/pay/${seed.pilotId}/999`, { waitUntil: "networkidle" });
     await page.getByText("This invoice does not exist").waitFor({ timeout: 15000 });
     check("checkout: unknown invoice explains that nothing was paid", /Nothing has been paid/.test(await text(page)));
+    await axe(page, "checkout (unknown invoice)");
     await page.goto(`${BASE}/pay/${seed.pilotId}/1`, { waitUntil: "networkidle" });
     await page.getByText("View the transaction").waitFor({ timeout: 20000 });
     check("checkout: an already paid invoice shows Paid, payer and the settlement transaction", /Paid/.test(await text(page)) && /Paid by/.test(await text(page)));
@@ -448,7 +479,7 @@ const qieServer = require("http").createServer((req, res) => {
 
     // Stage 5: review
     check("wizard: stage 5 lays out terms, roster, exposure, timing, readiness, assumptions and acknowledgements", await page.locator("[data-review-terms]").count() === 1 && await page.locator("[data-review-roster] li").count() === 5 && await page.locator("[data-review-timing]").count() === 1 && await page.locator("[data-readiness]").count() === 1 && await page.locator("[data-review-assumptions]").count() === 1);
-    check("wizard: the review states what the contract cannot do (people, wallet ownership, token issuer)", /can see payments, not people/.test(await text(page)) && /burn tokens from any address/.test(await text(page)));
+    check("wizard: the review states what the contract cannot do (people, wallet ownership, token issuer)", /can see payments, not people/.test(await text(page)) && /administrator can give any address the power to burn tokens held by any other address/.test(await text(page)) && /only a vault that burns its caller's own tokens holds it/.test(await text(page)));
     check("wizard: the exposure acknowledgement is required because the terms carry a warning", (await page.locator("[data-acks] [role=checkbox]").count()) === 4);
     await nextStage(page);
     check("wizard: funding cannot be reached without every acknowledgement", /Tick every acknowledgement/.test(await page.locator("[data-stage-issues]").innerText()) && /Integrity and financial review/.test(await stageTitle(page)));
@@ -656,6 +687,8 @@ const qieServer = require("http").createServer((req, res) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
     check("reduced motion: the landing page does not overflow sideways at 390 px", (await overflow(page)) <= 0, `overflow ${await overflow(page)} px`);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await axe(page, "landing (reduced motion, the ticker is a labelled scrollable region)");
     await ctx.close();
   });
   await safe("block 16", async () => {
@@ -721,6 +754,7 @@ const qieServer = require("http").createServer((req, res) => {
     await axe(page, "programme overview (analytics)");
     // the cohort tab
     await page.locator("[data-tab=cohort]").click();
+    await page.locator("[data-wallet-row]:visible").first().waitFor({ timeout: 15000 }); // the tab's code is fetched when it is chosen
     const kinds = await page.locator("[data-wallet-row]:visible").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")).filter(Boolean));
     check("cohort: five wallets, two activated, the rest waiting or eligible", kinds.length === 5 && kinds.filter((k) => k === "activated").length === 2, kinds.join(","));
     check("cohort: an activated wallet shows both qualifying payments with transaction links", (await page.locator("[data-wallet-row][data-kind=activated]:visible").first().getByRole("link", { name: /Transaction/ }).count()) >= 2);
@@ -732,6 +766,7 @@ const qieServer = require("http").createServer((req, res) => {
     await page.locator("[data-tab=milestones]").click();
     check("milestones: both tiers with their state, requirement and reward", (await page.locator("[data-tier-row]").count()) === 2 && /Earned, waiting to be claimed/.test(await text(page)));
     await page.locator("[data-tab=policy]").click();
+    await page.locator("[data-refs] a").first().waitFor({ timeout: 15000 });
     check("policy: contract, token and creation transaction are referenced, and the roster is in supply order", (await page.locator("[data-refs] a").count()) >= 3 && (await page.locator("[data-roster] li").count()) === 5);
     await axe(page, "programme policy");
     await page.locator("[data-tab=reports]").click();
@@ -910,7 +945,7 @@ const qieServer = require("http").createServer((req, res) => {
     await allow.waitFor({ timeout: 15000 });
     await allow.click();
     await page.getByText(/Nothing was sent/).waitFor({ timeout: 15000 });
-    check("rejection: the interface says nothing was sent and gives the wallet's reason", /User rejected the request/.test(await text(page)));
+    check("rejection: the interface says the person declined and that nothing was sent", /You declined the request in your wallet, so nothing was sent/.test(await text(page)));
     check("rejection: the control is usable again (no automatic retry happened)", await allow.isEnabled());
     await ctx.close();
   });
@@ -964,7 +999,7 @@ const qieServer = require("http").createServer((req, res) => {
     await page.evaluate(() => { window.__rejectNext = true; });
     await page.getByTestId("approve").click();
     await page.locator("[data-testid=approve]").locator("xpath=..").getByText(/Nothing was sent/).waitFor({ timeout: 15000 });
-    check("create: a refused approval says nothing was sent, names the reason, and the button recovers", /User rejected/.test(await text(page)) && !(await page.getByTestId("approve").isDisabled()) && (await page.getByTestId("create").isDisabled()));
+    check("create: a refused approval says the person declined and nothing was sent, and the button recovers", /You declined the request in your wallet, so nothing was sent/.test(await text(page)) && !(await page.getByTestId("approve").isDisabled()) && (await page.getByTestId("create").isDisabled()));
     check("create: a refused approval leaves no allowance and creates nothing", (await allowanceOf(A.funder)) === 0n && (await programCount()) === before);
     await page.getByTestId("approve").click();
     await page.waitForFunction(() => /Approved/.test(document.querySelector("[data-testid=approve]")?.textContent ?? ""), null, { timeout: 30000 });
@@ -984,10 +1019,13 @@ const qieServer = require("http").createServer((req, res) => {
     const { ctx, page } = await open(browser, { account: A.funder });
     const errorsBefore = consoleErrors.length;
     let flaky = false;
-    await page.route("http://127.0.0.1:8545/**", async (route) => {
-      if (flaky && (route.request().postData() ?? "").includes("eth_getTransactionReceipt")) return route.abort("failed");
-      return route.continue();
-    });
+    // An outage of receipt queries means every node the page could ask: the configured one and the fallback.
+    for (const origin of ["http://127.0.0.1:8545", `http://127.0.0.1:${NODE2_PORT}`]) {
+      await page.route(`${origin}/**`, async (route) => {
+        if (flaky && (route.request().postData() ?? "").includes("eth_getTransactionReceipt")) return route.abort("failed");
+        return route.continue();
+      });
+    }
     const before = await programCount();
     await walkToFund(page, { builder: A.builder, roster: [extra[0], extra[1], extra[2]], connectWallet: true });
     await page.getByTestId("approve").click();
@@ -1363,6 +1401,278 @@ const qieServer = require("http").createServer((req, res) => {
     }
   });
 
+  // ============================================================ D. Discovery and the wallet's roles
+  const FF_ABI = JSON.parse(fs.readFileSync(path.join(__dirname, "../artifacts/contracts/Footfall.sol/Footfall.json"), "utf8")).abi;
+  const viemLib = require("viem");
+  const chainReader = viemLib.createPublicClient({ transport: viemLib.http(RPC) });
+  const ffRead = (functionName, args = []) => chainReader.readContract({ address: seed.footfall, abi: FF_ABI, functionName, args });
+  /** Every programme as the chain has it, newest first, with the status its window gives at the latest block's time (what the app uses too). */
+  async function chainProgrammes() {
+    const n = Number(await ffRead("programCount"));
+    const now = Number((await chainReader.getBlock()).timestamp);
+    const out = [];
+    for (let id = n; id >= 1; id--) {
+      const p = await ffRead("getProgram", [BigInt(id)]);
+      const roster = (await ffRead("getRoster", [BigInt(id)])).map((a) => a.toLowerCase());
+      const { funder, beneficiary, start, end } = p.terms;
+      out.push({ id, funder: funder.toLowerCase(), beneficiary: beneficiary.toLowerCase(), roster, status: now < Number(start) ? "upcoming" : now >= Number(end) ? "concluded" : "active" });
+    }
+    return out;
+  }
+  const visibleRows = (page) => page.locator("[data-programme]:visible").evaluateAll((els) => els.map((e) => [e.getAttribute("data-programme"), e.querySelector("[data-status]")?.getAttribute("data-status")]));
+
+  await safe("D1: the explorer lists every programme, newest first, with the status the chain's time gives, and can be searched and filtered", async () => {
+    const want = await chainProgrammes();
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/programmes`, { waitUntil: "networkidle" });
+    await page.locator("[data-programme]:visible").first().waitFor({ timeout: 30000 });
+    const ids = async () => (await visibleRows(page)).map((r) => r[0]);
+    const rows = await visibleRows(page);
+    check("explorer: every programme on the contract is listed, newest first", JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(want.map((w) => String(w.id))), rows.map((r) => r[0]).join(","));
+    check("explorer: each status is the one the programme's window gives at the chain's time", JSON.stringify(rows.map((r) => r[1])) === JSON.stringify(want.map((w) => w.status)), rows.map((r) => r[1]).join(","));
+    check("explorer: it says the whole contract was read", (await page.locator("[data-coverage=complete]").count()) === 1 && (await page.locator("[data-coverage]").innerText()).includes(`all ${want.length} programmes`));
+    await page.locator("#programme-search").fill("#2");
+    check("explorer: a search for #2 shows programme 2 and any id that starts with 2", JSON.stringify(await ids()) === JSON.stringify(want.filter((w) => String(w.id).startsWith("2")).map((w) => String(w.id))), (await ids()).join(","));
+    const q = "0x" + want[0].funder.slice(2, 12).toUpperCase(); // part of an address, in the wrong letter case
+    await page.locator("#programme-search").fill(q);
+    const byAddress = want.filter((w) => w.funder.includes(q.toLowerCase()) || w.beneficiary.includes(q.toLowerCase())).map((w) => String(w.id));
+    check("explorer: a search for part of the funder's address, in any letter case, finds that funder's programmes", JSON.stringify(await ids()) === JSON.stringify(byAddress), `${byAddress.length} programmes`);
+    await page.locator("#programme-search").fill("0x" + "f".repeat(30));
+    await page.getByText("No programme matches").waitFor({ timeout: 10000 });
+    check("explorer: a search that matches nothing says so and offers to clear it", await page.getByRole("button", { name: "Clear the search" }).isVisible());
+    await page.getByRole("button", { name: "Clear the search" }).click();
+    check("explorer: clearing the search brings every programme back", (await ids()).length === want.length);
+    const group = page.getByRole("group", { name: "Filter by status" });
+    for (const status of ["active", "upcoming", "concluded"]) {
+      await group.getByRole("button", { name: status[0].toUpperCase() + status.slice(1), exact: true }).click();
+      const expected = want.filter((w) => w.status === status).map((w) => String(w.id));
+      if (expected.length === 0) await page.getByText("No programme matches").waitFor({ timeout: 10000 });
+      const shown = await ids();
+      check(`explorer: the ${status} filter shows exactly the ${status} programmes (${expected.length})`, JSON.stringify(shown) === JSON.stringify(expected) && (await group.getByRole("button", { name: status[0].toUpperCase() + status.slice(1), exact: true }).getAttribute("aria-pressed")) === "true", `${shown.join(",")}`);
+      if (expected.length === 0) await page.getByRole("button", { name: "Clear the search" }).click();
+    }
+    await axe(page, "programme explorer");
+    await ctx.close();
+  });
+
+  await safe("D2: a wallet sees the programmes it is part of, with the right roles, and nobody else's", async () => {
+    const want = await chainProgrammes();
+    const ROLE_ORDER = ["funder", "beneficiary", "merchant"];
+    const TEXT = { funder: "Funder", beneficiary: "Builder", merchant: "Merchant" };
+    const rolesIn = (w, a) => ROLE_ORDER.filter((r) => (r === "funder" ? w.funder === a : r === "beneficiary" ? w.beneficiary === a : w.roster.includes(a)));
+    for (const [label, account] of [["funder", A.funder], ["builder", A.builder], ["merchant m1", A.m1], ["outsider", A.outsider]]) {
+      const { ctx, page } = await open(browser, { account, preauthorised: true });
+      await page.goto(`${BASE}/app/programmes`, { waitUntil: "networkidle" });
+      await page.getByRole("group", { name: "Filter by role" }).waitFor({ timeout: 30000 });
+      await page.waitForFunction(() => !/Reading merchant rosters/.test(document.body.innerText), null, { timeout: 30000 });
+      const a = account.toLowerCase();
+      const mine = want.filter((w) => rolesIn(w, a).length > 0);
+      const rows = await page.locator("[data-programme]:visible").evaluateAll((els) => els.map((e) => [e.getAttribute("data-programme"), [...e.querySelectorAll(".silk.rounded-full")].map((x) => x.textContent.trim())]));
+      check(`workspace: the ${label} wallet sees exactly the programmes it is part of (${mine.map((w) => w.id).join(", ") || "none"})`, JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(mine.map((w) => String(w.id))), rows.map((r) => r[0]).join(","));
+      check(`workspace: each of them carries the ${label} wallet's roles, and only those`, JSON.stringify(rows.map((r) => r[1])) === JSON.stringify(mine.map((w) => rolesIn(w, a).map((r) => TEXT[r]))), JSON.stringify(rows.map((r) => r[1])));
+      if (mine.length === 0) {
+        const body = await text(page);
+        check("workspace: a wallet with no part in any programme is told so, and that every programme was read", /No programme of yours in what was read/.test(body) && /Every programme on the contract was read and your wallet is not part of any of them/.test(body));
+      }
+      // the role filter shows exactly the programmes in which the wallet holds that role
+      const roleGroup = page.getByRole("group", { name: "Filter by role" });
+      for (const r of ROLE_ORDER) {
+        await roleGroup.getByRole("button", { name: TEXT[r], exact: true }).click();
+        const expected = mine.filter((w) => rolesIn(w, a).includes(r)).map((w) => String(w.id));
+        if (expected.length === 0) await page.getByText("No programme of yours in what was read").waitFor({ timeout: 10000 });
+        const shown = (await visibleRows(page)).map((x) => x[0]);
+        if (JSON.stringify(shown) !== JSON.stringify(expected)) check(`workspace: the ${label} wallet's ${TEXT[r]} filter shows exactly its ${TEXT[r]} programmes`, false, `${shown.join(",")} expected ${expected.join(",")}`);
+      }
+      check(`workspace: the ${label} wallet's role filters each show exactly the programmes in which it holds that role`, true);
+      await ctx.close();
+    }
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/app/programmes`, { waitUntil: "networkidle" });
+    await page.getByText("Connect a wallet to see your programmes").waitFor({ timeout: 20000 });
+    check("workspace: with no wallet connected the page asks for one, and offers to explore without it", (await page.getByRole("link", { name: "Explore without a wallet" }).count()) === 1);
+    await ctx.close();
+  });
+
+  await safe("D3: mobile navigation: every item in the phone navigation opens a working page", async () => {
+    const { ctx, page } = await open(browser, { viewport: { width: 390, height: 844 } });
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    const strip = page.getByRole("navigation", { name: "Application (compact)" });
+    const hrefs = await strip.locator("a").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+    check("mobile navigation: the application strip lists all nine sections, none twice", hrefs.length === 9 && new Set(hrefs).size === 9, hrefs.join(" "));
+    const tall = await strip.locator("a").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    check("mobile navigation: every item is at least 40 px tall", tall.every((h) => h >= 40), tall.join(","));
+    const bad = [];
+    for (const href of hrefs) {
+      await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+      await strip.locator(`a[href="${href}"]`).click();
+      await page.waitForURL((u) => u.pathname === href, { timeout: 15000 }).catch(() => undefined);
+      await page.waitForLoadState("networkidle");
+      const here = new URL(page.url()).pathname;
+      const marked = await page.getByRole("navigation", { name: "Application (compact)" }).locator('a[aria-current="page"]').count();
+      if (here !== href || (await page.locator("main h1").count()) < 1 || (await overflow(page)) > 0 || marked < 1) bad.push(`${href} -> ${here}, h1=${await page.locator("main h1").count()}, marked=${marked}, overflow=${await overflow(page)}`);
+    }
+    check("mobile navigation: each item opens its page, which has a heading, does not overflow and marks where you are", bad.length === 0, bad.join("; "));
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    const marketing = page.getByRole("navigation", { name: "Primary (compact)" });
+    const mh = await marketing.locator("a").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+    check("mobile navigation: the public pages' strip lists Product, How it works, Explore programmes and Developers", JSON.stringify(mh) === JSON.stringify(["/#product", "/#how", "/programmes", "/integrate"]), mh.join(" "));
+    const mbad = [];
+    for (const href of mh) {
+      await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      await marketing.locator(`a[href="${href}"]`).click();
+      await page.waitForURL((u) => u.pathname + u.hash === href, { timeout: 15000 }).catch(() => undefined);
+      await page.waitForLoadState("networkidle");
+      const u = new URL(page.url());
+      if (u.pathname + u.hash !== href) mbad.push(`${href} -> ${u.pathname}${u.hash}`);
+    }
+    check("mobile navigation: each public item goes where it says", mbad.length === 0, mbad.join("; "));
+    await ctx.close();
+  });
+
+  // ============================================================ P. Reliability: two QIE nodes, failover, contradiction, a deficit
+  const PRIMARY = /^http:\/\/127\.0\.0\.1:8545\//;
+  const SECOND = new RegExp(`^http://127\\.0\\.0\\.1:${NODE2_PORT}/`);
+  const nodeRows = (page) => page.locator("[data-rpc-nodes] [data-node]").evaluateAll((els) => els.map((e) => [e.getAttribute("data-node"), e.getAttribute("data-ok")]));
+  const chainEscrowAt = async (card) => { // what the chain says at the very block the card names
+    const at = "0x" + BigInt(await card.getAttribute("data-block")).toString(16);
+    const holdings = BigInt(await rpc("eth_call", [{ to: seed.token, data: "0x70a08231" + pad32(seed.footfall) }, at]));
+    const liabilities = BigInt(await rpc("eth_call", [{ to: seed.footfall, data: sel("totalOpenLiabilities()") }, at]));
+    return { holdings, liabilities, surplus: holdings - liabilities };
+  };
+  const mine = async (n = 3) => { for (let i = 0; i < n; i++) await rpc("evm_mine", []); };
+  // The page reads the escrow at the lowest node head minus two, so a block or two must exist after any change for the page to see it.
+  await mine(3);
+
+  await safe("P1: two nodes, both healthy: the page lists them, they agree, and the escrow figures are the chain's, exactly", async () => {
+    node2.mode = "forward";
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    await page.locator("[data-rpc-nodes] [data-node]").nth(1).waitFor({ timeout: 20000 });
+    const nodes = await nodeRows(page);
+    check("nodes: the security page lists the configured node and the fallback, both answering", JSON.stringify(nodes) === JSON.stringify([["127.0.0.1:8545", "yes"], [`127.0.0.1:${NODE2_PORT}`, "yes"]]), JSON.stringify(nodes));
+    check("nodes: they report the same block hash, and the page says they agree", (await page.locator("[data-rpc-agreement]").getAttribute("data-rpc-agreement")) === "agreed");
+    const card = page.locator("section[data-solvent]").first();
+    await card.waitFor({ timeout: 20000 });
+    const want = await chainEscrowAt(card);
+    check("solvency: holdings, obligations and surplus are exactly the chain's at the snapshot block", (await card.getAttribute("data-holdings")) === String(want.holdings) && (await card.getAttribute("data-liabilities")) === String(want.liabilities) && (await card.getAttribute("data-surplus")) === String(want.surplus), `${await card.getAttribute("data-holdings")} / ${await card.getAttribute("data-liabilities")} / ${await card.getAttribute("data-surplus")}`);
+    check("solvency: the card names the snapshot block and its chain time, and says independent nodes confirmed it", /Snapshot: block \d+ \(chain time /.test(await card.innerText()) && (await card.getAttribute("data-agreement")) === "agreed" && /Confirmed by independent nodes/.test(await card.innerText()));
+    check("solvency: a covered escrow says so, and says that is a statement about this moment", (await card.getAttribute("data-solvent")) === "yes" && /statement about this moment/.test(await card.innerText()));
+    const hitsBefore = node2.hits;
+    await page.locator("[data-rpc]").getByRole("button", { name: "Check again" }).click();
+    for (let i = 0; i < 80 && node2.hits <= hitsBefore; i++) await new Promise((r) => setTimeout(r, 100));
+    await page.locator("[data-rpc]").getByRole("button", { name: "Check again" }).isEnabled();
+    check("nodes: Check again asks the nodes again", node2.hits > hitsBefore, `${node2.hits - hitsBefore} more requests`);
+    await axe(page, "security (two nodes)");
+    await ctx.close();
+  });
+
+  await safe("P2: the configured node is unreachable: the page reads from the fallback and says one node answered", async () => {
+    const errorsBefore = consoleErrors.length;
+    const { ctx, page } = await open(browser);
+    await page.route(PRIMARY, (r) => r.abort("failed"));
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    await page.locator("[data-rpc-nodes] [data-node]").nth(1).waitFor({ timeout: 20000 });
+    const nodes = await nodeRows(page);
+    check("failover: the page shows the configured node as not answering and the fallback as answering", JSON.stringify(nodes) === JSON.stringify([["127.0.0.1:8545", "no"], [`127.0.0.1:${NODE2_PORT}`, "yes"]]), JSON.stringify(nodes));
+    check("failover: with one node answering, the page says so instead of claiming agreement", (await page.locator("[data-rpc-agreement]").getAttribute("data-rpc-agreement")) === "single-source");
+    const card = page.locator("section[data-solvent]").first();
+    await card.waitFor({ timeout: 20000 });
+    check("failover: the escrow is still read, and the card says only one node supplied it", (await card.getAttribute("data-agreement")) === "single-source" && /One node only/.test(await card.innerText()));
+    await page.goto(`${BASE}/programmes`, { waitUntil: "networkidle" });
+    await page.locator("[data-programme]").first().waitFor({ timeout: 20000 });
+    const ids = await page.locator("[data-programme]").evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute("data-programme")))]);
+    check("failover: the programme list is complete from the fallback, with no error shown", ids.length === Number(await programCount()) && !/Could not list programmes/.test(await text(page)), `${ids.length} programmes`);
+    await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
+    await page.locator("[data-ledger-row]").first().waitFor({ timeout: 20000 });
+    check("failover: a programme page reads its state from the fallback too", /Activated\s*2\s*of\s*5/.test((await page.locator("h1").innerText()).replace(/\n/g, " ")));
+    await ctx.close();
+    for (let i = consoleErrors.length - 1; i >= errorsBefore; i--) if (/net::ERR_FAILED/.test(consoleErrors[i])) consoleErrors.splice(i, 1);
+  });
+
+  await safe("P3: a fallback on the wrong chain is refused, and what it says is never used", async () => {
+    node2.mode = "wrong-chain";
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    await page.locator("[data-rpc-nodes] [data-node]").nth(1).waitFor({ timeout: 20000 });
+    const nodes = await nodeRows(page);
+    const why = await page.locator(`[data-node="127.0.0.1:${NODE2_PORT}"]`).innerText();
+    check("wrong chain: the fallback is shown as not usable, and the reason names the chain", JSON.stringify(nodes) === JSON.stringify([["127.0.0.1:8545", "yes"], [`127.0.0.1:${NODE2_PORT}`, "no"]]) && /chain/i.test(why), why.replace(/\n/g, " | "));
+    const card = page.locator("section[data-solvent]").first();
+    await card.waitFor({ timeout: 20000 });
+    check("wrong chain: the escrow is read from the node on the right chain alone, and the card says so", (await card.getAttribute("data-agreement")) === "single-source");
+    await ctx.close();
+    node2.mode = "forward";
+  });
+
+  await safe("P4: two nodes contradict each other about the escrow: no verdict, no figures, and what to do", async () => {
+    node2.mode = "contradicts";
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    const card = page.locator("section[data-agreement=disagree]").first();
+    await card.waitFor({ timeout: 25000 });
+    const body = await card.innerText();
+    check("contradiction: the card gives no verdict and says the nodes contradict each other", /no verdict/i.test(body) && /contradict each other/.test(body) && (await card.getAttribute("data-solvent")) === "unknown");
+    check("contradiction: it shows neither figure (no holdings, obligations or surplus is exposed)", (await card.getAttribute("data-holdings")) === null && (await card.getAttribute("data-surplus")) === null && (await page.locator("section[data-solvent=yes], section[data-solvent=no]").count()) === 0);
+    check("contradiction: it is announced as an alert, advises against depositing, and names each node", (await card.getAttribute("role")) === "alert" && /Do not deposit/.test(body) && body.includes("127.0.0.1:8545") && body.includes(`127.0.0.1:${NODE2_PORT}`));
+    await page.goto(`${BASE}/program/${seed.pilotId}`, { waitUntil: "networkidle" });
+    await page.locator("[data-ledger-row]").first().waitFor({ timeout: 20000 });
+    check("contradiction: the rest of the app keeps working (a programme page loads normally)", (await page.locator("[data-ledger-row]").count()) === 5);
+    node2.mode = "forward";
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    await page.locator("section[data-solvent=yes]").first().waitFor({ timeout: 25000 });
+    check("contradiction: once the nodes agree again, the next check gives the figures back", (await page.locator("section[data-solvent=yes]").count()) >= 1);
+    await ctx.close();
+  });
+
+  await safe("P5: no node answers: an error, never an empty list and never a solvent escrow", async () => {
+    const errorsBefore = consoleErrors.length;
+    const { ctx, page } = await open(browser);
+    await page.route(PRIMARY, (r) => r.abort("failed"));
+    await page.route(SECOND, (r) => r.abort("failed"));
+    await page.goto(`${BASE}/programmes`, { waitUntil: "networkidle" });
+    await page.getByText("Could not list programmes").waitFor({ timeout: 25000 });
+    const body = await text(page);
+    check("all nodes down: the programme list says it could not be read, with a retry, and does not say there are no programmes", /Could not list programmes/.test(body) && !/No programmes yet/.test(body) && (await page.getByRole("button", { name: /Read the chain again/i }).count()) >= 1);
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    await page.getByText(/No QIE node could answer at one block/).waitFor({ timeout: 25000 });
+    check("all nodes down: the escrow card says it could not check, and that this says nothing about the escrow", /could not be checked\. This says nothing about the escrow itself/.test(await text(page)) && (await page.locator("section[data-solvent=yes]").count()) === 0);
+    const nodes = await nodeRows(page);
+    check("all nodes down: both nodes are listed as not answering", JSON.stringify(nodes.map((n) => n[1])) === JSON.stringify(["no", "no"]), JSON.stringify(nodes));
+    await ctx.close();
+    for (let i = consoleErrors.length - 1; i >= errorsBefore; i--) if (/net::ERR_FAILED/.test(consoleErrors[i])) consoleErrors.splice(i, 1);
+  });
+
+  await safe("P6: a deficit is shown as a deficit, with what to do, and clears when the tokens are back", async () => {
+    const sink = "0x000000000000000000000000000000000000dEaD";
+    const have = await bal(seed.footfall);
+    const take = have > 1_000_000n ? 1_000_000n : have;
+    const send = async (from, to, amount) => {
+      await rpc("hardhat_impersonateAccount", [from]);
+      await rpc("hardhat_setBalance", [from, "0xde0b6b3a7640000"]);
+      await rpc("eth_sendTransaction", [{ from, to: seed.token, gas: "0x30000", data: sel("transfer(address,uint256)") + pad32(to) + amount.toString(16).padStart(64, "0") }]);
+      await rpc("hardhat_stopImpersonatingAccount", [from]);
+    };
+    check("deficit: the contract holds something to take (the test's own precondition)", take > 0n, String(have));
+    await send(seed.footfall, sink, take);   // the contract now holds less than it records as owed
+    await mine(3);
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/security`, { waitUntil: "networkidle" });
+    const card = page.locator("section[data-solvent=no]").first();
+    await card.waitFor({ timeout: 25000 });
+    const body = await card.innerText();
+    check("deficit: the card shows the exact deficit, in the contract's units", (await card.getAttribute("data-surplus")) === String(-take), `${await card.getAttribute("data-surplus")} (took ${take})`);
+    check("deficit: it says the contract holds less than it records as owed, warns against more funding, and says what to do", /holds .* less than it records as owed/.test(body) && /Do not deposit more/.test(body) && /What to do/.test(body));
+    check("deficit: it says the interface cannot stop anyone from using the contract, and offers no pause or emergency control", /cannot stop anyone/.test(body) && (await card.getByRole("button", { name: /pause|emergency|freeze|stop/i }).count()) === 0);
+    check("deficit: it is announced as an alert", (await card.locator("[role=alert]").count()) >= 1);
+    await axe(page, "security (deficit)");
+    await send(sink, seed.footfall, take);   // put the tokens back
+    await mine(3);
+    await card.getByRole("button", { name: "Check the escrow again" }).click();
+    await page.locator("section[data-solvent=yes]").first().waitFor({ timeout: 25000 });
+    check("deficit: with the tokens back, the next check shows the escrow covered again", (await bal(seed.footfall)) === have && (await page.locator("section[data-solvent=no]").count()) === 0);
+    await ctx.close();
+  });
+
   // ============================================================ C. keyboard, focus, motion, layout
   await safe("block 30", async () => {
     const { ctx, page } = await open(browser);
@@ -1432,8 +1742,11 @@ const qieServer = require("http").createServer((req, res) => {
 
   await browser.close();
   qieServer.close();
-  const nonLocal = [...hosts].filter((h) => !new RegExp(`^(localhost:3000|127\\.0\\.0\\.1:8545|127\\.0\\.0\\.1:${QIE_ID_PORT})$`).test(h));
-  check("network: only the app, the QIE RPC and the name-lookup stand-in were contacted (no CDN, analytics or font hosts)", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
+  node2Server.close();
+  const scans = results.filter((r) => r.name.startsWith("axe ")).length;
+  check(`axe: across all ${scans} scans no finding of any impact remains (serious, moderate or minor)`, axeFindings.length === 0, axeFindings.slice(0, 5).map((f) => `${f.page}: ${f.id}`).join(" | "));
+  const nonLocal = [...hosts].filter((h) => !new RegExp(`^(localhost:3000|127\\.0\\.0\\.1:8545|127\\.0\\.0\\.1:${NODE2_PORT}|127\\.0\\.0\\.1:${QIE_ID_PORT})$`).test(h));
+  check("network: only the app, the QIE RPC nodes and the name-lookup stand-in were contacted (no CDN, analytics or font hosts)", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
   check("console: no errors or page exceptions across all flows", consoleErrors.length === 0, consoleErrors.slice(0, 5).join(" | "));
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(process.env.REPORT || "/tmp/e2e-report.json", JSON.stringify({ results, axeFindings, hosts: [...hosts], consoleErrors }, null, 2));

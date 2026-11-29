@@ -1,9 +1,10 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createClient, http, type Address, type PublicClient, type WalletClient } from "viem";
+import { createClient, type Address, type PublicClient, type WalletClient } from "viem";
 import { getBlock, getBlockNumber, readContract } from "viem/actions";
 import { Footfall } from "../../helper";
-import { chain, FOOTFALL_ADDRESS } from "./config";
+import { chain, FOOTFALL_ADDRESS, RPC_URLS } from "./config";
+import { resilientTransport } from "./rpc";
 
 type Eip1193 = { request: (a: { method: string; params?: unknown[] | object }) => Promise<unknown>; on?: (e: string, f: (...a: any[]) => void) => void };
 
@@ -79,7 +80,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // every public action, including signature-recovery code no page runs (about 50 kB of first-load JavaScript), so the read client
   // is built from just these. A full public client (simulate, estimate gas, wait for receipts) is created only when a wallet connects.
   const publicClient = useMemo(() => {
-    const base = createClient({ chain, transport: http(undefined, { batch: true }) });
+    const base = createClient({ chain, transport: resilientTransport(RPC_URLS, chain) });
     return Object.assign(base, {
       readContract: (p: never) => readContract(base, p),
       getBlock: (p?: never) => getBlock(base, p),
@@ -114,7 +115,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const { createWalletClient, createPublicClient, custom } = await import("viem");
     const id = await chainIdOf(provider);
     if (mine !== attachSeq.current) return; // the account changed again while this was loading
-    setWriteReader(createPublicClient({ chain, transport: http(undefined, { batch: true }) }) as PublicClient);
+    setWriteReader(createPublicClient({ chain, transport: resilientTransport(RPC_URLS, chain) }) as PublicClient);
     setWalletClient(createWalletClient({ account: acct, chain, transport: custom(provider as never) }));
     setWalletChain(id);
   }, []);

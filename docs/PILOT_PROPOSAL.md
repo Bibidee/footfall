@@ -25,7 +25,7 @@ The starting point is the application's own "Commercial pilot" preset, so that t
 | Tier 2 | 6 activated wallets release a further 20 QUSDC | |
 | **Total committed** | **30 QUSDC** | See below |
 
-**Why so small.** The contract is self-reviewed with tools and is **not independently audited**, and the settlement token has a role that can burn from any address (`docs/KNOWN_LIMITS.md`). A first pilot should hold only what the funder would accept losing to either risk. If the pilot goes well, the next step is an independent review, then a larger programme; scaling the rewards is a choice for the funder, not a change to the contract.
+**Why so small.** The contract is self-reviewed with tools and is **not independently audited**, and the settlement token's administrator can give any address the power to burn from any other address (`docs/KNOWN_LIMITS.md`). A first pilot should hold only what the funder would accept losing to either risk. If the pilot goes well, the next step is an independent review, then a larger programme; scaling the rewards is a choice for the funder, not a change to the contract.
 
 ## 3. What the minimum payment does
 
@@ -98,7 +98,7 @@ What is deliberately not a criterion: the number of merchants, the number of pay
 * Wallet ownership can change hands; the chain cannot tell.
 * Merchant activity is public.
 * The contract has no administrator, so a mistake in a programme is fixed by a new programme, not by an edit.
-* The contract is not independently audited and the settlement token has an issuer role that can burn balances. Keep the deposit small.
+* The contract is not independently audited and the settlement token's administrator (one externally owned account) can give any address the power to burn balances, escrow included (`docs/KNOWN_LIMITS.md`). Keep the deposit small.
 
 ## 9. Costs
 

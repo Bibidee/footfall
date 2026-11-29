@@ -10,6 +10,7 @@ trap 'kill $NODE_PID $WEB_PID 2>/dev/null || true' EXIT
 sleep 8
 npx ts-node scripts/seed-ui.ts 2>/dev/null | tail -1 > "$SEED"
 export NEXT_PUBLIC_CHAIN_ID=31337 NEXT_PUBLIC_RPC_URL=http://127.0.0.1:8545 NEXT_PUBLIC_TOKEN_SYMBOL=mUSDC
+export NEXT_PUBLIC_RPC_FALLBACK_URLS=http://127.0.0.1:${NODE2_PORT:-8546}   # a second node for the browser suite (a forwarding proxy it starts), so failover and cross-checks are exercised
 export NEXT_PUBLIC_QIE_ID_URL=${NEXT_PUBLIC_QIE_ID_URL-http://127.0.0.1:${QIE_ID_PORT:-8547}/mcp}   # default: the stand-in the browser suite starts; preset it to use the real service
 export NEXT_PUBLIC_FOOTFALL_ADDRESS=$(python3 -c "import json;print(json.load(open('$SEED'))['footfall'])")
 export NEXT_PUBLIC_FOOTFALL_DEPLOY_BLOCK=$(python3 -c "import json;print(json.load(open('$SEED'))['deployBlock'])")

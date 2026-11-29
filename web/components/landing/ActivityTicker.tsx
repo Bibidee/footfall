@@ -68,7 +68,7 @@ export function ActivityTicker() {
             // with reduced motion there is no animation, so without a positioned scroller the hidden text sits at its natural place thousands of pixels to the
             // right and widens the whole page.
             className={cn("ticker-viewport relative min-w-0 flex-1", reduced ? "overflow-x-auto" : "overflow-hidden")}
-            {...(reduced ? { tabIndex: 0, role: "region", "aria-label": label } : {})}
+            {...(reduced ? { tabIndex: 0, role: "region", "aria-label": `${label} (scrollable list)` } : {})}
           >
             <div className="ticker-track flex w-max" data-paused={paused} style={{ "--ticker-dur": `${Math.max(50, items.length * 9)}s` } as CSSProperties}>
               <ul className="flex">{items.map((e) => <Item key={`${e.tx}-${e.logIndex}`} e={e} />)}</ul>

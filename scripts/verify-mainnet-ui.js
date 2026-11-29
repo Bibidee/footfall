@@ -76,9 +76,18 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
     await p.waitForTimeout(1500);
     const t = await p.locator("body").innerText();
     check("mainnet programme: headline equals the chain's activated count", new RegExp(`Activated\\s*${chain.activated}\\s*of\\s*${chain.roster}`).test((await p.locator("h1").innerText()).replace(/\n/g, " ")));
-    check("mainnet programme: tier states match the chain (Claimed, Refunded)", /Tier 1\s*\n?\s*Claimed/i.test(t) && /Tier 2\s*\n?\s*Refunded/i.test(t) && chain.t1 === 2 && chain.t2 === 3);
+    // The dashboard has tabs: the tiers are on Milestones, the policy hash on Policy and the event list on Activity. Each tab's code is fetched when it is chosen.
+    await p.locator("[data-tab=milestones]").click();
+    await p.locator("[data-tier-row]").first().waitFor({ timeout: 30000 });
+    const tiers = await p.locator("body").innerText();
+    check("mainnet programme: tier states match the chain (Claimed, Refunded)", /Tier 1\s*\n?\s*Claimed/i.test(tiers) && /Tier 2\s*\n?\s*Refunded/i.test(tiers) && chain.t1 === 2 && chain.t2 === 3);
+    await p.locator("[data-tab=overview]").click();
     check("mainnet programme: escrow shows the chain's claimed and refunded amounts", t.replace(/ /g, " ").includes(`Paid to builder\n${chain.claimed}`) && t.includes(`Refunded to funder\n${chain.refunded}`), `chain claimed=${chain.claimed} refunded=${chain.refunded}`);
-    check("mainnet programme: policy hash equals the chain's", t.includes(chain.hash));
+    await p.locator("[data-tab=policy]").click();
+    await p.locator("[data-policy-hash]").waitFor({ timeout: 30000 });
+    check("mainnet programme: policy hash equals the chain's, and the page recomputed it as a match", (await p.locator("[data-policy-hash]").innerText()).trim().toLowerCase() === chain.hash.toLowerCase() && (await p.locator("[data-policy-check=match]").count()) === 1);
+    await p.locator("[data-tab=activity]").click();
+    await p.locator("ol li").first().waitFor({ timeout: 30000 });
     const showAll = await p.getByRole("button", { name: /Show all \d+ events/ }).innerText().catch(() => "");
     const n = Number(showAll.match(/\d+/)?.[0] ?? (await p.locator("ol li").count()));
     check("mainnet programme: activity lists every payment, activation, tier, claim and refund the contract emitted for it", n === eventCount, `ui=${n} chain=${eventCount}`);
@@ -88,6 +97,7 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
     const missing = Object.entries(need).filter(([, h]) => ![...hrefs].some((x) => x.toLowerCase().endsWith(h.toLowerCase()))).map(([k]) => k);
     check("mainnet programme: every settlement transaction is linked to the explorer", missing.length === 0, missing.join(",") || `${Object.keys(need).length}/${Object.keys(need).length}`);
     check("mainnet programme: links point at the QIE explorer", [...hrefs].every((h) => h.startsWith("https://mainnet.qie.digital/tx/")));
+    await p.locator("[data-tab=overview]").click();
     await p.locator("[data-ledger-row]").first().click();
     await p.getByText("Payment 2 · activation").waitFor({ timeout: 10000 });
     check("mainnet evidence: the first activated wallet shows both qualifying receipts", (await p.getByRole("link", { name: /View transaction/ }).count()) >= 2);
@@ -108,8 +118,8 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail
   }
   await browser.close();
   const appHost = new URL(BASE).host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // the local server, or a deployed host when BASE points at one
-  const nonLocal = [...hosts].filter((h) => !new RegExp(`^(${appHost}|rpc1mainnet\\.qie\\.digital|mainnet\\.qie\\.digital|mcp\\.qie\\.digital)$`).test(h));
-  check("mainnet: the browser contacted only the app, the QIE RPC, the explorer index and (if enabled) QIE's name lookup", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
+  const nonLocal = [...hosts].filter((h) => !new RegExp(`^(${appHost}|rpc[0-9]mainnet\\.qie\\.digital|mainnet\\.qie\\.digital|mcp\\.qie\\.digital)$`).test(h));
+  check("mainnet: the browser contacted only the app, QIE's own RPC nodes, the explorer index and (if enabled) QIE's name lookup", nonLocal.length === 0, `hosts=${[...hosts].join(",")}`);
   check("mainnet: no console errors or page exceptions", errors.length === 0, errors.slice(0, 3).join(" | "));
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(path.join(OUT, "mainnet-ui-report.json"), JSON.stringify({ chain, eventCount, results }, null, 2));

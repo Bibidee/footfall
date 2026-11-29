@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** A fault, named plainly, with the way out. Errors do not apologise. */
-export function ErrorPanel({ title, children, onRetry, className }: { title: string; children?: ReactNode; onRetry?: () => void; className?: string }) {
+export function ErrorPanel({ title, children, onRetry, className, level = 2 }: { title: string; children?: ReactNode; onRetry?: () => void; className?: string; /** 1 when the panel is the whole page (a programme or invoice that does not exist): every page needs its h1. */ level?: 1 | 2 }) {
+  const Heading = level === 1 ? "h1" : "h2";
   return (
     <div role="alert" className={cn("rounded-lg border-2 border-alarm bg-paper p-5", className)}>
-      <h2 className="heading text-2xl text-alarm">{title}</h2>
+      <Heading className="heading text-2xl text-alarm">{title}</Heading>
       {children && <p className="mt-2 max-w-[60ch] text-sm">{children}</p>}
       {onRetry && <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>Read the chain again</Button>}
     </div>
