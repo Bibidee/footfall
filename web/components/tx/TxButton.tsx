@@ -38,7 +38,7 @@ export function TxButton({ state, children, doneLabel, onRecheck, onSendAgain, c
       >
         {done && <Check className="size-4" strokeWidth={2.5} aria-hidden />}
         <span key={state.phase} className="motion-safe:animate-label-in">
-          {state.phase === "wallet" ? "Confirm in your wallet…" : state.phase === "pending" ? "Confirming on QIE…" : uncertain ? "Sent. Not confirmed yet" : done ? (doneLabel ?? "Confirmed") : children}
+          {state.phase === "wallet" ? "Confirm in your wallet…" : state.phase === "pending" ? "Confirming on QIE…" : uncertain ? "Submitted. Outcome not known yet" : done ? (doneLabel ?? "Confirmed") : children}
         </span>
         {pending && (
           <span aria-hidden className="march inset-x-0 bottom-0 h-[3px] text-current" />
@@ -47,37 +47,45 @@ export function TxButton({ state, children, doneLabel, onRecheck, onSendAgain, c
       <div aria-live="polite" className="min-h-5 text-sm">
         {state.phase === "pending" && (
           <a className="link" href={txUrl(state.hash)} target="_blank" rel="noreferrer">
-            Sent. Watch it on the explorer <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+            Submitted. Waiting for confirmation: watch it on the explorer <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
           </a>
         )}
         {state.phase === "confirmed" && state.hash && (
           <a className="link" href={txUrl(state.hash)} target="_blank" rel="noreferrer">
-            Recorded on-chain. View transaction <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+            Confirmed on-chain. View transaction <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
           </a>
         )}
-        {state.phase === "error" && !state.hash && (
-          <p role="alert" className="text-alarm">
-            <span className="font-semibold">Nothing was sent.</span> {state.message}
+        {state.phase === "error" && !state.hash && state.kind === "rejected" && (
+          <p role="alert" className="text-alarm" data-tx-kind="rejected"><span className="font-semibold">You declined in your wallet.</span> Nothing was sent. {state.message.replace(/^You declined[^.]*\.\s*/, "")}</p>
+        )}
+        {state.phase === "error" && !state.hash && state.kind === "simulation" && (
+          <p role="alert" className="text-alarm" data-tx-kind="simulation"><span className="font-semibold">Not sent: the contract would refuse this.</span> {state.message} Nothing was submitted and no gas was spent.</p>
+        )}
+        {state.phase === "error" && !state.hash && state.kind !== "rejected" && state.kind !== "simulation" && (
+          <p role="alert" className="text-alarm" data-tx-kind="other">
+            <span className="font-semibold">No transaction hash came back.</span> {state.message} Nothing is known to have been sent, but check your wallet&rsquo;s activity before trying again.
           </p>
         )}
         {state.phase === "error" && state.hash && (
-          <p role="alert" className="text-alarm">
-            <span className="font-semibold">The transaction failed on-chain.</span> {state.message}{" "}
+          <p role="alert" className="text-alarm" data-tx-kind="mined-revert">
+            <span className="font-semibold">Mined, then reverted.</span> {state.message}{" "}
             <a className="link" href={txUrl(state.hash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden /></a>
           </p>
         )}
         {state.phase === "uncertain" && (
-          <div role="alert" className="flex flex-col gap-2 rounded-lg border-2 border-alarm bg-white p-3 text-ink" data-tx-uncertain>
-            <p><span className="font-semibold text-alarm">Do not send this again yet.</span> {state.message} It may have been mined, may still be pending, or may have been dropped. Sending it again could move the money twice.</p>
+          <div role="alert" className="flex flex-col gap-2 rounded-lg border-2 border-alarm bg-white p-3 text-ink" data-tx-uncertain data-restored={state.restored ? "yes" : undefined}>
+            <p>
+              <span className="font-semibold text-alarm">{state.restored ? "Recovered after interruption. " : ""}Check this transaction before doing anything else.</span> {state.message} It may have been mined, may still be pending, or may have been dropped, and this page cannot tell which. Sending a new one could move the money twice.
+            </p>
             <p className="text-xs text-mid">
               {state.stillMissing ? "The chain does not show it yet. " : ""}
               {state.checkedAt ? `Last checked ${new Date(state.checkedAt).toLocaleTimeString()}. ` : ""}
-              Check the transaction on the explorer first.
+              Its hash is kept here: <span className="break-all font-mono">{state.hash}</span>
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <a className="link" href={txUrl(state.hash)} target="_blank" rel="noreferrer">Open on the explorer <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden /></a>
-              {onRecheck && <Button type="button" size="sm" variant="outline" onClick={onRecheck}>Check again</Button>}
-              {onSendAgain && <Button type="button" size="sm" variant="quiet" onClick={onSendAgain}>It did not go through: let me send it again</Button>}
+              {onRecheck && <Button type="button" size="sm" variant="outline" onClick={onRecheck}>Check this transaction again</Button>}
+              {onSendAgain && state.stillMissing && state.checkedAt && <Button type="button" size="sm" variant="quiet" onClick={onSendAgain}>I have checked the explorer and it is not there: allow a new attempt</Button>}
             </div>
           </div>
         )}

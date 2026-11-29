@@ -52,8 +52,8 @@ export default function Checkout({ params }: { params: Promise<{ programId: stri
   const [enrolledPayer, setEnrolledPayer] = useState(false);
   const [err, setErr] = useState<{ message: string; notFound?: boolean }>();
   const [paid, setPaid] = useState<{ tx?: string; at?: number }>();
-  const approveTx = useTx();
-  const payTx = useTx();
+  const approveTx = useTx("approve-qusdc");
+  const payTx = useTx(`pay:${programId}:${invoiceId}`);
   const token = useTokenAccount();
   const merchantName = useQieId(s?.merchant);
   const gas = useGasReadiness(gasLimitFor("approve", 0n) + gasLimitFor("payInvoice", 0n));

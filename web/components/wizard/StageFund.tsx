@@ -34,7 +34,7 @@ export function StageFund({ ev, approve, create, revoke, approved, approvedHere,
   if (created) return <Success created={created} onRestart={onRestart} />;
 
   const connected = !!w.write && !w.wrongChain;
-  const stuck = approved && (create.state.phase === "error" || create.state.phase === "uncertain");
+  const stuck = approved && create.state.phase === "error"; // an error here is a failure that is known: nothing was sent, or it was mined and reverted
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby="f-do" className="flex flex-col gap-3">
@@ -63,12 +63,20 @@ export function StageFund({ ev, approve, create, revoke, approved, approvedHere,
         </p>
       </div>
 
-      {(stuck || (approved && approvedHere)) && (
+      {create.state.phase === "uncertain" && approved && (
+        <section aria-labelledby="f-allow" className="plate flex max-w-xl flex-col gap-3 rounded-xl p-5" data-allowance data-allowance-state="unknown">
+          <h3 id="f-allow" className="heading text-2xl">Your funding transaction has not been confirmed or ruled out</h3>
+          <p className="text-sm">
+            It was submitted, and this page cannot yet say whether the programme was created or the {fmtAmount(total)} was taken. Do not withdraw the approval or start again until you have checked the transaction above: if it was mined, the programme exists and the deposit is in escrow.
+          </p>
+        </section>
+      )}
+      {create.state.phase !== "uncertain" && (stuck || (approved && approvedHere)) && (
         <section aria-labelledby="f-allow" className="plate flex max-w-xl flex-col gap-3 rounded-xl p-5" data-allowance>
           <h3 id="f-allow" className="heading text-2xl">Your approval is still in place</h3>
           <p className="text-sm">
             {stuck
-              ? "The approval went through but the programme was not created, so nothing has been taken from your wallet. "
+              ? "The creation transaction did not succeed, so no programme was created from it and the deposit was not taken. "
               : "You have approved the deposit but have not created the programme yet. "}
             The permission is for exactly {fmtAmount(total)} and only the Footfall contract can use it, and only to take a deposit for the programme you submit. You can press &ldquo;Create and fund&rdquo; again without approving again, or withdraw the permission now.
           </p>

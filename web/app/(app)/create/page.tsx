@@ -39,9 +39,9 @@ export default function Create() {
   const [approvedFor, setApprovedFor] = useState<{ account: string; amount: bigint; hash?: string }>();
   const [ackState, setAckState] = useState<{ key: string; ack: Record<AckId, boolean> }>({ key: "", ack: { ...EMPTY_ACKS } });
   const [notice, setNotice] = useState<string>();
-  const approveTx = useTx();
-  const createTx = useTx();
-  const revokeTx = useTx();
+  const approveTx = useTx("approve-qusdc");
+  const createTx = useTx("create-programme");
+  const revokeTx = useTx("revoke-qusdc");
   const heading = useRef<HTMLHeadingElement>(null);
   const summary = useRef<HTMLDivElement>(null);
 
@@ -151,17 +151,32 @@ export default function Create() {
     if (r) await finish(r.programId, r.hash, r.policyHash, call.roster);
   }
 
-  /** From "sent but not confirmed": the receipt, once it exists, says which programme this was. */
+  /** From "submitted, outcome not known": the receipt, once it exists, says which programme this was (also after the page was reopened and the form is gone). */
   const recheckCreate = () => {
     const call = ev.call;
     const hash = createTx.state.phase === "uncertain" ? createTx.state.hash : undefined;
     void createTx.recheck((receipt) => {
       const logs = receipt.logs.filter((l) => !!w.read && l.address.toLowerCase() === w.read.address.toLowerCase());
       const [made] = parseEventLogs({ abi: footfallAbi, eventName: "ProgramCreated", logs: logs as never });
-      if (made && call && hash) void finish(made.args.programId, hash, made.args.policyHash, call.roster);
-      else { createTx.reset(); setNotice("The transaction that was found is not the programme creation (it may be the approval). Check the explorer, then press Create and fund again if no programme was made."); }
+      if (made && hash) {
+        // The roster comes from the programme itself when the form is gone, so recovery never depends on what was typed.
+        void (async () => {
+          const roster = call?.roster ?? (w.read ? await w.read.getRoster(made.args.programId).catch(() => []) : []);
+          await finish(made.args.programId, hash, made.args.policyHash, roster);
+        })();
+      } else { createTx.reset(); setNotice("The transaction that was found is not a programme creation (it may be the approval). Check the explorer, then press Create and fund again if no programme was made."); }
     });
   };
+
+  // A hash remembered from before a reload is looked up once, so a programme that was created while the page was closed is found at once.
+  const restoredHash = createTx.state.phase === "uncertain" && createTx.state.restored ? createTx.state.hash : undefined;
+  const autoChecked = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!restoredHash || autoChecked.current === restoredHash || !w.read) return;
+    autoChecked.current = restoredHash;
+    recheckCreate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restoredHash, w.read]);
 
   async function revoke() {
     if (!w.write) return;

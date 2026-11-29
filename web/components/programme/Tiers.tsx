@@ -84,7 +84,7 @@ export function Tiers({ v, tx, wallet, onConnect, onSwitch, onClaim, onRefund, a
               {(x.state === 2 || x.state === 3) && mine.phase === "confirmed" && mine.hash && (
                 <p aria-live="polite" className="mt-1 text-sm">
                   <a className="link" href={txUrl(mine.hash)} target="_blank" rel="noreferrer">
-                    Recorded on-chain. View transaction <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+                    Confirmed on-chain. View transaction <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
                   </a>
                 </p>
               )}

@@ -94,7 +94,7 @@ const shot = (page, name, opts = {}) => page.screenshot({ path: `${OUT}/${name}.
     await page.getByText("Confirm in your wallet…").waitFor();
     await page.waitForTimeout(400);
     await shot(page, "checkout-mobile-wallet-prompt");
-    await page.getByText(/Confirming on QIE…|Sent\. Watch it/).first().waitFor({ timeout: 15000 }).catch(() => {});
+    await page.getByText(/Confirming on QIE…|Waiting for confirmation/).first().waitFor({ timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(300);
     await shot(page, "checkout-mobile-confirming");
     const pay = page.getByRole("button", { name: /Pay 0\.5/ }).and(page.locator(":not([disabled])"));

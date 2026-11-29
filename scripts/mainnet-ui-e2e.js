@@ -301,7 +301,7 @@ function require_abi() {
     const claim = page.getByRole("button", { name: /Claim 0\.02 QUSDC for the builder/ });
     await claim.waitFor({ timeout: 60_000 });
     await claim.click();
-    await page.getByText(/Recorded on-chain/).first().waitFor({ timeout: 120_000 });
+    await page.getByText(/Confirmed on-chain/).first().waitFor({ timeout: 120_000 });
     await rec("customer: claim tier 1 for the builder");
     check("claim: the builder received exactly 0.02 QUSDC", (await qusdc(ADDR.builder)) - builderBefore === 20_000n);
     await page.reload({ waitUntil: "networkidle" });
@@ -320,7 +320,7 @@ function require_abi() {
     const refund = page.getByRole("button", { name: /Refund to funder/ });
     await refund.waitFor({ timeout: 60_000 });
     await refund.click();
-    await page.getByText(/Recorded on-chain/).first().waitFor({ timeout: 120_000 });
+    await page.getByText(/Confirmed on-chain/).first().waitFor({ timeout: 120_000 });
     await rec("customer: refund tier 2 to the funder");
     check("refund: the funder received exactly 0.03 QUSDC", (await qusdc(ADDR.funder)) - funderBefore === 30_000n);
     await ctx.close();

@@ -51,7 +51,7 @@ export default function MerchantPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const w = useWallet();
   const p = useProgram(id);
-  const tx = useTx();
+  const tx = useTx(`invoice:${id}`);
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
   const [shown, setShown] = useState<bigint>();

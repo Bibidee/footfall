@@ -97,7 +97,7 @@ const shot = async (page, name, opts = {}) => {
       const claim = page.getByRole("button", { name: /Claim 5 mUSDC for the builder/ });
       await claim.waitFor({ timeout: 15000 });
       await claim.click();
-      await page.getByText(/Recorded on-chain/).first().waitFor({ timeout: 30000 });
+      await page.getByText(/Confirmed on-chain/).first().waitFor({ timeout: 30000 });
       await page.waitForTimeout(2500); // the state refresh has replaced the button with "Paid to the builder."
       const tiers = page.locator("#tiers").locator("xpath=..");
       await shot(page, "local-claim-receipt", { locator: () => tiers });

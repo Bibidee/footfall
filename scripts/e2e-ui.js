@@ -80,6 +80,7 @@ async function open(browser, { account, viewport = { width: 1280, height: 900 },
 
 /** One block of checks. If something in it throws (a locator that never appears, a page that never loads), that is a failure to report, not a reason to stop the rest of the run. */
 async function safe(name, fn) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   try { await fn(); } catch (e) { check(`BLOCK CRASHED: ${name}`, false, String(e?.message ?? e).split("\n")[0].slice(0, 220)); }
 }
 const text = (p) => p.locator("body").innerText();
@@ -847,7 +848,7 @@ const node2Server = require("http").createServer((req, res) => {
     await claim.waitFor({ timeout: 10000 });
     const before = await bal(A.builder);
     await claim.click();
-    await page.getByText(/Recorded on-chain/).waitFor({ timeout: 30000 });
+    await page.getByText(/Confirmed on-chain/).waitFor({ timeout: 30000 });
     check("claim: transaction confirmed with an explorer link", (await page.getByRole("link", { name: /View transaction/ }).count()) >= 1);
     check("claim: builder received exactly 5 mUSDC", (await bal(A.builder)) - before === 5000000n);
     await page.reload({ waitUntil: "networkidle" });
@@ -945,7 +946,7 @@ const node2Server = require("http").createServer((req, res) => {
     await allow.waitFor({ timeout: 15000 });
     await allow.click();
     await page.getByText(/Nothing was sent/).waitFor({ timeout: 15000 });
-    check("rejection: the interface says the person declined and that nothing was sent", /You declined the request in your wallet, so nothing was sent/.test(await text(page)));
+    check("rejection: the interface says the person declined and that nothing was sent", /You declined in your wallet\. Nothing was sent/.test(await text(page)));
     check("rejection: the control is usable again (no automatic retry happened)", await allow.isEnabled());
     await ctx.close();
   });
@@ -998,14 +999,14 @@ const node2Server = require("http").createServer((req, res) => {
     await walkToFund(page, { builder: A.builder, roster: [extra[0], extra[1], extra[2]], connectWallet: true });
     await page.evaluate(() => { window.__rejectNext = true; });
     await page.getByTestId("approve").click();
-    await page.locator("[data-testid=approve]").locator("xpath=..").getByText(/Nothing was sent/).waitFor({ timeout: 15000 });
-    check("create: a refused approval says the person declined and nothing was sent, and the button recovers", /You declined the request in your wallet, so nothing was sent/.test(await text(page)) && !(await page.getByTestId("approve").isDisabled()) && (await page.getByTestId("create").isDisabled()));
+    await page.locator("[data-testid=approve]").locator("xpath=..").getByText(/Nothing was (sent|submitted)/).waitFor({ timeout: 15000 });
+    check("create: a refused approval says the person declined and nothing was sent, and the button recovers", /You declined in your wallet\. Nothing was sent/.test(await text(page)) && !(await page.getByTestId("approve").isDisabled()) && (await page.getByTestId("create").isDisabled()));
     check("create: a refused approval leaves no allowance and creates nothing", (await allowanceOf(A.funder)) === 0n && (await programCount()) === before);
     await page.getByTestId("approve").click();
     await page.waitForFunction(() => /Approved/.test(document.querySelector("[data-testid=approve]")?.textContent ?? ""), null, { timeout: 30000 });
     await page.evaluate(() => { window.__rejectNext = true; });
     await page.getByTestId("create").click();
-    await page.locator("[data-testid=create]").locator("xpath=..").getByText(/Nothing was sent/).waitFor({ timeout: 15000 });
+    await page.locator("[data-testid=create]").locator("xpath=..").getByText(/Nothing was (sent|submitted)/).waitFor({ timeout: 15000 });
     check("create: approval done, creation refused: the page says the approval is still in place and offers to withdraw it", await page.locator("[data-allowance]").isVisible() && /still in place/.test(await page.locator("[data-allowance]").innerText()) && (await allowanceOf(A.funder)) === 400000n);
     await page.getByTestId("revoke").click();
     await page.waitForFunction(() => /Approval withdrawn/.test(document.querySelector("[data-testid=revoke]")?.textContent ?? ""), null, { timeout: 30000 });
@@ -1035,14 +1036,14 @@ const node2Server = require("http").createServer((req, res) => {
     await page.getByTestId("create").click();
     await page.locator("[data-tx-uncertain]").waitFor({ timeout: 30000 });
     const u = await page.locator("[data-tx-uncertain]").innerText();
-    check("create: a creation that was sent but could not be confirmed says so and tells the person not to send it again", /Do not send this again yet/.test(u) && /twice/.test(u));
+    check("create: a creation that was sent but could not be confirmed says so and tells the person not to send it again", /Check this transaction before doing anything else/.test(u) && /twice/.test(u));
     check("create: while unconfirmed the create button is disabled and an explorer link is offered", (await page.getByTestId("create").isDisabled()) && (await page.locator("[data-tx-uncertain] a[href*='/tx/']").count()) === 1);
     check("create: nothing is sent automatically while unconfirmed (still exactly one new programme once it was mined)", await (async () => { await new Promise((r) => setTimeout(r, 2500)); return (await programCount()) === before + 1n; })());
-    await page.getByRole("button", { name: "Check again" }).click();
+    await page.getByRole("button", { name: "Check this transaction again" }).click();
     await page.waitForTimeout(800);
     check("create: checking again while the page still cannot read receipts keeps it unconfirmed", await page.locator("[data-tx-uncertain]").isVisible());
     flaky = false;
-    await page.getByRole("button", { name: "Check again" }).click();
+    await page.getByRole("button", { name: "Check this transaction again" }).click();
     await page.getByText(/Programme #\d+ is live/).waitFor({ timeout: 20000 });
     const idNow = (await text(page)).match(/Programme #(\d+) is live/)[1];
     check("create: once receipts can be read again, checking finds the programme and shows its number", BigInt(idNow) === before + 1n, `#${idNow}`);
@@ -1317,35 +1318,40 @@ const node2Server = require("http").createServer((req, res) => {
     await page.getByTestId("evidence-text").waitFor({ timeout: 15000 });
     const run = async (body) => { await page.getByTestId("evidence-text").fill(body); await page.getByTestId("evidence-check").click(); await page.locator("[data-file-checks]").waitFor({ timeout: 10000 }); return page.locator("[data-file-checks] [data-check-id]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-check-id"), e.getAttribute("data-outcome")]))); };
     let o = await run(evidenceJson);
-    check("checker: the genuine export passes every check (JSON, schema, shape, hash recomputed, money adds up)", ["parse", "schema", "shape", "hash", "money"].every((k) => o[k] === "pass"), JSON.stringify(o));
+    check("checker: the genuine export is internally consistent on every check (JSON, schema, shape, hash recomputed, money adds up, activation records follow the rule)", ["parse", "schema", "shape", "hash", "money", "money-tiers", "activations-internal", "derived"].every((k) => o[k] === "consistent"), JSON.stringify(o));
     const tweak = (f) => { const r = JSON.parse(evidenceJson); f(r); return JSON.stringify(r); };
     o = await run(tweak((r) => { r.programme.terms.minAmount = "1"; }));
-    check("checker: a changed minimum payment fails the hash check", o.hash === "fail", JSON.stringify(o));
+    check("checker: a changed minimum payment fails the hash check", o.hash === "mismatch", JSON.stringify(o));
     o = await run(tweak((r) => { r.programme.roster.reverse(); }));
-    check("checker: a reordered roster fails the hash check", o.hash === "fail", JSON.stringify(o));
+    check("checker: a reordered roster fails the hash check", o.hash === "mismatch", JSON.stringify(o));
     o = await run(tweak((r) => { r.programme.policy.hash = "0x" + "11".repeat(32); }));
-    check("checker: a replaced hash fails the hash check", o.hash === "fail", JSON.stringify(o));
+    check("checker: a replaced hash fails the hash check", o.hash === "mismatch", JSON.stringify(o));
     o = await run(tweak((r) => { r.state.money.claimed = "1"; }));
-    check("checker: money that does not add up fails the money check", o.money === "fail", JSON.stringify(o));
+    check("checker: money that does not add up fails the money check", o.money === "mismatch", JSON.stringify(o));
     o = await run(tweak((r) => { r.schema = "footfall.evidence/9"; }));
-    check("checker: an unknown version is refused before anything else is trusted", o.schema === "fail" && o.hash === undefined, JSON.stringify(o));
+    check("checker: an unknown version is refused before anything else is trusted", o.schema === "mismatch" && o.hash === undefined, JSON.stringify(o));
     o = await run("not json at all");
-    check("checker: text that is not JSON fails at the first step", o.parse === "fail", JSON.stringify(o));
+    check("checker: text that is not JSON fails at the first step", o.parse === "mismatch", JSON.stringify(o));
     o = await run(evidenceJson);
     await page.getByTestId("evidence-compare").click();
     await page.locator('[data-check-id="chain"]').waitFor({ timeout: 15000 });
-    check("checker: the genuine export agrees with the chain it was read from", (await page.locator('[data-check-id="chain"]').getAttribute("data-outcome")) === "pass");
+    check("checker: compared with the chain, the immutable terms and roster are Verified", (await page.locator('[data-check-id="chain"]').getAttribute("data-outcome")) === "verified");
+    await page.locator('[data-check-id="transactions"]').waitFor({ timeout: 30000 });
+    const onChain = await page.locator("[data-file-checks] [data-check-id][data-outcome]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-check-id"), e.getAttribute("data-outcome")])));
+    check("checker: the financial state, activation records and transaction references are each compared with the chain and none is a mismatch", ["financial-state", "activation-records", "transactions"].every((k) => ["verified", "unavailable", "incomplete", "not-checked"].includes(onChain[k])), JSON.stringify(onChain));
+    const verdict = await page.locator("[data-file-verdict]").innerText();
+    check("checker: the verdict is scoped and never says every check passed or that the file agrees with the chain", /Immutable programme terms and roster agree with the blockchain\. Financial arithmetic has been checked for internal consistency\. Other evidence is independently verified only where explicitly indicated\./.test(verdict) && !/every check passed/i.test(verdict), verdict.slice(0, 120));
     // A forged file that is consistent with itself: the minimum payment is changed and the hash recomputed to match. Only the chain can catch it.
     const forged = tweak((r) => { r.programme.terms.minAmount = "1"; r.programme.policy.hash = hashOf(r); });
     o = await run(forged);
-    check("checker: a forged file whose hash was recomputed to match passes its own checks, which is why the chain comparison exists", o.hash === "pass" && o.money === "pass", JSON.stringify(o));
+    check("checker: a forged file whose hash was recomputed to match passes its own checks, which is why the chain comparison exists", o.hash === "consistent" && o.money === "consistent", JSON.stringify(o));
     await page.getByTestId("evidence-compare").click();
     await page.locator('[data-check-id="chain"]').waitFor({ timeout: 15000 });
-    check("checker: comparing it with the chain catches the forgery and names what differs", (await page.locator('[data-check-id="chain"]').getAttribute("data-outcome")) === "fail" && /minimum amount/.test(await page.locator('[data-check-id="chain"]').innerText()));
+    check("checker: comparing it with the chain catches the forgery and names what differs", (await page.locator('[data-check-id="chain"]').getAttribute("data-outcome")) === "mismatch" && /minimum amount/.test(await page.locator('[data-check-id="chain"]').innerText()));
     // a real file upload, not only pasted text
     await run("not json at all"); // so that a pass below can only come from the uploaded file
     await page.getByTestId("evidence-file").setInputFiles({ name: evidenceName, mimeType: "application/json", buffer: Buffer.from(evidenceJson) });
-    await page.locator('[data-file-checks] [data-check-id="hash"][data-outcome="pass"]').waitFor({ timeout: 10000 });
+    await page.locator('[data-file-checks] [data-check-id="hash"][data-outcome="consistent"]').waitFor({ timeout: 10000 });
     check("checker: a file chosen from disk is checked the same way", true);
     await axe(page, "evidence reports page");
     await ctx.close();
