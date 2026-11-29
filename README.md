@@ -9,7 +9,7 @@ Footfall is a sponsor-funded, non-upgradeable contract on **QIE Mainnet** that p
 
 | | |
 |---|---|
-| **Live application** | https://the-footfall.vercel.app (serves the earlier Sequencer build until `main` is deployed; the build described here is previewed at https://footfall-ocd3m66x3-bibidees-projects.vercel.app: see `docs/HACKATHON_PHASE_07.md` section 12) |
+| **Live application** | https://the-footfall.vercel.app (production serves this build, deployed from `main` at `7ee0d50` and verified: `docs/HACKATHON_PHASE_07.md` section 12) |
 | **Contract** (QIE Mainnet, chain 1990, source verified) | [`0x5f76accd3f22a8d94e5b34f00858646717c6a471`](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract) |
 | **Settlement token** | QUSDC [`0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`](https://mainnet.qie.digital/address/0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5), 6 decimals |
 | **Judge guide** (three minutes, read-only) | [`JUDGE.md`](JUDGE.md) |

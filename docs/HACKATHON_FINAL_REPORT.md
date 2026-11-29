@@ -12,9 +12,9 @@ Recorded on 29 Nov 2026. This is the consolidated record of the eight-phase impl
 | Default branch | `main` (verified: the remote's `HEAD` points at `refs/heads/main`) |
 | Final commit | the head of local `main` (`git log -1 main`; the implementation is `f8b0919`, and the commits after it are documentation only). The exact hash is in the message that accompanies this report |
 | Working tree | clean after the final commit |
-| Remote synchronisation | **`origin/main` is at `b436f11` and local `main` is several commits ahead** (pushing `main` deploys production and waits for the owner). The development branch on GitHub is kept in step with local `main` by fast-forward pushes only |
+| Remote synchronisation | `origin/main`, the development branch and local `main` are all at `7ee0d50` (pushed on the owner's instruction) |
 | Canonical production URL | https://the-footfall.vercel.app (alias of `footfall-dusky.vercel.app`; no custom domain) |
-| Deployed revision | **`b436f11`** (`dpl_H5DhAsrFDKWhFDTto5dAgLDmKgMd`, target production, `READY`): the first Sequencer build. It is the last verified production deployment and the rollback target. The reviewed build is at `https://footfall-ocd3m66x3-bibidees-projects.vercel.app` (a public preview of the implementation commit `f8b0919`) (preview deployment, public) |
+| Deployed revision | **`7ee0d50`** (`dpl_8ePJxbxbBtpTizRbMW9sL49dmWUd`, production), verified on the live origin (live check, pages 16/16, evidence 14/14, accessibility 16/16, judge walk 17/17). The previous deployment `dpl_H5DhAsrFDKWhFDTto5dAgLDmKgMd` (`b436f11`) is the rollback target. The reviewed build is at `https://footfall-ocd3m66x3-bibidees-projects.vercel.app` (a public preview of the implementation commit `f8b0919`) (preview deployment, public) |
 | Mainnet contract | [`0x5f76accd3f22a8d94e5b34f00858646717c6a471`](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract), chain 1990, deployed at block 12,204,931 in [`0x5da90fcf…d20b7`](https://mainnet.qie.digital/tx/0x5da90fcf4c45b373fff7fb2d00b178e9a8e50dc4065a0a02cbdc5baa96fd20b7) (2,353,426 gas), source verified. Bytecode check `scripts/verify-bytecode.js`: 5 of 5 on 29 Nov 2026 |
 | Settlement token | QUSDC `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`, 6 decimals |
 | Licence | MIT (`LICENSE`, added in this run) |

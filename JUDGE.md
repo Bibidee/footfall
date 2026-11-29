@@ -4,14 +4,12 @@
 
 | | |
 |---|---|
-| Live application | https://the-footfall.vercel.app (**read the note below the table first**) |
+| Live application | https://the-footfall.vercel.app (serves the build described here) |
 | Repository | https://github.com/Bibidee/footfall (public, `main`, MIT, `LICENSE`) |
 | Contract | [`0x5f76accd3f22a8d94e5b34f00858646717c6a471`](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract) on QIE Mainnet (chain 1990), source verified, deployed at block 12,204,931 |
 | Settlement token | QUSDC [`0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`](https://mainnet.qie.digital/address/0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5) (6 decimals) |
 | Track | Commerce & Real World (the recommended track; the owner makes the final choice, reasoning in `docs/HACKATHON_SUBMISSION.md`) |
 | Everything below is | **read-only.** Nothing asks for a wallet, a signature or a token |
-
-> **Which build is live (delete this box once `main` has been deployed to production).** The production site was last deployed from commit `b436f11`, the first Sequencer build, and **does not yet have** the evidence report, the integrity page, the exposure simulator, the programme explorer or the Security page that this guide walks through. The build described here is the head of `main` (implementation commit `f8b0919`); until it is deployed it is served, read-only and public, at **https://footfall-ocd3m66x3-bibidees-projects.vercel.app**: replace the host in any link below with that address. The owner's confirmation is all that is missing (`docs/HACKATHON_PHASE_07.md`, section 12).
 
 > **What is real and what is not.** The live programmes are **rehearsals**: run on mainnet through this interface with wallets the builder controls, a two-minute repeat interval and amounts of 0.01 to 0.03 QUSDC. They prove the mechanism works on the real chain. **They are not traction, and there is no external user.** The pages say so.
 

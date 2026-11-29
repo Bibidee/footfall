@@ -302,7 +302,7 @@ Run on 29 Nov 2026 against the commit named in section 12.
 
 ## 12. Production deployment (07.12)
 
-**Not performed. It needs the owner's explicit confirmation of the exact commit (directive 07.11), and this record is the single request for it.**
+**Performed on 29 Nov 2026 after the owner's explicit instruction to merge and push `main`: `main` at `7ee0d50` was pushed (a fast-forward from `b436f11`) and Vercel deployed it to production as `dpl_8ePJxbxbBtpTizRbMW9sL49dmWUd`.** Verified on the production origin `https://the-footfall.vercel.app`: `scripts/verify-live.js` (headers on every route, the policy enforced by a real browser, caching, privacy, input handling) all pass on a re-run (the first run, during the rollout, had one transient caching failure); `verify-mainnet-ui.js` 16 of 16; `verify-mainnet-evidence.js` 14 of 14; `verify-mainnet-a11y.js` 16 of 16 pages; `verify-judge-path.js` 17 of 17. The previous deployment `dpl_H5Dh…KgMd` remains the rollback target. The text below is the request as it stood before the instruction.
 
 | Item | State on 29 Nov 2026 |
 | --- | --- |
