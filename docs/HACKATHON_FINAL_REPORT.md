@@ -1,4 +1,6 @@
-# Footfall: final report, Phases 01 to 08
+# Footfall: final report, Phases 01 to 08 and the final remediation
+
+> **Current status (29 Nov 2026, after the final remediation).** The six findings of the final review are corrected, tested and deployed: see [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md). The authoritative statement of what is deployed, its revision, deployment id, rollback target and production checks is [`RELEASE.md`](RELEASE.md). Sections below were written before that work; where they say production serves an earlier build or that `main` was not pushed, that was true then and is **not** true now.
 
 Recorded on 29 Nov 2026. This is the consolidated record of the eight-phase implementation: what exists, what was tested and how, what is deployed, and what is **not** done. Where something was not executed, not verified, or is the owner's to do, it says so. The per-phase records are `docs/HACKATHON_PHASE_01.md` to `08`; this report does not replace them, and it does not repeat their tables.
 
@@ -10,16 +12,16 @@ Recorded on 29 Nov 2026. This is the consolidated record of the eight-phase impl
 | --- | --- |
 | Repository | https://github.com/Bibidee/footfall (public) |
 | Default branch | `main` (verified: the remote's `HEAD` points at `refs/heads/main`) |
-| Final commit | the head of local `main` (`git log -1 main`; the implementation is `f8b0919`, and the commits after it are documentation only). The exact hash is in the message that accompanies this report |
+| Final commit | The implementation is `daac71d` (with `b3ec338`, `f898507`, `802e614`); documentation-only commits follow it. The exact heads are in `RELEASE.md` |
 | Working tree | clean after the final commit |
-| Remote synchronisation | `origin/main`, the development branch and local `main` are all at `7ee0d50` (pushed on the owner's instruction) |
+| Remote synchronisation | `origin/main` and local `main` are in step (see `RELEASE.md`) |
 | Canonical production URL | https://the-footfall.vercel.app (alias of `footfall-dusky.vercel.app`; no custom domain) |
-| Deployed revision | **`7ee0d50`** (`dpl_8ePJxbxbBtpTizRbMW9sL49dmWUd`, production), verified on the live origin (live check, pages 16/16, evidence 14/14, accessibility 16/16, judge walk 17/17). The previous deployment `dpl_H5DhAsrFDKWhFDTto5dAgLDmKgMd` (`b436f11`) is the rollback target. The reviewed build is at `https://footfall-ocd3m66x3-bibidees-projects.vercel.app` (a public preview of the implementation commit `f8b0919`) (preview deployment, public) |
+| Deployed revision | See `RELEASE.md`: production is built from `main` by the Vercel Git integration; the deployment id, the rollback target and the checks run against it are recorded there |
 | Mainnet contract | [`0x5f76accd3f22a8d94e5b34f00858646717c6a471`](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract), chain 1990, deployed at block 12,204,931 in [`0x5da90fcf…d20b7`](https://mainnet.qie.digital/tx/0x5da90fcf4c45b373fff7fb2d00b178e9a8e50dc4065a0a02cbdc5baa96fd20b7) (2,353,426 gas), source verified. Bytecode check `scripts/verify-bytecode.js`: 5 of 5 on 29 Nov 2026 |
 | Settlement token | QUSDC `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`, 6 decimals |
 | Licence | MIT (`LICENSE`, added in this run) |
 
-**Remaining owner actions** (details in `docs/HACKATHON_PHASE_08.md` section 4): authorise the production deployment naming the commit; record the demo video; prepare the team presentation; choose one track; write the team and contribution information; submit before 23:59 CET on 30 Nov 2026; confirm the licence holder's name; decide whether to buy an independent contract review; authorise any further mainnet transaction (wallets, maximum QUSDC, maximum gas) if a rehearsal of the final interface is wanted.
+**Remaining owner actions** (current list in `RELEASE.md`): record the demo video; prepare the team presentation; choose one track; write the team and contribution information; submit before 23:59 CET on 30 Nov 2026; confirm the licence holder's name; decide whether to buy an independent contract review; authorise any further mainnet transaction (wallets, maximum QUSDC, maximum gas) if a rehearsal of the final interface is wanted.
 
 ## B. Phase completion
 
@@ -88,7 +90,7 @@ Classification: **Passed**, **Passed with documented limitations**, **Blocked**,
 * **Implemented.** `README.md` rewritten to the directive's 22 points with screenshots of the final build; `JUDGE.md` (a three-minute read-only path, checked by `scripts/verify-judge-path.js`, 17 of 17); `docs/DIFFERENTIATION.md` (sources read on 29 Nov, milestone funding not claimed as new); `docs/DEMO_SCRIPT.md`, `docs/PITCH.md`, `docs/ROADMAP.md`; `docs/HACKATHON_SUBMISSION.md` written against the **official rules** read from the site (deadline 23:59 CET on 30 Nov; weights 30/25/15/15/15, not the directive's 2025 four-category split; half of any prize depends on traction after the deadline); `LICENSE` (MIT); 33 real screenshots; `docs/HACKATHON_PHASE_08.md` with the assessment.
 * **Decisions.** Nothing is submitted and no representation is made for the owner; one track is recommended (Commerce & Real World) and the owner chooses; the team and contribution text is left to the owner; scores are self-assessed and given with ranges.
 * **Tests.** Every link in the documents was checked (relative links 0 broken; external links: all reachable except four routes that exist only in the new build, which resolve once it is deployed); the judge walk passes on real data.
-* **Limitations.** The demo video, the team presentation and the team text do not exist; the live site shows the earlier build until the owner deploys.
+* **Limitations.** The demo video, the team presentation and the team text do not exist; the live site showed the earlier build until `main` was pushed (done on 29 Nov 2026; see `RELEASE.md`).
 
 ## C. Design verification
 
@@ -212,7 +214,7 @@ What each participant actually experiences in the final build, and what is still
 | **Team presentation** | **Not produced** (owner) |
 | Track; team and contribution text; the form | The owner's |
 
-**Actual readiness assessment.** The product, the evidence and the documents are ready. **The submission is not ready** until the owner (1) authorises the production deployment, (2) records the video, (3) prepares the presentation, (4) writes the team and contribution text, and (5) chooses the track and submits. On my own scoring against the official weights the entry sits around **6.6 of 10** (a range of 5.9 to 7.5), held back by the absence of any external user, the missing audit, the narrow mechanism and the missing video; the table and reasoning are in `docs/HACKATHON_PHASE_08.md`.
+**Actual readiness assessment.** The product, the evidence and the documents are ready. **Technically it is ready to submit; the submission is not complete** until the owner (1) records the video, (2) prepares the team presentation, (3) writes the team and contribution text, and (4) chooses the track and submits. On my own scoring against the official weights the entry sits around **6.6 of 10** (a range of 5.9 to 7.5), held back by the absence of any external user, the missing audit, the narrow mechanism and the missing video; the table and reasoning are in `docs/HACKATHON_PHASE_08.md`.
 
 ## J. Unresolved issues
 
@@ -220,7 +222,7 @@ What each participant actually experiences in the final build, and what is still
 
 **Financial authorisations still required.** None were requested and no funds were spent or transactions broadcast in Phases 01 to 08. If the owner wants the **write paths of the final interface** shown on mainnet (the last such run, programme #3 on 27 Nov 2026, used the interface from before Phase 02), the smallest useful rehearsal is described in `docs/HACKATHON_PHASE_07.md` section 13: six wallets, at most 0.1 QUSDC and about 0.05 QIE of gas, labelled a rehearsal.
 
-**Deployment actions not completed.** **The production site has not been updated**: it serves `b436f11`. Deploying this run's commits means pushing `main`, which deploys production at once through the Vercel Git integration; that push needs the owner's explicit confirmation naming the commit (`docs/HACKATHON_PHASE_07.md` section 12). `main` has therefore **not been pushed** by this run: the development branch was updated with each verified phase (fast-forward only), and the reviewed build is live on its preview deployment, against which every read-only check was run.
+**Deployment actions not completed.** None. `main` was pushed on the owner's instruction and production was built from it; the current deployment and its verification are in `RELEASE.md`.
 
 **External integrations unavailable.** QIEDEX (no documented router or quote interface), QIE Safe (the canonical Safe contracts are not on QIE Mainnet at their standard addresses), QIE oracles (not applicable), and QIE Wallet itself (no device or extension was available to this environment).
 

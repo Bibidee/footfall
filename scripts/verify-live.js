@@ -184,7 +184,8 @@ function headerProblems(h) {
   {
     const { ctx, page } = await open({ width: 390, height: 844 });
     const waits = {
-      "/": () => page.locator('[data-replay="done"]').waitFor({ timeout: 90000 }),
+      // On a phone the instrument starts when it scrolls into view, so bring it into view first (the check is still that the replay finishes).
+      "/": async () => { await page.locator("[data-replay]").first().scrollIntoViewIfNeeded(); await page.locator('[data-replay="done"]').waitFor({ timeout: 90000 }); },
       "/create": () => page.getByRole("heading").first().waitFor(),
       "/integrate": () => page.getByRole("heading").first().waitFor(),
       "/program/1": () => page.locator("[data-ledger-row]").first().waitFor({ timeout: 60000 }),
@@ -205,8 +206,10 @@ function headerProblems(h) {
     check("phone (390 px): none of the six pages scrolls sideways", wide.length === 0, wide.join(", ") || "6/6");
     note("timing: navigation timing at 390 px from this sandbox (ms, mainnet data included)", timing.join(" | "));
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.locator("[data-replay]").first().scrollIntoViewIfNeeded(); // the instrument starts when it is in view
     await page.locator('[data-replay="done"]').waitFor({ timeout: 90000 });
     await page.waitForTimeout(1200);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `${OUT}/live-landing-phone.png`, fullPage: true });
     await ctx.close();
   }

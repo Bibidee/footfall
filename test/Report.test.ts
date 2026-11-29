@@ -388,6 +388,17 @@ describe("web/lib/report: checking an export against the chain, by category", ()
     expect(by(own(z).checks, "activations-internal").detail).to.match(/below the minimum/);
   });
 
+  it("a refunded tier is an unearned one: a settled programme (tier 1 claimed, tier 2 refunded) is consistent with its activations", () => {
+    const r = file();
+    r.state.tiers = [{ tier: 1, state: "claimed" }, { tier: 2, state: "refunded" }];
+    r.state.money = { ...r.state.money, earnedUnclaimed: "0", locked: "0", claimed: "5000000", refunded: "20000000", remaining: "0" };
+    const c = own(r).checks;
+    expect(by(c, "money-tiers").outcome).to.equal("consistent");
+    expect(by(c, "derived").outcome).to.equal("consistent");
+    r.state.tiers[1].state = "claimed"; // claimed although only two wallets activated: tier 2 needs four
+    expect(by(own(r).checks, "derived").outcome).to.equal("mismatch");
+  });
+
   it("when the node cannot answer for the snapshot block the file says so and is not compared with the present", async () => {
     const present = stateOf({ escrow: { claimed: U(25), remaining: 0n, locked: 0n } }); // the present differs, legitimately
     const c = chainOf({ hist: "fail", latest: present });

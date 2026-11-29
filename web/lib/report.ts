@@ -289,7 +289,8 @@ export function verifyReportFile(text: string): { checks: FileCheck[]; ok: boole
     add("activations-internal", "E", actLabel, bad.length ? "mismatch" : "consistent", bad.length ? bad.join("; ") + "." : `${acts.length} activation record${acts.length === 1 ? "" : "s"} satisfy the interval, minimum, window and roster rules. They are not yet compared with the chain.`);
     const thresholdOk = typeof r.state?.activatedWallets === "number" ? r.state.activatedWallets === acts.length : undefined;
     const states = (r.state?.tiers ?? []).map((t: any) => t?.state);
-    const earnedTier = (n: number, thr: number) => states[n - 1] !== undefined && states[n - 1] !== "unmet" ? acts.length >= thr : states[n - 1] === "unmet" ? acts.length < thr : true;
+    // Earned or claimed means the threshold was reached; unmet or refunded (a refund is only possible for a tier that was never earned) means it was not.
+    const earnedTier = (n: number, thr: number) => { const st = states[n - 1]; return st === "earned" || st === "claimed" ? acts.length >= thr : st === "unmet" || st === "refunded" ? acts.length < thr : true; };
     const derivedBad: string[] = [];
     if (thresholdOk === false) derivedBad.push(`the file says ${r.state.activatedWallets} activated wallets and lists ${acts.length} activation records`);
     if (!earnedTier(1, term.tier1.threshold)) derivedBad.push("tier 1's state does not follow from the number of activations");
