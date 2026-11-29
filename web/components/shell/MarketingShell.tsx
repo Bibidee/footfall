@@ -21,6 +21,7 @@ function Footer() {
         <p className="silk">Product</p>
         <Link className="link inline-flex min-h-10 w-fit items-center" href="/programmes">Explore programmes</Link>
         <Link className="link inline-flex min-h-10 w-fit items-center" href="/create">Create a programme</Link>
+        <Link className="link inline-flex min-h-10 w-fit items-center" href="/app/reports">Evidence and reports</Link>
       </nav>
       <nav aria-label="Developers" className={group}>
         <p className="silk">Developers</p>

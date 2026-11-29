@@ -338,6 +338,26 @@
   }
 }
 
+/* A horizontal scroller is a containing block. Hidden screen-reader text is absolutely positioned (Tailwind's sr-only); without a positioned
+   scroller it sits at its natural place inside a wide table or list, thousands of pixels to the right, outside the scroller's clip, and
+   widens the whole page. This was the ticker with reduced motion and the simulator's sensitivity table at 1024 px. An element that is already
+   positioned by a class (absolute, fixed, sticky, relative) is left alone. */
+.overflow-x-auto:not(.absolute):not(.fixed):not(.sticky):not(.relative) { position: relative; }
+
+/* Printing an evidence report (or saving it as a PDF from the print dialog): the report, not the application around it. White paper, no
+   depth, nothing that cannot be printed; a record or a table row is never split across two pages. */
+@page { margin: 14mm; }
+@media print {
+  html, body { background: #fff !important; }
+  [data-evidence] { font-size: 10.5pt; }
+  [data-evidence] *, [data-evidence] .plate, [data-evidence] .well { box-shadow: none !important; }
+  [data-evidence] .plate { background: #fff !important; }
+  [data-evidence] [data-activation-row], [data-evidence] tr, [data-evidence] li { break-inside: avoid; }
+  [data-evidence] h2 { break-after: avoid; }
+  [data-evidence] a { color: inherit; text-decoration: none; }
+  [data-evidence] details:not([open]) { display: none; }
+}
+
 /* Route transition: a quick cross-fade. Exit is faster than enter; reduced motion removes it entirely. */
 ::view-transition-old(.page-fade) { animation: 120ms var(--ease-out) both vt-fade-out; }
 ::view-transition-new(.page-fade) { animation: 180ms var(--ease-out) 60ms both vt-fade-in; }

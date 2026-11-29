@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh pt-[env(safe-area-inset-top)]">
       <SkipLink />
-      <aside className="hidden w-[17rem] shrink-0 border-r border-rule bg-paper/60 lg:block">
+      <aside className="hidden w-[17rem] shrink-0 border-r border-rule bg-paper/60 lg:block print:hidden">
         <div className="sticky top-0 flex max-h-dvh flex-col gap-6 overflow-y-auto p-5">
           <Link href="/" aria-label="Footfall home" className="-ml-1 w-fit p-1"><Wordmark /></Link>
           <nav aria-label="Application" className="flex flex-col gap-1"><NavLinks pathname={pathname} orientation="side" /></nav>
@@ -63,19 +63,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <NetworkBanner />
-        <header className="border-b border-rule px-[max(1rem,env(safe-area-inset-left))] sm:px-6 lg:px-10">
+        <header className="border-b border-rule px-[max(1rem,env(safe-area-inset-left))] sm:px-6 lg:px-10 print:hidden">
           <div className="flex items-center justify-between gap-4 py-3">
             <Link href="/" aria-label="Footfall home" className="-ml-1 p-1 lg:invisible"><Wordmark /></Link>
             <WalletPill />
           </div>
           <nav aria-label="Application (compact)" className="-mx-1 flex gap-1 overflow-x-auto pb-1 lg:hidden"><NavLinks pathname={pathname} orientation="strip" /></nav>
         </header>
-        <div className="px-[max(1rem,env(safe-area-inset-left))] sm:px-6 lg:px-10"><WalletErrorBanner /></div>
+        <div className="px-[max(1rem,env(safe-area-inset-left))] sm:px-6 lg:px-10 print:hidden"><WalletErrorBanner /></div>
         <Suspense fallback={null}>
-          <main id="main" className="mx-auto w-full max-w-[74rem] flex-1 px-[max(1rem,env(safe-area-inset-left))] py-8 sm:px-6 md:py-10 lg:px-10">
+          <main id="main" className="mx-auto w-full max-w-[74rem] flex-1 px-[max(1rem,env(safe-area-inset-left))] py-8 sm:px-6 md:py-10 lg:px-10 print:max-w-none print:p-0">
             <ViewTransition default="none" update="page-fade"><div>{children}</div></ViewTransition>
           </main>
-          <footer className="mx-auto grid w-full max-w-[74rem] gap-3 border-t border-rule px-[max(1rem,env(safe-area-inset-left))] pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-mid sm:px-6 md:grid-cols-[1fr_auto] md:gap-12 lg:px-10">
+          <footer className="mx-auto grid w-full max-w-[74rem] gap-3 border-t border-rule print:hidden px-[max(1rem,env(safe-area-inset-left))] pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-mid sm:px-6 md:grid-cols-[1fr_auto] md:gap-12 lg:px-10">
             <p className="max-w-[64ch]">
               Footfall proves that enrolled wallets followed an agreed payment policy. It does not prove a wallet is a unique person or business, that a sale was real,
               or that demand is organic. Not independently audited; keep deposits small.

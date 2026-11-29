@@ -1192,6 +1192,177 @@ const qieServer = require("http").createServer((req, res) => {
     for (let i = consoleErrors.length - 1; i >= errorsBefore; i--) if (/net::ERR_FAILED/.test(consoleErrors[i])) consoleErrors.splice(i, 1);
   });
 
+  // ============================================================ R. Evidence: the public report, its exports, the file checker, the developer page
+  const R_SECTIONS = ["summary", "programme", "policy", "funding", "milestones", "activations", "payments", "integrity", "coverage", "limitations", "references"];
+  const download = async (page, testid) => {
+    const [d] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.getByTestId(testid).click()]);
+    const p = await d.path();
+    return { name: d.suggestedFilename(), body: fs.readFileSync(p, "utf8") };
+  };
+  let evidenceJson, evidenceName;
+  // What the chain itself says about the pilot programme right now (earlier blocks claim its tier and pay its last invoice, so nothing here is hard-coded).
+  const words = (hex) => hex.slice(2).match(/.{64}/g).map((w) => BigInt("0x" + w));
+  const idWord = (n) => BigInt(n).toString(16).padStart(64, "0");
+  const chainEscrow = async (id) => words(await rpc("eth_call", [{ to: seed.footfall, data: sel("escrow(uint256)") + idWord(id) }, "latest"]));
+  const chainMerchant = async (id, w) => words(await rpc("eth_call", [{ to: seed.footfall, data: sel("getMerchant(uint256,address)") + idWord(id) + pad32(w) }, "latest"]));
+  const pilotRoster = [A.m1, A.m2, A.m3, A.m4, A.m5];
+  const chainStatuses = async (id) => (await Promise.all(pilotRoster.map((w) => chainMerchant(id, w)))).map((m) => (m[1] === 1n ? "activated" : m[2] > 0n ? "paid-once" : "no-payment"));
+  const { encodeAbiParameters, keccak256 } = require("viem");
+  const TERMS_ABI = [{ name: "funder", type: "address" }, { name: "beneficiary", type: "address" }, { name: "start", type: "uint64" }, { name: "end", type: "uint64" }, { name: "minGap", type: "uint64" }, { name: "minAmount", type: "uint128" }, { name: "threshold1", type: "uint32" }, { name: "amount1", type: "uint128" }, { name: "threshold2", type: "uint32" }, { name: "amount2", type: "uint128" }];
+  /** The policy hash of an evidence file's own contents, computed here with viem so a forged file can be made consistent with itself. */
+  const hashOf = (r) => { const p = r.programme, t = p.terms; return keccak256(encodeAbiParameters([{ type: "uint256" }, { type: "address" }, { type: "uint256" }, { type: "tuple", components: TERMS_ABI }, { type: "address[]" }], [BigInt(r.chain.id), r.contract.address, BigInt(p.id), { funder: p.funder, beneficiary: p.beneficiary, start: BigInt(t.startUnix), end: BigInt(t.endUnix), minGap: BigInt(t.minGapSeconds), minAmount: BigInt(t.minAmount), threshold1: t.tier1.threshold, amount1: BigInt(t.tier1.amount), threshold2: t.tier2.threshold, amount2: BigInt(t.tier2.amount) }, p.roster])); };
+  await safe("R1: the evidence report is public, complete, and separates contract state from what is derived", async () => {
+    const { ctx, page } = await open(browser); // no wallet at all
+    await page.goto(`${BASE}/program/${seed.pilotId}/report`, { waitUntil: "networkidle" });
+    await page.locator("[data-evidence]").waitFor({ timeout: 20000 });
+    const secs = await page.locator("[data-evidence-section]").evaluateAll((els) => els.map((e) => e.getAttribute("data-evidence-section")));
+    check("evidence: every required section is present, with no wallet connected", R_SECTIONS.every((s) => secs.includes(s)), secs.join(","));
+    const body = await text(page);
+    check("evidence: it names the programme, chain, contract, token, funder and builder", new RegExp(`Programme #${seed.pilotId}`).test(body) && /Local test chain/.test(body) && body.toLowerCase().includes(seed.footfall.toLowerCase()) && body.toLowerCase().includes(A.funder.toLowerCase()) && body.toLowerCase().includes(A.builder.toLowerCase()));
+    const layers = await page.locator("[data-layer]").evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute("data-layer")))]);
+    check("evidence: sections say whether they show contract state (exact) or information derived from events", layers.includes("state") && layers.includes("derived"), layers.join(","));
+    check("evidence: it says when it was generated (with the zone and the ISO time) and which block and chain time it reads", /\d{4}-\d\d-\d\dT\d\d:\d\d/.test(await page.locator("[data-generated-at]").innerText()) && /Block \d+/.test(await page.locator("[data-snapshot]").innerText()));
+    const outcome = await page.locator("[data-verification]").first().getAttribute("data-verification");
+    check("evidence: the policy hash is recomputed in the browser and the outcome is 'match' for a real programme", outcome === "match", outcome ?? "");
+    const money = Object.fromEntries(await page.locator("[data-money]").evaluateAll((els) => els.map((e) => [e.getAttribute("data-money"), e.getAttribute("data-exact")])));
+    const esc = await chainEscrow(seed.pilotId);
+    const want = { deposited: esc[0], earned: esc[1], locked: esc[2], claimed: esc[3], refunded: esc[4], remaining: esc[5] };
+    check("evidence: the six money figures equal the contract's escrow() exactly, in base units", Object.entries(want).every(([k, v]) => money[k] === v.toString()), `${JSON.stringify(money)} vs chain ${JSON.stringify(Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v.toString()])))}`);
+    const rows = await page.locator("[data-activation-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-status")));
+    const wantRows = await chainStatuses(seed.pilotId);
+    check("evidence: one activation record per enrolled wallet, each with the status the contract gives it", rows.length === 5 && JSON.stringify(rows) === JSON.stringify(wantRows), `${rows.join(",")} vs chain ${wantRows.join(",")}`);
+    const act = page.locator('[data-activation-row][data-status="activated"]').first();
+    const actText = await act.innerText();
+    check("evidence: an activated wallet shows its first and activating invoices, payers, amounts, times, the required and the actual interval and the transactions", /First qualifying payment/.test(actText) && /Activating payment/.test(actText) && /Required interval/.test(actText) && /Actual interval/.test(actText) && (await act.locator("a[href*='/tx/']").count()) >= 2);
+    check("evidence: it states what the rule does and does not establish", /does not (show|prove|establish)/i.test(await page.locator('[data-evidence-section="limitations"]').innerText()));
+    check("evidence: it makes no claim of a PDF download, only a print route", !/Download PDF/i.test(body));
+    await axe(page, "evidence report");
+    await ctx.close();
+  });
+  await safe("R2: the exports are exact, parse, and survive the checker", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/program/${seed.pilotId}/report`, { waitUntil: "networkidle" });
+    await page.locator("[data-evidence]").waitFor({ timeout: 20000 });
+    const j = await download(page, "export-json");
+    evidenceJson = j.body; evidenceName = j.name;
+    const r = JSON.parse(j.body);
+    check("export: the JSON is named for the programme", new RegExp(`footfall-programme-${seed.pilotId}-evidence.*\\.json$`).test(j.name), j.name);
+    check("export: it declares its schema, chain, contract and token with decimals", r.schema === "footfall.evidence/1" && r.chain.id === 31337 && r.contract.address.toLowerCase() === seed.footfall.toLowerCase() && r.token.decimals === 6, `${r.schema} ${r.chain?.id}`);
+    check("export: every token quantity is a decimal string", [r.programme.terms.minAmount, r.programme.terms.tier1.amount, r.state.money.deposited, ...r.qualifyingPayments.map((p) => p.amount)].every((x) => typeof x === "string" && /^\d+$/.test(x)));
+    check("export: the policy verification outcome is recorded as 'match'", r.programme.policy.verification.outcome === "match");
+    check("export: five roster wallets in order, as many activations as the chain has, and a limitations section", r.programme.roster.length === 5 && r.activations.length === (await chainStatuses(seed.pilotId)).filter((x) => x === "activated").length && r.limitations.length > 0);
+    const a = await download(page, "export-activations-csv");
+    const lines = a.body.trim().split(/\r?\n/);
+    check("export: the activation CSV has a header and one row per activated wallet", lines.length === 1 + r.activations.length && /^programme_id,merchant,qie_id,first_invoice_id/.test(lines[0]), `${lines.length} lines`);
+    const pay = await download(page, "export-payments-csv");
+    const statuses = await chainStatuses(seed.pilotId);
+    const wantPayments = statuses.reduce((n, st) => n + (st === "activated" ? 2 : st === "paid-once" ? 1 : 0), 0);
+    check("export: the payments CSV has one row per qualifying payment (two for each activated wallet, one for each wallet paid once)", pay.body.trim().split(/\r?\n/).length === 1 + r.qualifyingPayments.length && r.qualifyingPayments.length === wantPayments, `${r.qualifyingPayments.length} vs ${wantPayments} from the chain`);
+    await ctx.close();
+  });
+  await safe("R3: printing hides the application and keeps the evidence", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/program/${seed.pilotId}/report`, { waitUntil: "networkidle" });
+    await page.locator("[data-evidence]").waitFor({ timeout: 20000 });
+    await page.emulateMedia({ media: "print" });
+    const hidden = await page.evaluate(() => ({ aside: getComputedStyle(document.querySelector("aside")).display, header: getComputedStyle(document.querySelector("header")).display, bar: getComputedStyle(document.querySelector("[data-export-bar]")).display, evidence: getComputedStyle(document.querySelector("[data-evidence]")).display }));
+    check("print: the sidebar, the page header's wallet and the export buttons are hidden and the evidence is shown", hidden.aside === "none" && hidden.bar === "none" && hidden.evidence !== "none", JSON.stringify(hidden));
+    const pdf = await page.pdf({ format: "A4", printBackground: false });
+    const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    check("print: the browser produces a PDF of the report (a real print route, not a claim)", pdf.length > 5000 && pages >= 2, `${pdf.length} bytes, ${pages} pages`);
+    await page.emulateMedia({ media: "screen" });
+    await ctx.close();
+  });
+  await safe("R4: the file checker accepts the export and refuses every kind of damage", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/app/reports`, { waitUntil: "networkidle" });
+    await page.getByTestId("evidence-text").waitFor({ timeout: 15000 });
+    const run = async (body) => { await page.getByTestId("evidence-text").fill(body); await page.getByTestId("evidence-check").click(); await page.locator("[data-file-checks]").waitFor({ timeout: 10000 }); return page.locator("[data-file-checks] [data-check-id]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-check-id"), e.getAttribute("data-outcome")]))); };
+    let o = await run(evidenceJson);
+    check("checker: the genuine export passes every check (JSON, schema, shape, hash recomputed, money adds up)", ["parse", "schema", "shape", "hash", "money"].every((k) => o[k] === "pass"), JSON.stringify(o));
+    const tweak = (f) => { const r = JSON.parse(evidenceJson); f(r); return JSON.stringify(r); };
+    o = await run(tweak((r) => { r.programme.terms.minAmount = "1"; }));
+    check("checker: a changed minimum payment fails the hash check", o.hash === "fail", JSON.stringify(o));
+    o = await run(tweak((r) => { r.programme.roster.reverse(); }));
+    check("checker: a reordered roster fails the hash check", o.hash === "fail", JSON.stringify(o));
+    o = await run(tweak((r) => { r.programme.policy.hash = "0x" + "11".repeat(32); }));
+    check("checker: a replaced hash fails the hash check", o.hash === "fail", JSON.stringify(o));
+    o = await run(tweak((r) => { r.state.money.claimed = "1"; }));
+    check("checker: money that does not add up fails the money check", o.money === "fail", JSON.stringify(o));
+    o = await run(tweak((r) => { r.schema = "footfall.evidence/9"; }));
+    check("checker: an unknown version is refused before anything else is trusted", o.schema === "fail" && o.hash === undefined, JSON.stringify(o));
+    o = await run("not json at all");
+    check("checker: text that is not JSON fails at the first step", o.parse === "fail", JSON.stringify(o));
+    o = await run(evidenceJson);
+    await page.getByTestId("evidence-compare").click();
+    await page.locator('[data-check-id="chain"]').waitFor({ timeout: 15000 });
+    check("checker: the genuine export agrees with the chain it was read from", (await page.locator('[data-check-id="chain"]').getAttribute("data-outcome")) === "pass");
+    // A forged file that is consistent with itself: the minimum payment is changed and the hash recomputed to match. Only the chain can catch it.
+    const forged = tweak((r) => { r.programme.terms.minAmount = "1"; r.programme.policy.hash = hashOf(r); });
+    o = await run(forged);
+    check("checker: a forged file whose hash was recomputed to match passes its own checks, which is why the chain comparison exists", o.hash === "pass" && o.money === "pass", JSON.stringify(o));
+    await page.getByTestId("evidence-compare").click();
+    await page.locator('[data-check-id="chain"]').waitFor({ timeout: 15000 });
+    check("checker: comparing it with the chain catches the forgery and names what differs", (await page.locator('[data-check-id="chain"]').getAttribute("data-outcome")) === "fail" && /minimum amount/.test(await page.locator('[data-check-id="chain"]').innerText()));
+    // a real file upload, not only pasted text
+    await run("not json at all"); // so that a pass below can only come from the uploaded file
+    await page.getByTestId("evidence-file").setInputFiles({ name: evidenceName, mimeType: "application/json", buffer: Buffer.from(evidenceJson) });
+    await page.locator('[data-file-checks] [data-check-id="hash"][data-outcome="pass"]').waitFor({ timeout: 10000 });
+    check("checker: a file chosen from disk is checked the same way", true);
+    await axe(page, "evidence reports page");
+    await ctx.close();
+  });
+  await safe("R5: the reports page lists programmes, and QIE IDs are looked up only on request", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/app/reports`, { waitUntil: "networkidle" });
+    await page.locator("[data-reports-list] [data-report-link]").first().waitFor({ timeout: 20000 });
+    const links = await page.locator("[data-reports-list] [data-report-link]").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+    check("reports: every listed programme links to its evidence report", links.length >= 4 && links.every((h) => /^\/program\/\d+\/report$/.test(h)), links.join(","));
+    await page.goto(`${BASE}/program/${seed.pilotId}/report`, { waitUntil: "networkidle" });
+    await page.locator("[data-evidence]").waitFor({ timeout: 20000 });
+    const before = qieHits.length;
+    await page.waitForTimeout(1200);
+    check("reports: opening the evidence report asks the name service for nothing", qieHits.length === before);
+    await page.getByTestId("evidence-identity-lookup").click();
+    await page.locator("[data-identity-result]").waitFor({ timeout: 20000 });
+    check("reports: after the lookup the cohort shows the names the service knows, and the export records that a lookup was made", /demo-shop\.qie/.test(await page.locator("[data-evidence]").innerText()));
+    const j = JSON.parse((await download(page, "export-json")).body);
+    check("reports: the JSON then carries the QIE IDs found and says where they came from", j.identity?.source && j.activations.some((a) => a.qieId === "demo-shop.qie"));
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    check("reports: the application's navigation lists 'Evidence and reports'", (await page.getByRole("navigation", { name: "Application" }).getByRole("link", { name: "Evidence and reports" }).count()) === 1);
+    await page.goto(`${BASE}/program/${seed.pilotId}#reports`, { waitUntil: "networkidle" });
+    await page.getByTestId("open-evidence-report").click();
+    await page.locator("[data-evidence]").waitFor({ timeout: 20000 });
+    check("reports: the dashboard's Reports tab opens the evidence report", new RegExp(`/program/${seed.pilotId}/report$`).test(page.url()));
+    await ctx.close();
+  });
+  await safe("R6: the developer page says what exists, with verified references", async () => {
+    const { ctx, page } = await open(browser);
+    await page.goto(`${BASE}/integrate`, { waitUntil: "networkidle" });
+    const body = await text(page);
+    check("integrate: it explains the integration model (no server, no key; the contract is the API)", (await page.locator("[data-integration-model]").count()) === 1 && /no (Footfall )?server/i.test(body));
+    check("integrate: it says plainly that no npm package exists and the helper is copied from the repository", /no npm package/i.test(body) && (await page.locator("[data-no-package]").count()) === 1);
+    check("integrate: it shows payment-link construction, programme state retrieval, activation evidence retrieval and error handling", /\/pay\/\$\{programId\}\/\$\{invoiceId\}|\/pay\/<programme>\/<invoice>/.test(body) && /getActivationProgress/.test(body) && /explainError/.test(body) && /readEvidence|read-evidence/.test(body));
+    check("integrate: the contract address on the page is the one this build uses", body.toLowerCase().includes(seed.footfall.toLowerCase()));
+    const refs = await page.locator("[data-explorer-refs] a").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+    check("integrate: the explorer reference is a real link to the contract's verified source (on mainnet also the token and the deployment)", refs.length >= 1 && refs.every((h) => /^https:\/\//.test(h)), refs.join(","));
+    await axe(page, "integrate");
+    await ctx.close();
+  });
+  await safe("R7: the new pages do not widen the page, with reduced motion or without, on a phone or a desktop", async () => {
+    for (const reduced of [true, false]) for (const vp of [{ width: 390, height: 844 }, { width: 1024, height: 800 }, { width: 1280, height: 900 }]) {
+      const { ctx, page } = await open(browser, { reducedMotion: reduced, viewport: vp });
+      for (const path of [`/program/${seed.pilotId}/report`, `/app/reports`, `/integrate`, `/simulator`]) {
+        await page.goto(BASE + path, { waitUntil: "networkidle" });
+        if (path.endsWith("/report")) await page.locator("[data-evidence]").waitFor({ timeout: 20000 });
+        await page.waitForTimeout(400);
+        const o = await overflow(page);
+        check(`layout: ${path.replace(String(seed.pilotId), "N")} has no sideways overflow at ${vp.width} px${reduced ? " with reduced motion" : ""}`, o <= 0, `overflow ${o} px`);
+      }
+      await ctx.close();
+    }
+  });
+
   // ============================================================ C. keyboard, focus, motion, layout
   await safe("block 30", async () => {
     const { ctx, page } = await open(browser);

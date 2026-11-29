@@ -31,6 +31,11 @@ const ROUTES = [
   ["programme-stress-cohort", `/program/${seed.stressId}#cohort`],
   ["merchant-workspace", `/program/${seed.pilotId}/merchant`],
   ["checkout", `/pay/${seed.pilotId}/${seed.unpaidInvoice}`],
+  ["programme-evidence-report", `/program/${seed.pilotId}/report`],
+  ["programme-evidence-report-stress", `/program/${seed.stressId}/report`],
+  ["evidence-and-reports", "/app/reports"],
+  ["simulator", "/simulator"],
+  ["consent-link-invalid", "/consent"],
   ["integrate", "/integrate"],
   ["security", "/security"],
   ["not-found", "/no-such-page"],
@@ -51,6 +56,8 @@ const ROUTES = [
       await page.goto(BASE + path, { waitUntil: "networkidle" });
       if (path.includes("#")) { await page.waitForTimeout(300); }
       await page.locator("main#main, main").first().waitFor({ timeout: 20000 });
+      if (/\/report$/.test(path)) await page.locator("[data-evidence]").waitFor({ timeout: 30000 }); // measure the report, not its loading skeleton
+      if (path === "/app/reports") await page.locator("[data-reports-list]").waitFor({ timeout: 30000 });
       await page.waitForTimeout(path.startsWith("/program/") || path.startsWith("/pay") ? 1800 : 700);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       check(`${width}px ${name}: no horizontal overflow`, over <= 0, over > 0 ? `overflow ${over}px` : "");

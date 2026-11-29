@@ -1,7 +1,5 @@
 # Commercial strategy
 
-> **Status of this draft (28 Nov 2026):** written alongside Phase 06. The public evidence report (`/program/<id>/report`), the evidence-file checker (`/app/reports`) and the rewritten developer page that it refers to are added by the Phase 06 commits that follow; until then those paths do not exist in the application. Remove this note when they land.
-
 Status: a working hypothesis, written on 28 Nov 2026. **No customer has been interviewed, no pilot has been agreed, no revenue exists and no price has been tested.** Every number below is either arithmetic from a stated assumption or a question to be answered by a customer. Nothing here is a forecast.
 
 ## 1. What is being sold

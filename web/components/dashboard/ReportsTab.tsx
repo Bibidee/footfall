@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { analyse } from "@/lib/analytics";
 import { chain, TOKEN_SYMBOL } from "@/lib/config";
@@ -48,6 +50,11 @@ export function ReportsTab({ v }: { v: ProgramView }) {
   const text = useMemo(() => summaryText(v, now, typeof window === "undefined" ? "" : window.location.origin), [v, now]);
   return (
     <div className="flex flex-col gap-6" data-reports>
+      <section aria-labelledby="r-evidence" className="plate flex flex-col gap-3 rounded-xl p-5">
+        <h2 id="r-evidence" className="heading text-3xl md:text-4xl">Evidence report</h2>
+        <p className="max-w-[66ch] text-sm text-mid">The full public report for this programme: the terms and the policy hash recomputed, the money, every merchant&apos;s activation record with the payments behind it, the integrity observations and how complete the data is. Exports as JSON and CSV, and prints.</p>
+        <div><Button asChild><Link href={`/program/${v.id}/report`} data-testid="open-evidence-report">Open the evidence report</Link></Button></div>
+      </section>
       <div>
         <h2 className="heading text-3xl md:text-4xl">Programme summary</h2>
         <p className="mt-2 max-w-[66ch] text-sm text-mid">The terms, the state and the payment figures as plain text, read from the chain just now. Copy it into a document or a message.</p>

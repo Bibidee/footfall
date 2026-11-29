@@ -1,7 +1,5 @@
 # Onboarding: fund, join or integrate in a few minutes
 
-> **Status of this draft (28 Nov 2026):** written alongside Phase 06. The public evidence report (`/program/<id>/report`), the evidence-file checker (`/app/reports`) and the rewritten developer page that it refers to are added by the Phase 06 commits that follow; until then those paths do not exist in the application. Remove this note when they land.
-
 Footfall pays a builder only when the contract itself records enough enrolled merchants being paid twice, a set time apart. This page is the short path for each of the four people who touch a programme. Address, token and network are on the home page and on `/integrate`; the network is **QIE mainnet (chain 1990)** and the token is **QUSDC (6 decimals)**.
 
 **You need**: a wallet (QIE Wallet or any wallet that speaks EIP-1193), a little QIE for gas (a transaction costs a few thousandths of a QIE) and, if you pay or fund, QUSDC. Footfall links to QIE's own tools for getting QUSDC and integrates none of them.
@@ -11,7 +9,7 @@ Nobody can use Footfall to move your funds without a signature from you, and Foo
 ## Funder (the organisation paying for activation)
 
 1. Open `/simulator` and try your numbers. It shows, in plain arithmetic, the cheapest way anyone could force each tier and how that compares with what the tier pays. Nothing is written anywhere.
-2. Open `/create`, choose **Commercial pilot** (or **Rehearsal** to see the whole mechanism in half an hour), and give the builder and the merchant wallets (paste or upload a CSV; a `.qie` name resolves through QIE ID).
+2. Open `/create`, choose **Commercial pilot** (or **Rehearsal** to see the whole mechanism in half an hour), and give the builder and the merchant wallets (paste them, or import a CSV file, which is read in your browser and goes nowhere; a `.qie` name resolves through QIE ID).
 3. Read the review step. It states each rule in a sentence, the total you commit and what happens to money that is not earned.
 4. Optionally ask each merchant to sign a consent message: the review step produces a link for each wallet and a place to paste the signed replies.
 5. Approve, then create. The app reads the programme back from the chain and compares the policy hash with your terms before it tells you it worked. If a step stalls, it says whether anything was sent and offers to check rather than send again.
@@ -49,6 +47,6 @@ Open the link, connect a wallet, approve exactly the amount, pay. The receipt ca
 ## When something looks wrong
 
 * *The page says the history is incomplete.* The explorer index was unavailable; state is exact, the activity list is not. The report says so.
-* *Your wallet is on the wrong network.* A banner says so and every action stays disabled until you switch.
+* *Your wallet is on the wrong network.* The wallet card says so and offers the switch; every action stays disabled until you switch. (A build that is not QIE Mainnet also says so, in a banner on every page.)
 * *You switched account in your wallet.* The app notices and refuses to send a transaction from an account it did not show you.
 * *A transaction was sent but the app lost track of it.* Use **Check again**; the explorer link is on screen. Do not send it twice.

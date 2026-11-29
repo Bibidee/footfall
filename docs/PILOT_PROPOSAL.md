@@ -1,7 +1,5 @@
 # Proposed pilot: payment-based merchant activation
 
-> **Status of this draft (28 Nov 2026):** written alongside Phase 06. The public evidence report (`/program/<id>/report`), the evidence-file checker (`/app/reports`) and the rewritten developer page that it refers to are added by the Phase 06 commits that follow; until then those paths do not exist in the application. Remove this note when they land.
-
 > **This is a proposal.** It has not been requested, reviewed, approved, endorsed or funded by QIE, QIE Wallet, QIE ID, QIEDEX or any other organisation, and as of 28 Nov 2026 nobody has agreed to run it. It is written so that an ecosystem growth team, QIE's or another's, could read it in a few minutes, change the numbers, and say yes or no. The three programmes already on QIE mainnet are rehearsals run with wallets the builder controls and are not evidence of adoption (`docs/MAINNET_E2E.md`).
 
 ## 1. What the pilot tests

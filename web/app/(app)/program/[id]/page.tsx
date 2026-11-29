@@ -80,6 +80,7 @@ export default function ProgrammePage({ params }: { params: Promise<{ id: string
           <div className="flex flex-wrap items-center gap-2">
             <ReadStamp fetchedAt={v.fetchedAt} refreshing={p.refreshing} onRefresh={p.refresh} />
             <CopyButton value={typeof window !== "undefined" ? window.location.href.split("#")[0] : ""} label="Copy link" />
+            <Button asChild variant="quiet" size="sm"><Link href={`/program/${id}/report`}>Evidence report</Link></Button>
             <Button asChild variant="quiet" size="sm"><Link href={`/program/${id}/merchant`}>Merchant view</Link></Button>
           </div>
         </div>

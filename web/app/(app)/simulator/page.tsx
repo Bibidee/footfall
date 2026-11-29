@@ -77,7 +77,7 @@ export default function Simulator() {
         Change the reward terms and see, at once, what they release against the payments that unlock them. It runs in your browser and sends nothing anywhere.
       </PageHeader>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <p className="silk">Start from</p>
