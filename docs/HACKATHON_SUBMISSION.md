@@ -101,13 +101,13 @@ Open `/program/3/report`: the policy hash is recomputed in the browser and says 
 
 | What | Result |
 |---|---|
-| Contract, differential fuzz, library and data-layer tests (`npm test`) | **507 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
+| Contract, differential fuzz, library and data-layer tests (`npm test`) | **508 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
 | Contract coverage by its own 46 tests | `Footfall.sol`: 100% of statements, branches, functions and lines |
 | Mutation check (30 mutants, re-run in full) | **29 of 29 behaviour-changing mutants killed by each of two suites**; the 30th is an equivalent mutant |
 | Static analysis (Slither 0.11.6) | 7 informational or low results; no high or medium |
 | Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **416 of 416** |
 | Responsive layout (29 routes and states at six widths, 360 to 1920 px) | **318 of 318** |
-| Mainnet, read-only: evidence report against an independent read of programme #3 | **14 of 14** |
+| Mainnet, read-only: evidence report against an independent read of programme #3 | **18 of 18** |
 | Mainnet, read-only: pages against an independent read of programme #1 | **16 of 16** |
 | Mainnet, read-only: accessibility scan of 16 pages with real data | 16 of 16 pages with no serious or critical finding |
 | Deployed bytecode against the source | 5 of 5 |

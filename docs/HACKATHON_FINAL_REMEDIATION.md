@@ -1,6 +1,6 @@
 # Final release remediation: six findings, corrected
 
-Recorded on 29 Nov 2026 against the reviewed commit `14830fd`. The corrections are implemented in commits `b3ec338`, `f898507`, `802e614` and `daac71d` on `main`; the deployed revision and the production checks are in [`RELEASE.md`](RELEASE.md). **Status: all six corrected and tested. Documented limitations remain (section 8).**
+Recorded on 29 Nov 2026 against the reviewed commit `14830fd`. The corrections are implemented in commits `b3ec338`, `f898507`, `802e614` and `daac71d` on `main`, and two defects that only the production run against real mainnet data could show were fixed afterwards in `5803d69` and `925c959` (section 7); the deployed revision and the production checks are in [`RELEASE.md`](RELEASE.md). **Status: all six corrected and tested. Documented limitations remain (section 8).**
 
 ## 1. Evidence snapshot consistency
 
@@ -22,7 +22,7 @@ Recorded on 29 Nov 2026 against the reviewed commit `14830fd`. The corrections a
 
 **Files.** `web/lib/report.ts`, `web/components/report/FileChecker.tsx`, `test/Report.test.ts`, `scripts/e2e-ui.js`, `scripts/verify-mainnet-evidence.js`.
 
-**Tests (17 new, 41 in the file).** Altered activation records (payer, amount, time, invoice); fabricated, wrong-event, wrong-payer, reverted and wrong-contract transaction references; wrong claim amount and tier; arithmetic that is consistent but false (caught only by the chain); impossible figures, each by name; a valid hash with false operational evidence; an unreadable historical block (unavailable, not mismatch, and not compared with the present); a legitimate historical file after the live state moved on (still verified); a wallet activated after the snapshot, and an omitted one; a different programme; an unreadable chain; the receipt bound.
+**Tests (18 new, 42 in the file).** Altered activation records (payer, amount, time, invoice); fabricated, wrong-event, wrong-payer, reverted and wrong-contract transaction references; wrong claim amount and tier; arithmetic that is consistent but false (caught only by the chain); impossible figures, each by name; a valid hash with false operational evidence; an unreadable historical block (unavailable, not mismatch, and not compared with the present); a legitimate historical file after the live state moved on (still verified); a wallet activated after the snapshot, and an omitted one; a different programme; an unreadable chain; the receipt bound.
 
 ## 3. Uncertain funding transaction messaging and recovery
 
@@ -58,13 +58,20 @@ Recorded on 29 Nov 2026 against the reviewed commit `14830fd`. The corrections a
 
 | Check | Result (29 Nov 2026) |
 |---|---|
-| Unit, integration, contract and fuzz (`npm test`) | **507 passing, 1 pending** (the live QIE ID check, which needs `LIVE=1`); was 456 before this work. The 51 new tests are in `Snapshot` 18, `TxRecovery` 6, `Report` 17, `Funding` 10 |
+| Unit, integration, contract and fuzz (`npm test`) | **508 passing, 1 pending** (the live QIE ID check, which needs `LIVE=1`); was 456 before this work. The 52 new tests are in `Snapshot` 18, `TxRecovery` 6, `Report` 18, `Funding` 10 |
 | Typecheck (root and `web`) | clean |
 | Production build | succeeds; programme route first-load JS 241 kB (was 238 kB), report 248 kB |
 | Browser suite (Chromium, seeded local chain, two nodes, accessibility scans) | **416 of 416** (was 414; the first run of this version failed 3: two stale message assertions and one persistent receipt that still said "Recorded"; fixed and re-run in full) |
 | Responsive (29 routes and states at six widths) | **318 of 318** |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | Secret scan of tracked files | nothing found; `.env` and key files not tracked |
+
+**Two defects found only by running the new checker against settled mainnet programme #3 on the deployed site, and fixed:**
+
+1. A refunded tier was treated as earned (`derived` reported a mismatch on a legitimate file). A refund is only possible for a tier that was never earned. The local fixtures only had unmet tiers, so no test caught it; a regression test now covers a settled programme (`5803d69`).
+2. Transaction references were all reported *Unavailable* in the browser, because the viem receipt helper failed through the app's guarded transport. The raw `eth_getTransactionReceipt` answer is now used, and the browser suite requires the financial state, activation records and transactions to be *Verified* on the local chain (`925c959`). The earlier local suite had accepted "unavailable" for transactions; that assertion was too loose and is tightened.
+
+The live check's phone step now brings the landing instrument into view before waiting for its replay to finish (on a phone the instrument starts when it scrolls into view; the previous deployment behaves identically, so this is a script assumption, not a regression).
 
 Production checks are in `RELEASE.md`.
 

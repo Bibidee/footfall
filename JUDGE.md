@@ -60,20 +60,20 @@ All five payments were made by **one** wallet ([`0x3a9b7e…aF69e1`](https://mai
 
 1. **On the explorer.** Open the contract's [*Read contract*](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=read_contract) tab and call `escrow(3)`, `getProgram(3)`, `getMerchant(3, 0xe800dBE0C17164ec88592a1B36B3BDba022882C1)`. The figures equal the report's. The policy hash is `keccak256(abi.encode(chainId, contract, programId, terms, roster))` (`docs/POLICY_ENCODING.md`).
 2. **From the repository, read-only, no key.** `npm ci`, then `npx ts-node examples/read-evidence.ts --programme 3 --from-block 12209000` prints the programme, every wallet's activation record and the transaction behind each qualifying payment, from any QIE node.
-3. **Compare the page with an independent read.** `BASE=https://the-footfall.vercel.app PROGRAMME=3 node scripts/verify-mainnet-evidence.js` (Playwright; behind a proxy set `HTTPS_PROXY`) reads the chain directly with viem and the contract's ABI and compares it with the report page, the JSON and CSV exports, and the file checker, including a copy with one term altered that the checker must refuse. 14 of 14 checks passed on 29 Nov 2026.
+3. **Compare the page with an independent read.** `BASE=https://the-footfall.vercel.app PROGRAMME=3 node scripts/verify-mainnet-evidence.js` (Playwright; behind a proxy set `HTTPS_PROXY`) reads the chain directly with viem and the contract's ABI and compares it with the report page, the JSON and CSV exports, and the file checker, including a copy with one term altered that the checker must refuse. 18 of 18 checks passed on 29 Nov 2026 against the deployed site.
 4. **Check a file somebody sent you.** [`/app/reports`](https://the-footfall.vercel.app/app/reports) recomputes the hash from the terms and roster in an exported file and compares it with the chain.
 
 ## Test evidence
 
 | What | Result |
 |---|---|
-| Contract, differential fuzz, library and data-layer tests (`npm test`) | **507 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
+| Contract, differential fuzz, library and data-layer tests (`npm test`) | **508 passing**, 1 pending (the live QIE ID service check, which needs `LIVE=1`) |
 | Contract coverage by its own 46 tests | `Footfall.sol`: 100% of statements, branches, functions and lines |
 | Mutation check (30 mutants, re-run in full) | **29 of 29 behaviour-changing mutants killed by each of two suites**; the 30th is an equivalent mutant |
 | Static analysis (Slither 0.11.6) | 7 informational or low results; no high or medium |
 | Browser suite (Chromium, seeded local chain, two RPC nodes, 31 accessibility scans) | **416 of 416** |
 | Responsive layout (29 routes and states at six widths, 360 to 1920 px) | **318 of 318** |
-| Mainnet, read-only: evidence report against an independent read of programme #3 | **14 of 14** |
+| Mainnet, read-only: evidence report against an independent read of programme #3 | **18 of 18** |
 | Mainnet, read-only: pages against an independent read of programme #1 | **16 of 16** |
 | Mainnet, read-only: accessibility scan of 16 pages with real data | 16 of 16 pages with no serious or critical finding |
 | Deployed bytecode against the source | 5 of 5 |
