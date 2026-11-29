@@ -1,5 +1,7 @@
 # Test report (Phase 2: interface)
 
+> **This file is a dated log of the interface's test runs, oldest first. Its tallies were true on the day each section was written and are not the current ones.** The current numbers, with the command that produced each, are in `docs/HACKATHON_FINAL_REPORT.md` (sections C to E) and `docs/HACKATHON_PHASE_07.md` section 10.
+
 Everything below was run in a real Chromium (Playwright) against the code at the commit that contains this file. Nothing is simulated except the wallet: the browser tests inject a thin EIP-1193 wallet that forwards JSON-RPC to the unlocked accounts of a local Hardhat node, so every transaction goes through the real helper and the real contract. No private keys are involved.
 
 ## Summary
