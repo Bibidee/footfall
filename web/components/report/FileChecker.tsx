@@ -49,13 +49,10 @@ export function FileChecker() {
       contract: read.address,
       stateAt: (id, blockNumber) => loadState(read, id, { blockNumber, attempts: 2 }),
       receipt: async (hash) => {
-        try {
-          const r = await read.publicClient.getTransactionReceipt({ hash });
-          return { status: r.status, blockNumber: r.blockNumber, logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })) };
-        } catch (e) {
-          if ((e as Error)?.name === "TransactionReceiptNotFoundError") return undefined;
-          throw e;
-        }
+        // The raw JSON-RPC answer: `null` means the node knows no such transaction; an error means it could not be asked.
+        const r = (await read.publicClient.request({ method: "eth_getTransactionReceipt", params: [hash] } as never)) as null | { status?: string; blockNumber: string; logs: { address: string; topics: string[]; data: string }[] };
+        if (!r) return undefined;
+        return { status: r.status === "0x1" ? "success" : "reverted", blockNumber: BigInt(r.blockNumber), logs: r.logs.map((l) => ({ address: l.address, topics: l.topics as `0x${string}`[], data: l.data as `0x${string}` })) };
       },
     };
     let chk: FileCheck[];
