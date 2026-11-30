@@ -1,6 +1,6 @@
 # Roadmap after the hackathon
 
-**Everything below is planned. None of it is built, and none of it is claimed as a feature.** What exists today is in `README.md` and `docs/archive/HACKATHON_FINAL_REPORT.md`. The order follows what has to be true before the next step is worth taking: someone outside the project must use it, and an independent party must review the contract, before the product grows.
+**Everything below is planned. None of it is built, and none of it is claimed as a feature.** What exists today is in `README.md` and `docs/RELEASE.md`. The order follows what has to be true before the next step is worth taking: someone outside the project must use it, and an independent party must review the contract, before the product grows.
 
 ## First 30 days
 
@@ -8,8 +8,8 @@
 |---|---|---|
 | **Independent merchant and funder validation** | Nobody outside the project has used Footfall. The first question is whether a funder can read a programme and a merchant can issue a payment request without help | At least three people who did not build it complete the funder, merchant or customer path from `docs/ONBOARDING.md`, with their consent to be recorded accurately, and what confused them is written down |
 | **Pilot recruitment** | The pilot proposal (`docs/PILOT_PROPOSAL.md`) is a proposal that nobody has agreed to | A named ecosystem team has read it and said yes or no, in writing |
-| **Native wallet testing** | The wallet flows were verified against a test shim that implements QIE Wallet's documented behaviour, not against QIE Wallet | The connect, switch-account, switch-network, reject and confirm checks in `docs/archive/HACKATHON_PHASE_05.md` have been run in the QIE Wallet extension and on a device |
-| **Security review** | The contract is self-reviewed, not independently audited, and the deposit recommendation depends on that | An independent reviewer is engaged and has the scope in `docs/AUDIT.md` and `docs/archive/HACKATHON_PHASE_07.md` |
+| **Native wallet testing** | The wallet flows were verified against a test shim that implements QIE Wallet's documented behaviour, not against QIE Wallet | The connect, switch-account, switch-network, reject and confirm checks have been run in the QIE Wallet extension and on a device |
+| **Security review** | The contract is self-reviewed, not independently audited, and the deposit recommendation depends on that | An independent reviewer is engaged and has the scope in `docs/AUDIT.md` |
 | **Reporting improvements** | The evidence report is the artefact a funder takes to a board | Feedback from the validation sessions is applied to the report's wording and exports |
 | **Onboarding improvements** | Same | The first-time path has no step that needs an explanation from the authors |
 

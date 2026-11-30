@@ -9,7 +9,7 @@ This is the single current statement of what is deployed. Other documents point 
 | Repository | https://github.com/Bibidee/footfall, default branch `main`, MIT |
 | Implementation commits | `b3ec338` snapshot-consistent reads and refresh gating; `f898507` scoped evidence checker; `802e614` transaction recovery; `daac71d` funding coverage; `5803d69` refunded-tier fix; `925c959` raw receipt reads |
 | **Verified deployment** | **`dpl_FS1ZdbLsX1HLps8Dc7eC5Zcc4GFY`**, production, state READY, built from `main` at **`925c959`** (created 29 Nov 2026) |
-| Later commits | Documentation only (this file and the numbers in other documents). Each redeploys production with the same code; the verification below was run on the deployment above, against the code that every later deployment also contains |
+| Later commits | Documentation only (this file, the numbers in other documents, and the removal of the build's working records from the repository). Each redeploys production with the same code; the verification below was run on the deployment above, against the code that every later deployment also contains |
 | Contract | `0x5f76accd3f22a8d94e5b34f00858646717c6a471`, QIE Mainnet (chain 1990), deployed at block 12,204,931, unchanged; bytecode equals `contracts/Footfall.sol` (5 of 5) |
 | Settlement token | QUSDC `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`, 6 decimals |
 | **Rollback target** | `dpl_9UbxxnwSNEXYzuAwJdYa4euRp9yK` (production, `main` at `14830fd`, the docs-only follow-up to `7ee0d50`, `dpl_8ePJxbxbBtpTizRbMW9sL49dmWUd`). Both carry the code before this remediation. In git, do not rewrite history: revert on `main`. Rolling back loses the snapshot reads, the scoped checker, transaction recovery and the funding coverage |
@@ -38,11 +38,11 @@ Not run: the mainnet write path of the final interface (no new mainnet spending 
 
 ## Known limitations
 
-See `docs/KNOWN_LIMITS.md` and section 8 of `docs/archive/HACKATHON_FINAL_REMEDIATION.md`.
+See `docs/KNOWN_LIMITS.md`.
 
 ## What the owner still has to do
 
-1. Record the demonstration video (`docs/archive/DEMO_SCRIPT.md`) and prepare the team presentation (`docs/PITCH.md`).
-2. Write the team and contribution information accurately (`docs/archive/HACKATHON_SUBMISSION.md` section 8).
+1. Publish the demonstration video and prepare the team presentation (`docs/PITCH.md`).
+2. Write the team and contribution information accurately.
 3. Choose the track (recommended: Commerce & Real World), then submit the form before 23:59 CET on 30 Nov 2026, and confirm the submission was received.
 4. Confirm the licence holder's name in `LICENSE`.

@@ -8,11 +8,7 @@ The web app is live on Vercel under its default `vercel.app` domain, reading the
 
 Only the web app is hosted there. The contract (`0x5f76accd3f22a8d94e5b34f00858646717c6a471`, chain 1990) lives on QIE and does not depend on the host: if the site disappears, programmes, claims and refunds still work through any other client of the contract.
 
-| Landing | Programme #1 | A paid invoice on a phone |
-| --- | --- | --- |
-| ![Landing](archive/design/screens/live/live-landing-desktop.png) | ![Programme #1](archive/design/screens/live/live-programme-desktop.png) | ![Paid invoice](archive/design/screens/live/live-checkout-paid-mobile.png) |
-
-These images are screenshots of the live site **as it was on 27 Nov 2026, in the interface before the Sequencer redesign**, taken by the verification scripts below. They are kept as a dated record of that deployment check; screenshots of the final build are in `docs/screens/`. Programme #1 is the labelled **rehearsal** (wallets the builder controls, a 2-minute repeat interval); it is not traction, and the page says so.
+Screenshots of the final build are in [`docs/screens/`](screens/). Programme #1 is the labelled **rehearsal** (wallets the builder controls, a 2-minute repeat interval); it is not traction, and the page says so.
 
 ## 1. What is deployed
 
@@ -21,7 +17,7 @@ These images are screenshots of the live site **as it was on 27 Nov 2026, in the
 | Production URL | `https://the-footfall.vercel.app`, added on 28 Nov 2026. `https://footfall-dusky.vercel.app`, the name Vercel assigned at creation, serves the same deployment. The plain `footfall.vercel.app` belongs to another Vercel account (Vercel refuses it with `owned-on-other-team`). No custom domain |
 | Source | `Bibidee/footfall`, commit `9fc9652d6e98881d6cb7aa743395e737765bb706` on the development branch (at the time not merged into `main`; it has been since) |
 | Created | 28 Nov 2026 11:42:59 UTC; ready 11:44:05 UTC (66 s including a 58 s build) |
-| History | first deployed on 27 Nov 2026 from `bdbfff8`; redeployed after the review of the shipped build (`docs/archive/PROGRESS.md`): `7e296cd`, then `00a0e1a`; then `9fc9652` (current), which adds the two Suspense boundaries that stop React falling back to client rendering (section 4.6). Every check below was re-run on the current deployment |
+| History | first deployed on 27 Nov 2026 from `bdbfff8`; redeployed after the review of the shipped build: `7e296cd`, then `00a0e1a`; then `9fc9652` (current), which adds the two Suspense boundaries that stop React falling back to client rendering (section 4.6). Every check below was re-run on the current deployment |
 | Where it runs | Vercel, built in Washington D.C. (`iad1`, 2 cores, 8 GB); server-rendered routes run in `iad1` |
 | Routes | `/`, `/create`, `/integrate` and `/icon.svg` are static; `/program/[id]`, `/program/[id]/merchant` and `/pay/[programId]/[invoiceId]` are server-rendered shells (the data is read in the browser from the QIE RPC) |
 | Build output | identical to a local build: first-load JavaScript 212 kB (landing), 191 kB (create), 132 kB (integrate), 186 kB (checkout), 215 kB (programme), 215 kB (merchant console) |

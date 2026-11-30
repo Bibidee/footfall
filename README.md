@@ -196,5 +196,3 @@ Planned, none of it built ([`docs/ROADMAP.md`](docs/ROADMAP.md)): independent me
 | Product and commercial | [`docs/DIFFERENTIATION.md`](docs/DIFFERENTIATION.md), [`docs/PITCH.md`](docs/PITCH.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/COMMERCIAL_STRATEGY.md`](docs/COMMERCIAL_STRATEGY.md), [`docs/PILOT_PROPOSAL.md`](docs/PILOT_PROPOSAL.md), [`docs/ONBOARDING.md`](docs/ONBOARDING.md) |
 | Contract and security | [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md), [`docs/POLICY_ENCODING.md`](docs/POLICY_ENCODING.md), [`docs/audit/`](docs/audit/) |
 | Evidence | [`docs/MAINNET_E2E.md`](docs/MAINNET_E2E.md), [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
-| History | [`docs/archive/`](docs/archive/): the build's working records, kept for traceability |
-| Design | [`DESIGN.md`](DESIGN.md), [`PRODUCT.md`](PRODUCT.md) |
