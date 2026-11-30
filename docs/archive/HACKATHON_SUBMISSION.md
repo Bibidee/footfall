@@ -22,7 +22,7 @@ Source: https://hackathon.qie.digital (the home page and the FAQ data its script
 | **Terms of Service** (page dated 18 Nov 2026, re-read 29 Nov 2026) | Eligibility: 18 or older, a valid QIE wallet address, not an employee of QIE Blockchain or its affiliates, one submission per team. Submissions must be built on or integrate with QIE, be **original work created during the hackathon period**, include a working demo, a GitHub repository and documentation. The Terms page lists four criteria at 25% each (innovation, technical quality, impact, presentation); the site's FAQ lists five at 30/25/15/15/15. The two differ: this pack answers to both, and the owner should treat the FAQ as the more specific and the Terms as binding. Prize distribution is at the judges' sole discretion |
 | Contact | info@qie.digital; the site's Telegram link |
 
-**Two corrections to earlier assumptions.** The directive that guided this work gives a four-category 25% weighting; that is the 2025 edition's (HackerEarth). The Hackathon 3.0 site states the five weights above, and the assessment in `docs/HACKATHON_FINAL_REPORT.md` uses them. And the 50% payment after "3 traction milestones in 90 days" means that **adoption evidence after the submission matters to the prize money**: see section 8.
+**Two corrections to earlier assumptions.** The directive that guided this work gives a four-category 25% weighting; that is the 2025 edition's (HackerEarth). The Hackathon 3.0 site states the five weights above, and the assessment in `docs/archive/HACKATHON_FINAL_REPORT.md` uses them. And the 50% payment after "3 traction milestones in 90 days" means that **adoption evidence after the submission matters to the prize money**: see section 8.
 
 ## 2. Requirement by requirement
 
@@ -31,9 +31,9 @@ Source: https://hackathon.qie.digital (the home page and the FAQ data its script
 | Mainnet deployment | **Met** | Contract `0x5f76accd3f22a8d94e5b34f00858646717c6a471` on QIE Mainnet (chain 1990), deployed at block 12,204,931; three rehearsal programmes ([#1](https://the-footfall.vercel.app/program/1), [#2](https://the-footfall.vercel.app/program/2), [#3](https://the-footfall.vercel.app/program/3)), two of them run entirely through the web interface | none |
 | Open-source smart contracts | **Met** | `contracts/Footfall.sol`, MIT, source verified and fully matched on the explorer; a `LICENSE` file is in the repository | none |
 | Public repository | **Met** | https://github.com/Bibidee/footfall (public, default branch `main`) | confirm it stays public until judging ends |
-| Live public app | **Met** | https://the-footfall.vercel.app, built from `main`; revision, deployment id and verification in [`RELEASE.md`](RELEASE.md) | none: do not push to `main` again before submitting unless something is wrong, and re-run `docs/RELEASE.md`'s checks if you do |
+| Live public app | **Met** | https://the-footfall.vercel.app, built from `main`; revision, deployment id and verification in [`RELEASE.md`](../RELEASE.md) | none: do not push to `main` again before submitting unless something is wrong, and re-run `docs/RELEASE.md`'s checks if you do |
 | Documentation | **Met** | `README.md`, `JUDGE.md`, `docs/` (every phase, the audit self-review, security, known limits, onboarding, the evidence report) | none |
-| **Demo video** | **Not produced** | `docs/DEMO_SCRIPT.md` is the script, every screen in it exists and works read-only | **Record it.** Narration is the owner's; nothing in it needs a wallet or a transaction |
+| **Demo video** | **Not produced** | `docs/archive/DEMO_SCRIPT.md` is the script, every screen in it exists and works read-only | **Record it.** Narration is the owner's; nothing in it needs a wallet or a transaction |
 | **Team presentation** | **Not produced** | `docs/PITCH.md` is the commercial pitch and `JUDGE.md` the three-minute tour | **Present it.** Whether to use slides is the owner's choice |
 | Track | Recommended below | | choose one |
 | Honest team and contribution information | **Owner's to write** | section 7 | complete section 7 |
@@ -67,7 +67,7 @@ The track changes the $500 category prize and the framing, not the judging weigh
 
 *The innovation.* Milestone-based funding is not new and is not claimed to be (`docs/DIFFERENTIATION.md`). What is specific here is that the verifier of the milestone is the contract itself, applied to something a contract can observe (a payment), together with: a fixed cohort and rule bound to the chain by a policy hash anyone can recompute; money committed before the outcome; a public evidence report with exports and a checker for files somebody sends; an exposure simulator that prices the cheapest way to cheat each tier; and an integrity page that reports observations about the payments, with their coverage and no score. The report says what the rule does not prove.
 
-*QIE integration.* QUSDC settles every payment; QIE ID names are resolved in both directions and shown beside (never instead of) addresses; QIE Wallet is detected through EIP-6963 and `window.qie`; the QIE explorer's index supplies history and the funding-relationship lookup; a live check compares the build's RPC, contract and token with what the chain reports. Not integrated, and not claimed: QIEDEX (no router or quote interface is documented; an external route is linked), QIE Safe (the canonical Safe contracts are not deployed on QIE Mainnet at their standard addresses), QIE Oracles. QIE Wallet was exercised only against a test shim that implements its documented behaviour (`docs/HACKATHON_PHASE_05.md`).
+*QIE integration.* QUSDC settles every payment; QIE ID names are resolved in both directions and shown beside (never instead of) addresses; QIE Wallet is detected through EIP-6963 and `window.qie`; the QIE explorer's index supplies history and the funding-relationship lookup; a live check compares the build's RPC, contract and token with what the chain reports. Not integrated, and not claimed: QIEDEX (no router or quote interface is documented; an external route is linked), QIE Safe (the canonical Safe contracts are not deployed on QIE Mainnet at their standard addresses), QIE Oracles. QIE Wallet was exercised only against a test shim that implements its documented behaviour (`docs/archive/HACKATHON_PHASE_05.md`).
 
 *Mainnet deployment.* Contract `0x5f76accd3f22a8d94e5b34f00858646717c6a471`, chain 1990, source verified. Three programmes, all labelled rehearsals run with wallets the builder controls: #1 by script and #2 and #3 entirely through the web interface (41 of 41 checks on #3, every money movement compared with token balances: `docs/MAINNET_E2E.md`).
 
@@ -85,11 +85,11 @@ The track changes the $500 category prize and the framing, not the judging weigh
 
 **Contract explorer link.** https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract
 
-**Demonstration outline.** `docs/DEMO_SCRIPT.md`: about three minutes, read-only, on mainnet programme #3: the problem; programme creation (stopping at the review); the exposure simulator; the merchant's payment link and the customer's receipt; the activation, with the two payments and the interval; the claim and the refund on the explorer; the evidence report; the integrity page; the commercial conclusion.
+**Demonstration outline.** `docs/archive/DEMO_SCRIPT.md`: about three minutes, read-only, on mainnet programme #3: the problem; programme creation (stopping at the review); the exposure simulator; the merchant's payment link and the customer's receipt; the activation, with the two payments and the interval; the claim and the refund on the explorer; the evidence report; the integrity page; the commercial conclusion.
 
 **Transaction evidence (mainnet programme #3, created, run and settled through the web interface on 27 Nov 2026).** Approve [`0x09ede304…fd5c3b`](https://mainnet.qie.digital/tx/0x09ede304dbcdada8ce9313e4d18d9121bd12aa470fb11612e5fb457d7efd5c3b); create and fund [`0xfbcd0a7e…6455bd`](https://mainnet.qie.digital/tx/0xfbcd0a7efd5e1ea4dfcffb0b8cb7725b30f5eda859971ca127459486e76455bd); activating payments [`0x37a6d71f…c212aa`](https://mainnet.qie.digital/tx/0x37a6d71fa4ae0c2f68a7c21fc11e6675079d8feb7b828604f46eed14b0c212aa) and [`0xf3a8844a…df122c`](https://mainnet.qie.digital/tx/0xf3a8844a786d961a8d0208b95b27147e93bf3fdfd8055b83407f96413bdf122c); claim [`0x9481df25…580e1e`](https://mainnet.qie.digital/tx/0x9481df25c514ce03debb0e3515bdac2ba335c96c027878fe7ee5880d79580e1e); refund [`0xabccaf49…200e0f`](https://mainnet.qie.digital/tx/0xabccaf4907f63dfca86ba336d94a4fc3f79b9e4717ef6327e1c383f02f200e0f).
 
-**Documentation links.** `README.md`, `JUDGE.md`, `docs/RELEASE.md`, `docs/HACKATHON_FINAL_REPORT.md`, `docs/HACKATHON_FINAL_REMEDIATION.md`, `docs/DEMO_SCRIPT.md`, `docs/PITCH.md`, `docs/KNOWN_LIMITS.md`, `docs/PILOT_PROPOSAL.md`, all under https://github.com/Bibidee/footfall.
+**Documentation links.** `README.md`, `JUDGE.md`, `docs/RELEASE.md`, `docs/archive/HACKATHON_FINAL_REPORT.md`, `docs/archive/HACKATHON_FINAL_REMEDIATION.md`, `docs/archive/DEMO_SCRIPT.md`, `docs/PITCH.md`, `docs/KNOWN_LIMITS.md`, `docs/PILOT_PROPOSAL.md`, all under https://github.com/Bibidee/footfall.
 
 **Fields only the owner can fill.** Team name and members, each member's contribution, the demo video URL, the team presentation, contact details, wallet address for prizes, the chosen track (recommended: Commerce & Real World).
 
@@ -113,12 +113,12 @@ Open `/program/3/report`: the policy hash is recomputed in the browser and says 
 | Deployed bytecode against the source | 5 of 5 |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 
-Commands and details: [`docs/HACKATHON_PHASE_07.md`](HACKATHON_PHASE_07.md) section 10 and [`docs/HACKATHON_FINAL_REPORT.md`](HACKATHON_FINAL_REPORT.md). Not tested: inside QIE Wallet, on real phones, with screen readers; no independent audit.
+Commands and details: [`docs/archive/HACKATHON_PHASE_07.md`](HACKATHON_PHASE_07.md) section 10 and [`docs/archive/HACKATHON_FINAL_REPORT.md`](HACKATHON_FINAL_REPORT.md). Not tested: inside QIE Wallet, on real phones, with screen readers; no independent audit.
 
 ## 7. Material limitations
 
 * **No external user.** Three rehearsal programmes with the builder's own wallets: this is mechanism, not traction.
-* **Not independently audited.** Self-reviewed with tools (`docs/AUDIT.md`, `docs/HACKATHON_PHASE_07.md`). Keep deposits small.
+* **Not independently audited.** Self-reviewed with tools (`docs/AUDIT.md`, `docs/archive/HACKATHON_PHASE_07.md`). Keep deposits small.
 * **The settlement token's administrator** is an externally owned account that can give any address the power to burn tokens, escrow included. Today's only holder of that power burns only its caller's own tokens (`docs/KNOWN_LIMITS.md`, re-verified 28 Nov 2026).
 * **What the rule does not prove**: a unique business, a real sale, or a payer independent of the builder.
 * **Not tested**: inside QIE Wallet itself, on real phones, with screen readers.
@@ -126,6 +126,6 @@ Commands and details: [`docs/HACKATHON_PHASE_07.md`](HACKATHON_PHASE_07.md) sect
 
 ## 8. Team, contribution, and what happens after the deadline (the owner completes this)
 
-**Team and contribution.** *To be written by the owner, accurately.* What the repository shows: it is published under the GitHub account `Bibidee`, with a history of commits from 27 to 29 Nov 2026. The hackathon's FAQ says AI-assisted development is permitted ("encouraged") and that teams "must fully understand and maintain their code and be able to explain architecture to judges", while its anti-abuse rules disqualify "AI-Generated Projects" with "minimal developer contribution or effort". Describing who designed, wrote, tested and decided what is the owner's to state, and the owner should be ready to explain the architecture: `JUDGE.md` and `docs/HACKATHON_FINAL_REPORT.md` are written to support that.
+**Team and contribution.** *To be written by the owner, accurately.* What the repository shows: it is published under the GitHub account `Bibidee`, with a history of commits from 27 to 29 Nov 2026. The hackathon's FAQ says AI-assisted development is permitted ("encouraged") and that teams "must fully understand and maintain their code and be able to explain architecture to judges", while its anti-abuse rules disqualify "AI-Generated Projects" with "minimal developer contribution or effort". Describing who designed, wrote, tested and decided what is the owner's to state, and the owner should be ready to explain the architecture: `JUDGE.md` and `docs/archive/HACKATHON_FINAL_REPORT.md` are written to support that.
 
 **After the deadline.** Half of any prize is paid after "3 traction milestones in 90 days". Footfall's own measures of traction would be real, externally run programmes. **Do not create artificial transaction volume to meet a milestone**: the integrity page reports exactly that pattern, and `docs/PILOT_PROPOSAL.md` is the honest route to genuine usage.

@@ -38,11 +38,11 @@ Not run: the mainnet write path of the final interface (no new mainnet spending 
 
 ## Known limitations
 
-See `docs/KNOWN_LIMITS.md` and section 8 of `docs/HACKATHON_FINAL_REMEDIATION.md`.
+See `docs/KNOWN_LIMITS.md` and section 8 of `docs/archive/HACKATHON_FINAL_REMEDIATION.md`.
 
 ## What the owner still has to do
 
-1. Record the demonstration video (`docs/DEMO_SCRIPT.md`) and prepare the team presentation (`docs/PITCH.md`).
-2. Write the team and contribution information accurately (`docs/HACKATHON_SUBMISSION.md` section 8).
+1. Record the demonstration video (`docs/archive/DEMO_SCRIPT.md`) and prepare the team presentation (`docs/PITCH.md`).
+2. Write the team and contribution information accurately (`docs/archive/HACKATHON_SUBMISSION.md` section 8).
 3. Choose the track (recommended: Commerce & Real World), then submit the form before 23:59 CET on 30 Nov 2026, and confirm the submission was received.
 4. Confirm the licence holder's name in `LICENSE`.

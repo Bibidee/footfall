@@ -1,6 +1,6 @@
 # Phase 02: product structure, design system and responsive verification
 
-> **Historical record (phase 02).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+> **Historical record (phase 02).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](../RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
 
 Recorded on 28 Nov 2026. The owner chose the **Sequencer** interface (an instrument: step pads, LCD displays, knobs; white page; LED orange, jade and hi-vis yellow) and said it is not to change. The directive's forest-and-lime palette and its guidance to avoid condensed headings were therefore **not applied**: they were overridden by that decision, and `DESIGN.md` remains the design system. Everything else in the phase was done within it.
 

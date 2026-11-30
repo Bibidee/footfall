@@ -1,6 +1,6 @@
 # Phase 08: submission, positioning and final review
 
-> **Historical record (phase 08).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+> **Historical record (phase 08).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](../RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
 
 Recorded on 29 Nov 2026. **Status: passed with documented limitations.** Everything the owner needs to review before submitting is prepared. **Nothing has been submitted to the hackathon and no competition representation has been made on the owner's behalf**: the submission, the demo video, the team presentation and the team and contribution text are the owner's (section 4).
 
@@ -12,19 +12,19 @@ Recorded on 29 Nov 2026. **Status: passed with documented limitations.** Everyth
 | 08.2 Differentiation | `docs/DIFFERENTIATION.md` | Gitcoin (milestone funding, retroactive funding, Allo, Grants Stack), Questbook, Karma GAP, Arbitrum's incentive programme, Request Network and QIE's own adoption payouts, each described only from its own pages, read on 29 Nov 2026. **It says milestone-based funding is not new** (Gitcoin's own page calls it the most widely adopted model), lists where the alternatives are better, and marks every statement the pages did not make as "not described in the pages read". A search for a QIE-native product that funds merchant activation found none; that is the result of two searches, not a claim that none exists |
 | 08.3 README | `README.md` | Rewritten to the directive's 22 points, concise, with screenshots taken from the final build (`docs/screens/`, `scripts/shots-final.js`), a Mermaid architecture diagram, the mainnet transaction table, the verified test results and every link checked |
 | 08.4 Judge guide | `JUDGE.md` | A three-minute, read-only path with no wallet or token; the one-sentence pitch, track, problem, innovation, why QIE, the walkthrough, programme #3's funding, payment, activation, claim and refund transactions, the integrity reading, test evidence, limitations and three ways to verify independently |
-| 08.5 Demonstration | `docs/DEMO_SCRIPT.md` | About three minutes, on mainnet programme #3, every screen real and read-only, with the memorable moment (qualifying payments to earned funding to a claim on the explorer to an evidence report whose hash says *match*), what to say, and what **not** to say |
+| 08.5 Demonstration | `docs/archive/DEMO_SCRIPT.md` | About three minutes, on mainnet programme #3, every screen real and read-only, with the memorable moment (qualifying payments to earned funding to a claim on the explorer to an evidence report whose hash says *match*), what to say, and what **not** to say |
 | 08.6 Reliability | same document | A labelled rehearsal programme, its complete transaction history, an immediately accessible evidence report, fallback explorer links and a fallback table. No recording is presented as live and nothing is simulated as live |
-| 08.7 Submission text | `docs/HACKATHON_SUBMISSION.md` | Every field, written against the **official rules read from `hackathon.qie.digital` on 29 Nov 2026** (quoted), a requirement-by-requirement status, a recommended track and the reasoning, and what only the owner can do |
+| 08.7 Submission text | `docs/archive/HACKATHON_SUBMISSION.md` | Every field, written against the **official rules read from `hackathon.qie.digital` on 29 Nov 2026** (quoted), a requirement-by-requirement status, a recommended track and the reasoning, and what only the owner can do |
 | 08.8 Pitch | `docs/PITCH.md` | For an ecosystem growth manager: no market size, projection, investor interest or customer, because none exists |
 | 08.9 Roadmap | `docs/ROADMAP.md` | 30 days, 90 days, six months, one year; every item planned, none claimed |
 | 08.10 Assessment | section 3 | Against the **current** official weights and the directive's separate lenses, with unresolved weaknesses |
 | 08.11 Hygiene | section 5 | |
-| 08.12 Final delivery | this document and `docs/HACKATHON_FINAL_REPORT.md` | |
+| 08.12 Final delivery | this document and `docs/archive/HACKATHON_FINAL_REPORT.md` | |
 | Licence | `LICENSE` | MIT, matching `package.json` and the contract's SPDX line; GitHub detected no licence file before. The copyright line uses the GitHub account name and is the owner's to change |
 
 ## 2. The submission rules, and two corrections to the directive
 
-Read from the official site (home page and its FAQ data), quoted in `docs/HACKATHON_SUBMISSION.md`:
+Read from the official site (home page and its FAQ data), quoted in `docs/archive/HACKATHON_SUBMISSION.md`:
 
 * **Deadline: 23:59 CET on 30 November 2026** (22:59 UTC). Testnet-only projects are not eligible; judges verify contracts, transactions, deployment and frontend connectivity on QIE Mainnet.
 * **Mandatory submission requirements:** mainnet deployment, open-source smart contracts, live public app, public repository, demo video, documentation, team presentation. The form takes the repository, the live demo URL, the contract address and the track.
@@ -69,13 +69,13 @@ Read from the official site (home page and its FAQ data), quoted in `docs/HACKAT
 
 | Item | Why only the owner can do it |
 | --- | --- |
-| **Authorise the production deployment** (push `main`) naming the exact commit | Pushing `main` deploys production at once (the Vercel Git integration). Until then the live site serves the first Sequencer build. This is the one confirmation requested (`docs/HACKATHON_PHASE_07.md` section 12) |
-| **Record the demo video** (`docs/DEMO_SCRIPT.md`) and **prepare the team presentation** | Mandatory items; the narration and the decision to show the owner's face or screen are the owner's. Nothing in the script needs a wallet, a token or a transaction |
-| **Choose the track** | One track only; the recommendation and reasoning are in `docs/HACKATHON_SUBMISSION.md` |
+| **Authorise the production deployment** (push `main`) naming the exact commit | Pushing `main` deploys production at once (the Vercel Git integration). Until then the live site serves the first Sequencer build. This is the one confirmation requested (`docs/archive/HACKATHON_PHASE_07.md` section 12) |
+| **Record the demo video** (`docs/archive/DEMO_SCRIPT.md`) and **prepare the team presentation** | Mandatory items; the narration and the decision to show the owner's face or screen are the owner's. Nothing in the script needs a wallet, a token or a transaction |
+| **Choose the track** | One track only; the recommendation and reasoning are in `docs/archive/HACKATHON_SUBMISSION.md` |
 | **Write the team and contribution information** | The rules permit AI-assisted development but require that the team understands and can explain the architecture; who designed, wrote, tested and decided what is for the owner to state accurately |
 | **Submit the form** | The repository, the live demo URL, the contract address and the track. Nothing was submitted and the portal's form was not opened |
 | **Confirm the licence holder's name** | `LICENSE` uses the GitHub account name |
-| **Authorise any further mainnet transaction** | Wallets, a maximum QUSDC amount and a maximum gas must be named first (`docs/HACKATHON_PHASE_07.md` section 13 proposes the smallest useful rehearsal) |
+| **Authorise any further mainnet transaction** | Wallets, a maximum QUSDC amount and a maximum gas must be named first (`docs/archive/HACKATHON_PHASE_07.md` section 13 proposes the smallest useful rehearsal) |
 | **Decide on an independent contract review** | The single largest reduction of risk; not purchasable by this process |
 
 ## 5. Final repository hygiene
@@ -88,8 +88,8 @@ Read from the official site (home page and its FAQ data), quoted in `docs/HACKAT
 | Production corresponds to the reviewed revision | **No, pending the owner**: production serves `b436f11`. The reviewed build is verified on its preview deployment |
 | README and judge documentation complete | Yes; every relative link resolves; external links reachable except four routes that exist only in the new build |
 | All important files tracked; secrets ignored | Yes; no secret in the tree or in any commit; `.env` and `.keys.local.json` are git-ignored and were not read |
-| No unnecessary generated artifacts committed | Build output, coverage, typings and caches are ignored. Tracked evidence (`docs/audit/`, screenshots) is deliberate; the 33 final screenshots total about 8 MB; older screenshots are kept and labelled historical (`docs/design/screens/README.md`) |
+| No unnecessary generated artifacts committed | Build output, coverage, typings and caches are ignored. Tracked evidence (`docs/audit/`, screenshots) is deliberate; the 33 final screenshots total about 8 MB; older screenshots are kept and labelled historical (`docs/archive/design/screens/README.md`) |
 | No obsolete or broken product routes | All 16 routes are linked and exercised by the browser suite and the responsive check; nothing is listed that does not exist |
 | No inactive or misleading controls | Controls that cannot act say why (a connect prompt instead of a dead claim button; a disabled send while an outcome is uncertain); no emergency or pause control exists and none is implied |
 | No fictional financial metrics in live views | Every figure is read from the chain or computed from what the visitor typed (the simulator, labelled as a scenario, and its reimbursement assumption, labelled a hypothesis). The documents contain no market size, projection, customer or investor claim |
-| Attribution | No co-author, tool or generated-by line in any commit or file; one older commit carries the owner's personal e-mail instead of the GitHub no-reply address, and history was not rewritten. `docs/design/RESOURCES.md` credits third-party design resources and names tools, not an author of the work |
+| Attribution | No co-author, tool or generated-by line in any commit or file; one older commit carries the owner's personal e-mail instead of the GitHub no-reply address, and history was not rewritten. `docs/archive/design/RESOURCES.md` credits third-party design resources and names tools, not an author of the work |

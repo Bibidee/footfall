@@ -1,6 +1,6 @@
 # Interface system: Footfall ("The Sequencer")
 
-Saved decisions so later work holds the line. Source of truth for tokens: `web/app/globals.css`. Rationale: `docs/design/DESIGN_SYSTEM.md`, `DESIGN.md`.
+Saved decisions so later work holds the line. Source of truth for tokens: `web/app/globals.css`. Rationale: `docs/archive/design/DESIGN_SYSTEM.md`, `DESIGN.md`.
 
 ## Direction and feel
 A small light instrument on a white page: a step sequencer. The product's idea (a merchant paid twice, a set time apart) is drawn as tracks, steps, lit pads and a cable for the repeat interval; the contract's verdict is a display. Plain-spoken around it. Light only (read outdoors on a phone). Chosen by the user from six sketches (28 Nov 2026) after two earlier directions were rejected (a heavy blueprint, a generic punch card).

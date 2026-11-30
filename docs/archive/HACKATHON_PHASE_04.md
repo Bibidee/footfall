@@ -1,6 +1,6 @@
 # Phase 04: adoption integrity engine and economic exposure analysis
 
-> **Historical record (phase 04).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+> **Historical record (phase 04).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](../RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
 
 Recorded on 28 Nov 2026. This phase adds a transparency layer around the existing contract. It changes no contract behaviour, adds no dependency and uses no model for anything that can be computed.
 

@@ -1,5 +1,5 @@
 /**
- * The screenshots in README.md and docs/HACKATHON_FINAL_REPORT.md, taken from the final build with real Chromium.
+ * The screenshots in README.md and docs/archive/HACKATHON_FINAL_REPORT.md, taken from the final build with real Chromium.
  *
  *   MODE=mainnet BASE=http://localhost:3001 OUT=docs/screens/mainnet node scripts/shots-final.js
  *       REAL MAINNET DATA. A production build configured for QIE Mainnet (web/.env.example), read-only: no wallet, no key, nothing is

@@ -8,7 +8,7 @@ import { resilientTransport } from "./rpc";
 
 type Eip1193 = { request: (a: { method: string; params?: unknown[] | object }) => Promise<unknown>; on?: (e: string, f: (...a: any[]) => void) => void };
 
-/** The wallets this page can see, by how they identify themselves. Detection is not proof that a wallet behaves: see docs/HACKATHON_PHASE_05.md. */
+/** The wallets this page can see, by how they identify themselves. Detection is not proof that a wallet behaves: see docs/archive/HACKATHON_PHASE_05.md. */
 export type WalletKind = "qie" | "injected";
 export type DetectedWallet = { id: string; name: string; kind: WalletKind; provider: Eip1193 };
 

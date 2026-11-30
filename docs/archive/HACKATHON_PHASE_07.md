@@ -1,6 +1,6 @@
 # Phase 07: security review, reliability and the production gate
 
-> **Historical record (phase 07).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+> **Historical record (phase 07).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](../RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
 
 Recorded on 29 Nov 2026. **Status: passed with documented limitations. The reviewed build was not deployed to production, because that needs the owner's explicit confirmation of the exact commit (section 12).** Nothing here changes the deployed contract, spends funds or signs a transaction.
 
@@ -231,7 +231,7 @@ The dashboard was the heaviest route in Phase 02 (251 kB, "lazy-loading its tabs
 | Form labels and error association | Every control has a label (axe's `label` rule passes on every stage of the wizard); a wizard field's help or error is tied to its control with `aria-describedby` and invalid controls set `aria-invalid`; errors are written in words and say what to do |
 | Dialog behaviour | None to check: the app has no modal dialogs |
 | Screen-reader announcements | Results of checks, errors, an uncertain transaction and the escrow card use `status` or `alert` regions (31 uses); the knobs are sliders that speak their value and the instrument's answer is also spoken and says nothing is recorded on the chain. **No screen reader was used** |
-| Contrast | axe's `color-contrast` rule passes on every scanned state; the measured token ratios are in `docs/design/DESIGN_SYSTEM.md`; orange is used for graphics and large text only, and jade is always ringed so colour is never the only signal |
+| Contrast | axe's `color-contrast` rule passes on every scanned state; the measured token ratios are in `docs/archive/design/DESIGN_SYSTEM.md`; orange is used for graphics and large text only, and jade is always ringed so colour is never the only signal |
 | Mobile touch targets | Every link and button on the checked routes is at least 40 px at 375 px; the phone navigation items are 40 px tall (browser checks) |
 | Reduced motion | The stage shows the finished programme at once, the ticker does not move, the explainer is stepped by hand, nothing is animating after load and the ledger marks are not animated; layouts were re-checked with reduced motion at 390, 1024 and 1280 px |
 | Financial data readability | Tabular numerals; amounts are grouped and exact with their unit; very large amounts do not overflow; every figure says what it counts and where it comes from |

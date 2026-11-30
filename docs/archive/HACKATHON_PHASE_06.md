@@ -1,6 +1,6 @@
 # Phase 06: evidence, financial reporting and commercial readiness
 
-> **Historical record (phase 06).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+> **Historical record (phase 06).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](../RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
 
 Recorded on 29 Nov 2026. The rule for this phase: Footfall's value is not only that a grant was released but that a reviewer can see **why**, so every figure on the evidence report is either read from the contract (exact) or derived from its events (and then says how complete that is), nothing is ever labelled verified that was not recomputed, and nothing is claimed that was not built.
 

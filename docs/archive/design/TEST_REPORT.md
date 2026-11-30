@@ -1,6 +1,6 @@
 # Test report (Phase 2: interface)
 
-> **This file is a dated log of the interface's test runs, oldest first. Its tallies were true on the day each section was written and are not the current ones.** The current numbers, with the command that produced each, are in `docs/HACKATHON_FINAL_REPORT.md` (sections C to E) and `docs/HACKATHON_PHASE_07.md` section 10.
+> **This file is a dated log of the interface's test runs, oldest first. Its tallies were true on the day each section was written and are not the current ones.** The current numbers, with the command that produced each, are in `docs/archive/HACKATHON_FINAL_REPORT.md` (sections C to E) and `docs/archive/HACKATHON_PHASE_07.md` section 10.
 
 Everything below was run in a real Chromium (Playwright) against the code at the commit that contains this file. Nothing is simulated except the wallet: the browser tests inject a thin EIP-1193 wallet that forwards JSON-RPC to the unlocked accounts of a local Hardhat node, so every transaction goes through the real helper and the real contract. No private keys are involved.
 
@@ -148,7 +148,7 @@ Findings: desktop is fast and stable. On the throttled phone profile the data pa
 npm run verify
 ./scripts/e2e-ui.sh                                  # browser suite (about 7 minutes)
 ./scripts/dev-seeded.sh prod && SEED=/tmp/seed-ui.json node scripts/perf-ui.js
-SEED=/tmp/seed-ui.json OUT=docs/design/screens node scripts/shots.js   # screenshots
+SEED=/tmp/seed-ui.json OUT=docs/archive/design/screens node scripts/shots.js   # screenshots
 # mainnet: build web/ with the NEXT_PUBLIC_* values from web/.env.example, serve it on :3001, then
 OUT=/tmp/mainnet-ui node scripts/verify-mainnet-ui.js
 ```
@@ -169,7 +169,7 @@ Performance, same seed and machine, Phase 2 build against the final build (`docs
 
 ## Review additions (27 Nov 2026)
 
-The browser suite grew from 86 to 105 checks on the production build (103 in dev mode), and to 126 (124) with the landing redesign below. Each new check pins a defect that was reproduced on the deployed site before it was fixed (`docs/PROGRESS.md`, "Review of the shipped build"). The injected wallet shim now records the listeners the page registers and the calls it makes, can start already authorised, and can answer a network switch with a chosen error code.
+The browser suite grew from 86 to 105 checks on the production build (103 in dev mode), and to 126 (124) with the landing redesign below. Each new check pins a defect that was reproduced on the deployed site before it was fixed (`docs/archive/PROGRESS.md`, "Review of the shipped build"). The injected wallet shim now records the listeners the page registers and the calls it makes, can start already authorised, and can answer a network switch with a chosen error code.
 
 * **A5 (18 checks):** a decimal in a tier threshold and a fractional interval are refused in words (they crashed the page); a wallet that was already authorised is reconnected without a prompt, the page listens for account and network changes, a network switch made in the wallet shows the switch control, switching account updates the page and disconnecting clears it; declining a network switch does not open an "add network" prompt while an unknown network is offered for adding; a mistyped payment link with a wallet connected says so, and so does an invoice id beyond uint64; a programme id beyond uint256 says it does not exist and a 78-digit id does not stretch a 390 px page, and the merchant console says the same and offers no pointless retry; with no wallet installed Connect says so, the message can be dismissed and the page's own Connect control reports the same way. The last check of the group is structural: the HTML must carry a Suspense boundary around the providers and another around the page content and footer, which is what stops React falling back to client rendering when script files arrive unevenly (`docs/KNOWN_LIMITS.md`); it fails on the build without them, and `scripts/hydration-stress.js` measures the failure itself.
 * **B4 (1 check):** the checkout is paid with the device clock set five hours behind, and the receipt's "Paid at" still equals the block time read from the chain.
@@ -195,7 +195,7 @@ The mechanical design detector reported advisories only (documented colour and t
 
 ## The Sequencer (28 Nov 2026)
 
-The whole interface was redrawn as the instrument chosen by the user (`DESIGN.md`, `docs/design/DIRECTION.md`). Results on the final tree: **136 of 136** browser checks on the production build (`E2E_PROD=1`), **134 of 134** in dev mode, `npm run verify`: **160** tests passing (1 pending live check) and the production build compiled; the hydration stress test: **0 of 150** landing loads fell back to client rendering (script files delayed by up to 900 ms). Before the redesign: 137 tests, 126 (124) browser checks.
+The whole interface was redrawn as the instrument chosen by the user (`DESIGN.md`, `docs/archive/design/DIRECTION.md`). Results on the final tree: **136 of 136** browser checks on the production build (`E2E_PROD=1`), **134 of 134** in dev mode, `npm run verify`: **160** tests passing (1 pending live check) and the production build compiled; the hydration stress test: **0 of 150** landing loads fell back to client rendering (script files delayed by up to 900 ms). Before the redesign: 137 tests, 126 (124) browser checks.
 
 * **Unit tests (23 new).** `test/Sequencer.test.ts` (16): the grid is 10 to 16 steps and about half an interval wide; a moment falls on the pad it belongs to (start on the first, end on the last, never out of range); the chain's own roles are drawn when no other policy is asked about, and turning a knob back to the real value draws exactly the same lights; a shorter interval turns the payment that came too soon into the activating one; a longer one that a wallet just misses leaves it without; a higher minimum leaves out the smaller payments; the knob stops include the real value, the first interval each activating payment would just miss, and always stay sorted with the real value present. `test/WhatIf.test.ts` (7): the contract's activation rule replayed over recorded payments (exactly the interval counts, a second short does not).
 * **Instrument (8 new browser checks).** The interval and minimum knobs are sliders that speak their value; before a knob is turned there is no what-if and nothing to reset; the longest interval is a what-if (the display says "what if" and "not on chain", and no wallet gains); the knob reports its position to assistive technology; the answer is also spoken and says nothing is recorded on the chain; Reset puts the real policy back; the highest minimum can leave nobody activated; Replay drops the what-if and plays the recorded history.

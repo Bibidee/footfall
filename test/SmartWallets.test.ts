@@ -9,7 +9,7 @@ import type { Footfall, MockERC20, MockSmartWallet } from "../typechain-types";
 //
 // What this does and does not show: it shows compatibility with any contract account at the contract level. It does not show that a
 // particular product (Safe) is deployed and working on QIE Mainnet: the canonical Safe contracts are not at their standard addresses there
-// (checked with eth_getCode on 28 Nov 2026) and QIE's documentation lists no deployment. See docs/HACKATHON_PHASE_05.md.
+// (checked with eth_getCode on 28 Nov 2026) and QIE's documentation lists no deployment. See docs/archive/HACKATHON_PHASE_05.md.
 
 const U = (n: number) => ethers.parseUnits(String(n), 6);
 const DAY = 86_400;

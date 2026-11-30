@@ -1,6 +1,6 @@
 # Final release remediation: six findings, corrected
 
-Recorded on 29 Nov 2026 against the reviewed commit `14830fd`. The corrections are implemented in commits `b3ec338`, `f898507`, `802e614` and `daac71d` on `main`, and two defects that only the production run against real mainnet data could show were fixed afterwards in `5803d69` and `925c959` (section 7); the deployed revision and the production checks are in [`RELEASE.md`](RELEASE.md). **Status: all six corrected and tested. Documented limitations remain (section 8).**
+Recorded on 29 Nov 2026 against the reviewed commit `14830fd`. The corrections are implemented in commits `b3ec338`, `f898507`, `802e614` and `daac71d` on `main`, and two defects that only the production run against real mainnet data could show were fixed afterwards in `5803d69` and `925c959` (section 7); the deployed revision and the production checks are in [`RELEASE.md`](../RELEASE.md). **Status: all six corrected and tested. Documented limitations remain (section 8).**
 
 ## 1. Evidence snapshot consistency
 
@@ -52,7 +52,7 @@ Recorded on 29 Nov 2026 against the reviewed commit `14830fd`. The corrections a
 
 ## 6. Documentation reconciliation
 
-`README.md`, `JUDGE.md`, `docs/HACKATHON_SUBMISSION.md`, `docs/DEPLOYMENT.md`, `docs/DEMO_SCRIPT.md`, `docs/PITCH.md`, `docs/PROGRESS.md`, `docs/KNOWN_LIMITS.md` and `docs/HACKATHON_FINAL_REPORT.md` were corrected for the stale statements (main not pushed, production pending, preview-only, an old rollback target, old test counts); phases 01 to 08 are kept as written and labelled historical with a pointer to the current state; [`RELEASE.md`](RELEASE.md) is the single authoritative release record.
+`README.md`, `JUDGE.md`, `docs/archive/HACKATHON_SUBMISSION.md`, `docs/DEPLOYMENT.md`, `docs/archive/DEMO_SCRIPT.md`, `docs/PITCH.md`, `docs/archive/PROGRESS.md`, `docs/KNOWN_LIMITS.md` and `docs/archive/HACKATHON_FINAL_REPORT.md` were corrected for the stale statements (main not pushed, production pending, preview-only, an old rollback target, old test counts); phases 01 to 08 are kept as written and labelled historical with a pointer to the current state; [`RELEASE.md`](../RELEASE.md) is the single authoritative release record.
 
 ## 7. Results
 

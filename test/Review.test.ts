@@ -1,5 +1,5 @@
 /**
- * Renewed contract review, 28 Nov 2026 (docs/HACKATHON_PHASE_07.md section 2). `contracts/Footfall.sol` is unchanged since the first
+ * Renewed contract review, 28 Nov 2026 (docs/archive/HACKATHON_PHASE_07.md section 2). `contracts/Footfall.sol` is unchanged since the first
  * audit (SHA-256 in docs/AUDIT.md); these tests add what a second reading found missing from the evidence, not new behaviour:
  *
  *   - the integer boundaries of every field type (uint128 amounts, uint64 times) are exercised at their extremes, not only in the middle;

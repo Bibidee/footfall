@@ -13,7 +13,7 @@ Footfall is a sponsor-funded, non-upgradeable contract on **QIE Mainnet** that p
 | **Contract** (QIE Mainnet, chain 1990, source verified) | [`0x5f76accd3f22a8d94e5b34f00858646717c6a471`](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract) |
 | **Settlement token** | QUSDC [`0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`](https://mainnet.qie.digital/address/0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5), 6 decimals |
 | **Judge guide** (three minutes, read-only) | [`JUDGE.md`](JUDGE.md) |
-| **Hackathon** | QIE Hackathon 3.0 (mainnet edition); submission pack: [`docs/HACKATHON_SUBMISSION.md`](docs/HACKATHON_SUBMISSION.md) |
+| **Hackathon** | QIE Hackathon 3.0 (mainnet edition) |
 | **Licence** | MIT ([`LICENSE`](LICENSE)) |
 
 > **What is real, and what is not.** Three programmes have been created, run and settled on mainnet. All were **rehearsals** run with wallets the builder controls (a two-minute repeat interval, deposits of 0.5, 0.05 and 0.05 QUSDC): they prove the mechanism on the real chain and are **not traction**. No external user has used Footfall. The contract is **self-reviewed with tools and not independently audited**, so keep deposits to a small pilot ([`docs/AUDIT.md`](docs/AUDIT.md), [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md)).
@@ -139,7 +139,7 @@ Check it without trusting the app: the policy hash is `0x475a5ecf4351639a7c61c1e
 | Deployed bytecode against the source | 5 of 5 |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 
-Commands and details: [`docs/HACKATHON_PHASE_07.md`](docs/HACKATHON_PHASE_07.md) section 10 and [`docs/HACKATHON_FINAL_REPORT.md`](docs/HACKATHON_FINAL_REPORT.md). Not tested: inside QIE Wallet, on real phones, with screen readers; no independent audit.
+Commands, results and the rollback target: [`docs/RELEASE.md`](docs/RELEASE.md). Not tested: inside QIE Wallet, on real phones, with screen readers; no independent audit.
 
 ## Security assumptions and known limits
 
@@ -147,7 +147,7 @@ Commands and details: [`docs/HACKATHON_PHASE_07.md`](docs/HACKATHON_PHASE_07.md)
 * **Settlement token:** Footfall's immutability does not remove the token's risk. QUSDC's administrator can give any address the power to burn tokens held by any other address, escrow included; today's only holder of that power burns only its caller's own tokens (re-verified 28 Nov 2026). The solvency card reports a shortfall if one ever occurs; nothing in Footfall can prevent it.
 * **What the rule does not prove:** a unique business, a real sale, or a payer independent of the builder. The simulator prices that risk and the integrity page reports observations; neither removes it.
 * **Not independently audited.** **Not tested:** inside QIE Wallet, on real phones, with screen readers. Finality was not tested; fallback nodes are all QIE's own.
-* Details: [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md), [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/HACKATHON_PHASE_07.md`](docs/HACKATHON_PHASE_07.md).
+* Details: [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md), [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Run it yourself
 
@@ -192,9 +192,9 @@ Planned, none of it built ([`docs/ROADMAP.md`](docs/ROADMAP.md)): independent me
 
 | | |
 |---|---|
-| Judges and reviewers | [`JUDGE.md`](JUDGE.md), [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md), [`docs/HACKATHON_SUBMISSION.md`](docs/HACKATHON_SUBMISSION.md), [`docs/HACKATHON_FINAL_REPORT.md`](docs/HACKATHON_FINAL_REPORT.md) |
+| Judges and reviewers | [`JUDGE.md`](JUDGE.md), [`docs/RELEASE.md`](docs/RELEASE.md) (what is deployed and how it was verified) |
 | Product and commercial | [`docs/DIFFERENTIATION.md`](docs/DIFFERENTIATION.md), [`docs/PITCH.md`](docs/PITCH.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/COMMERCIAL_STRATEGY.md`](docs/COMMERCIAL_STRATEGY.md), [`docs/PILOT_PROPOSAL.md`](docs/PILOT_PROPOSAL.md), [`docs/ONBOARDING.md`](docs/ONBOARDING.md) |
 | Contract and security | [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md), [`docs/POLICY_ENCODING.md`](docs/POLICY_ENCODING.md), [`docs/audit/`](docs/audit/) |
-| Evidence | [`docs/MAINNET_E2E.md`](docs/MAINNET_E2E.md), [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md), [`docs/design/TEST_REPORT.md`](docs/design/TEST_REPORT.md) |
-| Phase records | [`docs/HACKATHON_PHASE_01.md`](docs/HACKATHON_PHASE_01.md) to [`08`](docs/HACKATHON_PHASE_08.md), [`docs/PROGRESS.md`](docs/PROGRESS.md) |
-| Design | [`DESIGN.md`](DESIGN.md), [`PRODUCT.md`](PRODUCT.md), [`docs/design/`](docs/design/) |
+| Evidence | [`docs/MAINNET_E2E.md`](docs/MAINNET_E2E.md), [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
+| History | [`docs/archive/`](docs/archive/): the build's working records, kept for traceability |
+| Design | [`DESIGN.md`](DESIGN.md), [`PRODUCT.md`](PRODUCT.md) |

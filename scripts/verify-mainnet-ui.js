@@ -2,7 +2,7 @@
  * Read-only verification of the web UI against QIE MAINNET: the UI must show exactly what the chain says about
  * the deployed contract's programme #1 (the rehearsal), link to the real transactions, and contact only the RPC, the
  * explorer index and QIE's name lookup. Read-only: needs no key and spends nothing.
- * Needs the app running with mainnet configuration (see docs/design/TEST_REPORT.md) on BASE (default :3001), or a deployed
+ * Needs the app running with mainnet configuration (see docs/archive/design/TEST_REPORT.md) on BASE (default :3001), or a deployed
  * copy built with web/.env.example: BASE=https://<deployed host> (see docs/DEPLOYMENT.md).
  * Usage: OUT=dir node scripts/verify-mainnet-ui.js
  */

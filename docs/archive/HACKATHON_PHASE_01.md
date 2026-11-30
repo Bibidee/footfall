@@ -1,6 +1,6 @@
 # Phase 01: repository, deployment and engineering baseline
 
-> **Historical record (phase 01).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+> **Historical record (phase 01).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](../RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
 
 Recorded on 28 Nov 2026 (container clock), before any of the directive's new work. Everything marked **executed** was run on the commit named in the table; everything marked **historical** comes from earlier sessions and was not re-run.
 
@@ -66,7 +66,7 @@ Programme creation with a two-step approve-and-fund; merchant enrolment by roste
 ## 7. Existing security risks and limitations (from `docs/KNOWN_LIMITS.md`, `docs/SECURITY.md`, `docs/AUDIT.md`)
 
 * The contract is **not independently audited**; the self-review (Slither, a 30-seed differential fuzz against a reference model, mutation testing, 100% coverage) is not a substitute.
-* QUSDC has a `VAULT_ROLE` holder who can burn tokens from any address without allowance, and `DEFAULT_ADMIN_ROLE` can grant it. That could burn tokens held in escrow. Footfall cannot prevent it. **Corrected in Phase 07** (`docs/HACKATHON_PHASE_07.md` section 4, read from the chain on 28 Nov 2026): today's `VAULT_ROLE` holder is a vault contract that burns only its caller's own tokens, so it cannot burn the escrow; the risk is that the administrator, one externally owned account, can give that role to any address.
+* QUSDC has a `VAULT_ROLE` holder who can burn tokens from any address without allowance, and `DEFAULT_ADMIN_ROLE` can grant it. That could burn tokens held in escrow. Footfall cannot prevent it. **Corrected in Phase 07** (`docs/archive/HACKATHON_PHASE_07.md` section 4, read from the chain on 28 Nov 2026): today's `VAULT_ROLE` holder is a vault contract that burns only its caller's own tokens, so it cannot burn the escrow; the risk is that the administrator, one externally owned account, can give that role to any address.
 * The mechanism proves payment-policy compliance by enrolled wallets, not unique people, real sales or independent counterparties; collusion and reimbursement are not eliminated.
 * The economic check compares each tier's reward with a per-tier payment volume; it ignores that tier rewards accumulate (**to be corrected in Phase 04**).
 * There is no way to find programmes without knowing an id, and no wallet-specific view (Phase 03).

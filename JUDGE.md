@@ -8,7 +8,7 @@
 | Repository | https://github.com/Bibidee/footfall (public, `main`, MIT, `LICENSE`) |
 | Contract | [`0x5f76accd3f22a8d94e5b34f00858646717c6a471`](https://mainnet.qie.digital/address/0x5f76accd3f22a8d94e5b34f00858646717c6a471?tab=contract) on QIE Mainnet (chain 1990), source verified, deployed at block 12,204,931 |
 | Settlement token | QUSDC [`0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`](https://mainnet.qie.digital/address/0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5) (6 decimals) |
-| Track | Commerce & Real World (the recommended track; the owner makes the final choice, reasoning in `docs/HACKATHON_SUBMISSION.md`) |
+| Track | Commerce & Real World (the recommended track; the owner makes the final choice, reasoning in the owner's notes) |
 | Everything below is | **read-only.** Nothing asks for a wallet, a signature or a token |
 
 > **What is real and what is not.** The live programmes are **rehearsals**: run on mainnet through this interface with wallets the builder controls, a two-minute repeat interval and amounts of 0.01 to 0.03 QUSDC. They prove the mechanism works on the real chain. **They are not traction, and there is no external user.** The pages say so.
@@ -18,7 +18,7 @@
 * **Problem.** Ecosystem teams pay builders to bring merchants on, and release the money on a report ("we onboarded forty merchants"). Wallet counts are easy to inflate or misread, checking by hand does not repeat, and holding the money back until a review ends puts the cash-flow risk on the builder.
 * **Idea.** Fix, before anything happens, a cohort of merchant wallets and one rule: *a wallet counts once two invoices it created have been paid through the contract, each at least a minimum amount, the second at least a set time after the first.* Deposit the whole grant at creation. Pay the builder only when enough wallets have counted; the unearned part returns to the funder after the end. No owner, administrator, oracle, upgrade path or fee.
 * **What is new, and what is not.** Milestone-based funding is not new (`docs/DIFFERENTIATION.md` cites Gitcoin's own description of it). The specific mechanism is: the "verifier" of the milestone is the settlement contract itself, applied to something a contract can observe (a payment), with a fixed cohort and rule bound to the chain by a recomputable hash, money committed before the outcome, a public evidence report with exports and a checker, an exposure simulator that prices the cheapest way to cheat, and an integrity page that reports observations without a score.
-* **Why QIE.** Settlement is in QUSDC; payer and merchant identity can be read as QIE IDs (beside the address, never instead of it); the wallet is QIE Wallet where installed; history comes from the QIE explorer's index; and a Security page checks the live RPC, contract and token against what the chain reports. What is *not* integrated (QIEDEX, QIE Safe, QIE Oracles) and what was not tested (QIE Wallet itself) is stated in `docs/HACKATHON_PHASE_05.md`.
+* **Why QIE.** Settlement is in QUSDC; payer and merchant identity can be read as QIE IDs (beside the address, never instead of it); the wallet is QIE Wallet where installed; history comes from the QIE explorer's index; and a Security page checks the live RPC, contract and token against what the chain reports. What is *not* integrated (QIEDEX, QIE Safe, QIE Oracles) and what was not tested (QIE Wallet itself) is stated in `docs/archive/HACKATHON_PHASE_05.md`.
 
 ## The three minutes
 
@@ -79,12 +79,12 @@ All five payments were made by **one** wallet ([`0x3a9b7e…aF69e1`](https://mai
 | Deployed bytecode against the source | 5 of 5 |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 
-Commands and details: [`docs/HACKATHON_PHASE_07.md`](docs/HACKATHON_PHASE_07.md) section 10 and [`docs/HACKATHON_FINAL_REPORT.md`](docs/HACKATHON_FINAL_REPORT.md). Not tested: inside QIE Wallet, on real phones, with screen readers; no independent audit.
+Commands, results and the rollback target: [`docs/RELEASE.md`](docs/RELEASE.md). Not tested: inside QIE Wallet, on real phones, with screen readers; no independent audit.
 
 ## Known material limitations (the full list is `docs/KNOWN_LIMITS.md`)
 
 * **No external user.** Mechanism, not traction.
-* **Not independently audited.** Self-reviewed with tools (`docs/AUDIT.md`, `docs/HACKATHON_PHASE_07.md`). Keep deposits small.
+* **Not independently audited.** Self-reviewed with tools (`docs/AUDIT.md`, `docs/RELEASE.md`). Keep deposits small.
 * **The settlement token's administrator** is an externally owned account that could give any address the power to burn tokens, escrow included; today's only holder of that power burns only its caller's own tokens (re-verified 28 Nov 2026, `docs/KNOWN_LIMITS.md`).
 * **What the rule does not prove:** that a merchant is a separate business, that a payment was a real sale, or that the payer is independent of the builder.
 * **Not tested:** inside QIE Wallet itself, on real phones, with screen readers. QIEDEX, QIE Safe and QIE Oracles are not integrated.

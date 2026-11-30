@@ -1,6 +1,6 @@
 # Phase 03: programme management, funder experience and merchant commerce
 
-> **Historical record (phase 03).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
+> **Historical record (phase 03).** This document records what was true when the phase was completed and is kept as written, so statements about the repository, the deployment or test counts may be out of date. The current state, including the deployed revision, rollback target and test results, is in [`RELEASE.md`](../RELEASE.md); the six final-release corrections are in [`HACKATHON_FINAL_REMEDIATION.md`](HACKATHON_FINAL_REMEDIATION.md).
 
 Recorded on 28 Nov 2026. The interface is the Sequencer; this phase makes it a complete product for each participant. Contract unchanged.
 
@@ -75,4 +75,4 @@ Amount due, the merchant (QIE ID where it has one), the programme, network, toke
 
 ## 8. Browser results
 
-The combined run for Phases 02 to 04 is in `docs/HACKATHON_PHASE_02.md` section 6: **249 of 249** browser checks and **258 of 258** responsive checks. The Phase 03 flows it covers are the wizard (W1 to W5, including a wallet that refuses, a creation that is sent and then loses track of, and the wrong network), the dashboard tabs and analytics (P1), merchant onboarding, checkout in every handled state, and the scale checks (a programme with 228 invoices costs 46 RPC calls to open against 27 for a quiet one, and reads only each wallet's first and activating invoice).
+The combined run for Phases 02 to 04 is in `docs/archive/HACKATHON_PHASE_02.md` section 6: **249 of 249** browser checks and **258 of 258** responsive checks. The Phase 03 flows it covers are the wizard (W1 to W5, including a wallet that refuses, a creation that is sent and then loses track of, and the wrong network), the dashboard tabs and analytics (P1), merchant onboarding, checkout in every handled state, and the scale checks (a programme with 228 invoices costs 46 RPC calls to open against 27 for a quiet one, and reads only each wallet's first and activating invoice).
